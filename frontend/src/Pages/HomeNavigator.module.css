@@ -5,7 +5,7 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
-  z-index: 1;
+  z-index: 999;        /* always above the dashboard shell */
   padding: 5px;
   background: hsl(0, 0%, 90%,0.6);
 }

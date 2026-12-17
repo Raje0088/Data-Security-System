@@ -1,88 +1,273 @@
-.main {
-  width: 100%;
-  background-color: rgb(233, 240, 237);
-  border: 2px solid;
-  margin-bottom: 20px;
-}
+/* ================================================================
+   ScheduleOptima.module.css
+   Styled strictly using tokens from src/erp-tokens.css
+   ================================================================ */
 
-.heading {
+.container {
   width: 100%;
   display: flex;
+  flex-direction: column;
+  gap: var(--erp-space-4);
+  font-family: var(--erp-font);
+  font-size: var(--erp-body);
+  color: var(--erp-text);
+}
+
+/* ── Top Controls Bar (Title + Date + Deadline) ─────────────── */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
   justify-content: space-between;
-  padding: 10px 10px;
+  gap: var(--erp-gap);
+  padding: var(--erp-space-4);
+  background: var(--erp-inset);
+  border: 1px solid var(--erp-border);
+  border-radius: var(--erp-radius);
+}
+
+.titleGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--erp-space-1);
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--erp-space-2);
+}
+
+.title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: var(--erp-semibold);
+  color: var(--erp-heading);
+}
+
+.userBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.6rem;
+  border-radius: var(--erp-pill);
+  background: var(--erp-tint);
+  color: var(--erp-primary);
+  font-size: var(--erp-caption);
+  font-weight: var(--erp-semibold);
+}
+
+.subtitle {
+  margin: 0;
+  font-size: var(--erp-caption);
+  color: var(--erp-muted);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--erp-space-3);
+}
+
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--erp-space-1);
+  min-width: 11rem;
+}
+
+.fieldLabel {
+  font-size: var(--erp-caption);
+  font-weight: var(--erp-semibold);
+  color: var(--erp-heading);
+}
+
+.dateInput {
+  min-height: var(--erp-control);
+  padding: var(--erp-space-2) var(--erp-space-3);
+  background: var(--erp-surface);
+  color: var(--erp-text);
+  border: 1px solid var(--erp-control-border);
+  border-radius: var(--erp-radius-sm);
+  font-family: var(--erp-font);
+  font-size: var(--erp-label);
+  outline: none;
   box-sizing: border-box;
-  align-items: center;
-}
-.heading > span {
-  width: 100%;
+  transition: border-color var(--erp-fast), box-shadow var(--erp-fast);
 }
 
-.btn {
-  display: flex;
-  justify-content: center;
-  margin: 5px;
-  gap:10px;
-}
-.setterdiv {
-  width: 100%;
-  display: flex;
-  padding: 10px 10px;
-  align-items: center;
-  gap:10px;
+.dateInput:focus {
+  border-color: var(--erp-primary);
+  box-shadow: 0 0 0 2px var(--erp-tint);
 }
 
-.outerScroll {
-  max-width: 100%;
+.deadlineWrap {
+  min-height: var(--erp-control);
+  display: flex;
+  align-items: center;
+}
+
+.deadlineReadonly {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--erp-control);
+  padding: 0 var(--erp-space-3);
+  background: var(--erp-surface);
+  border: 1px solid var(--erp-border);
+  border-radius: var(--erp-radius-sm);
+  color: var(--erp-primary);
+  font-size: var(--erp-label);
+  font-weight: var(--erp-semibold);
+}
+
+/* ── Matrix Table (Tasks x Assigned Products) ───────────────── */
+.tableWrap {
+  width: 100%;
   overflow-x: auto;
-  overflow-y: hidden;
-  background-color: #ddd;
-  padding-bottom: 5px;
-  border: 1px solid #aaa;
+  background: var(--erp-surface);
+  border: 1px solid var(--erp-border);
+  border-radius: var(--erp-radius);
+  box-shadow: var(--erp-shadow-sm);
   scrollbar-width: thin;
-  scrollbar-color: black;
-  font-size: 14px;
+  scrollbar-color: var(--erp-control-border) transparent;
 }
 
-.gridWrapper {
-  display: grid;
-  grid-auto-rows: minmax(30px, auto);
-  grid-template-columns: 150px repeat(auto-fit, minmax(120px, 1fr));
-  width: max-content;
-}
-
-.gridItem {
-  border: 1px solid #ccc;
-  padding: 2px;
-  text-align: center;
-  min-width: 120px;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: white;
-}
-
-/* Input styling */
-.gridItem input {
+.table {
   width: 100%;
-  padding: 5px;
-  box-sizing: border-box;
-  text-align: center;
+  border-collapse: collapse;
+  min-width: max-content;
 }
 
-/* First column fixed */
+.th,
+.td {
+  padding: var(--erp-space-2) var(--erp-space-3);
+  border-bottom: 1px solid var(--erp-border);
+  border-right: 1px solid var(--erp-border);
+  text-align: center;
+  vertical-align: middle;
+  min-width: 8rem;
+}
+
+.th:last-child,
+.td:last-child {
+  border-right: none;
+}
+
+.tbody tr:last-child .td {
+  border-bottom: none;
+}
+
+.th {
+  background: var(--erp-inset);
+  color: var(--erp-heading);
+  font-size: var(--erp-caption);
+  font-weight: var(--erp-semibold);
+  white-space: nowrap;
+  padding-top: var(--erp-space-3);
+  padding-bottom: var(--erp-space-3);
+}
+
+.tbody tr:hover .td {
+  background: var(--erp-bg);
+}
+
 .stickyCol {
   position: sticky;
   left: 0;
-  background-color: white;
   z-index: 2;
-  font-weight: 600;
+  min-width: 10.5rem;
+  text-align: left;
+  font-size: var(--erp-label);
+  font-weight: var(--erp-semibold);
+  color: var(--erp-heading);
+  background: var(--erp-surface);
+  border-right: 1px solid var(--erp-control-border);
 }
 
-.custombtn {
-  width: auto;
-  padding: 5px;
-  background-color: blueviolet;
-  color: white;
+.th.stickyCol {
+  background: var(--erp-inset);
+  z-index: 3;
+}
+
+.tbody tr:hover .stickyCol {
+  background: var(--erp-inset);
+}
+
+.targetInput {
+  width: 100%;
+  min-width: 5.5rem;
+  height: 2rem;
+  padding: 0 var(--erp-space-2);
+  box-sizing: border-box;
+  text-align: center;
+  background: var(--erp-surface);
+  color: var(--erp-text);
+  border: 1px solid var(--erp-control-border);
+  border-radius: var(--erp-radius-sm);
+  font-family: var(--erp-font);
+  font-size: var(--erp-label);
+  outline: none;
+  transition: border-color var(--erp-fast), box-shadow var(--erp-fast);
+}
+
+.targetInput:focus {
+  border-color: var(--erp-primary);
+  box-shadow: 0 0 0 2px var(--erp-tint);
+}
+
+.targetInputReadonly {
+  background: var(--erp-tint);
+  border-color: rgba(42, 157, 143, 0.3);
+  color: var(--erp-heading);
+  font-weight: var(--erp-semibold);
+}
+
+.emptyState {
+  padding: var(--erp-space-5);
+  text-align: center;
+  color: var(--erp-muted);
+  font-size: var(--erp-label);
+}
+
+/* ── Footer Actions ─────────────────────────────────────────── */
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--erp-space-3);
+}
+
+.primaryBtn,
+.secondaryBtn {
+  min-height: var(--erp-control);
+  padding: 0 var(--erp-space-4);
+  border-radius: var(--erp-radius-sm);
+  font-family: var(--erp-font);
+  font-size: var(--erp-button);
+  font-weight: var(--erp-semibold);
   cursor: pointer;
+  transition: background var(--erp-fast), border-color var(--erp-fast), color var(--erp-fast);
+}
+.primaryBtn {
+  background: var(--erp-primary);
+  border: 1px solid var(--erp-primary);
+  color: var(--erp-on-primary);
+}
+
+.primaryBtn:hover {
+  background: var(--erp-primary-hover);
+  border-color: var(--erp-primary-hover);
+}
+
+.secondaryBtn {
+  background: var(--erp-surface);
+  border: 1px solid var(--erp-primary);
+  color: var(--erp-primary);
+}
+
+.secondaryBtn:hover {
+  background: var(--erp-tint);
+  border-color: var(--erp-primary-hover);
 }

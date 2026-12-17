@@ -1,0 +1,73 @@
+/**
+ * Mock notification data for the Dashboard Notification Slider.
+ * Frontend-only mock data (no backend dependency).
+ */
+
+export const MOCK_NOTIFICATIONS = [
+  {
+    id: "notif-1",
+    type: "superadmin_task",
+    title: "New Task Assigned by SuperAdmin",
+    message: "SuperAdmin assigned you a new task: Complete Q4 client follow-up audit and update status.",
+    assignedBy: "SuperAdmin",
+    region: null,
+    timestamp: "2 mins ago",
+    priority: "high",
+    read: false,
+  },
+  {
+    id: "notif-2",
+    type: "region_assign",
+    title: "Region Assigned",
+    message: "You have been assigned this region: Maharashtra — Pune & Pimpri-Chinchwad territory.",
+    assignedBy: "SuperAdmin",
+    region: "Pune, Maharashtra",
+    timestamp: "15 mins ago",
+    priority: "medium",
+    read: false,
+  },
+  {
+    id: "notif-3",
+    type: "task_assign",
+    title: "Task Assigned",
+    message: "New task assigned: Schedule product demo with Apex Solutions (Client ID #1042).",
+    assignedBy: "Admin",
+    region: "Mumbai Suburban",
+    timestamp: "1 hour ago",
+    priority: "normal",
+    read: false,
+  },
+  {
+    id: "notif-4",
+    type: "region_assign",
+    title: "New Region Coverage Update",
+    message: "You have been assigned this region for incoming leads: Gujarat — Ahmedabad & Surat zone.",
+    assignedBy: "SuperAdmin",
+    region: "Ahmedabad, Gujarat",
+    timestamp: "3 hours ago",
+    priority: "medium",
+    read: false,
+  },
+  {
+    id: "notif-5",
+    type: "superadmin_task",
+    title: "Priority Task Assigned by SuperAdmin",
+    message: "SuperAdmin assigned an urgent task: Verify payment due records for Near To Close accounts.",
+    assignedBy: "SuperAdmin",
+    region: null,
+    timestamp: "Yesterday, 4:30 PM",
+    priority: "high",
+    read: true,
+  },
+  {
+    id: "notif-6",
+    type: "task_assign",
+    title: "Task Assigned",
+    message: "New task assigned: Review and merge duplicate client entries from Master Data import.",
+    assignedBy: "Admin",
+    region: "Thane, Maharashtra",
+    timestamp: "Yesterday, 11:15 AM",
+    priority: "normal",
+    read: true,
+  },
+];

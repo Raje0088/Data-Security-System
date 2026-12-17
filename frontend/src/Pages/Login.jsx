@@ -1,135 +1,161 @@
-import React, { useState } from "react";
-import styles from "./Login.module.css";
+import React, { useContext, useState } from "react";
 import axios from "axios";
-import MessagePortal from "../UI/MessagePortal";
 import { useNavigate } from "react-router-dom";
-import { useContext } from "react";
+import {
+  MdOutlineLock,
+  MdOutlineVisibility,
+  MdOutlineVisibilityOff,
+} from "react-icons/md";
+import styles from "./Login.module.css";
+import MessagePortal from "../UI/MessagePortal";
 import { AuthContext } from "../context-api/AuthContext";
 import { base_url } from "../config/config";
+
+const ROLE_ROUTES = {
+  Superadmin: "/",
+  Admin: "/admin-dashboard",
+  Executive: "/user-dashboard",
+};
 
 const Login = () => {
   const { setUserLoginId } = useContext(AuthContext);
   const navigate = useNavigate();
+
   const [userId, setUserId] = useState("");
   const [password, setPassword] = useState("");
-  const [close, setCloses] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log("yo");
+    if (!userId.trim()) {
+      setMessage("UserId required");
+      return;
+    }
+    if (!password) {
+      setMessage("Password required");
+      return;
+    }
+
     setIsLoading(true);
     try {
-      if (!userId) {
-        setIsLoading(false);
-        return setMessage("UserId required");
-      }
-      if (!password) {
-        setIsLoading(false);
-        return setMessage("Password required");
-      }
       const result = await axios.post(
         `${base_url}/auth/login`,
-        {
-          userId: userId,
-          password: password,
-        },
+        { userId, password },
         {
           withCredentials: true,
-          headers: {
-            "Content-Type": "application/json",
-          },
+          headers: { "Content-Type": "application/json" },
         }
       );
-      console.log("login data", result.data);
-      const masterData = result.data.masterData
+
+      const masterData = result.data.masterData;
       if (result.data.accessToken) {
         const userData = await axios.get(`${base_url}/auth/decode`, {
-          withCredentials:true,
+          withCredentials: true,
           headers: {
             Authorization: `Bearer ${result.data.accessToken}`,
           },
         });
-        console.log("userData", userData.data.userData);
+
         const finalUser = {
           ...userData.data.userData,
-          masterData:masterData,
-        }
-        console.log("finalUser",finalUser)
+          masterData,
+        };
         setUserLoginId(finalUser);
-        switch (userData?.data?.userData?.roleType) {
-          case "Superadmin":
-            navigate("/");
-            break;
-          case "Admin":
-            navigate("/admin-dashboard");
-            break;
-          case "Executive":
-            navigate("/user-dashboard");
-            break;
-          default:
-            navigate("/login");
-        }
+        navigate(ROLE_ROUTES[finalUser.roleType] || "/login");
       }
     } catch (err) {
-      console.log("internal error", err);
-      if (
-        err &&
-        err.response &&
-        err.response.data &&
-        err.response.data.message
-      ) {
+      if (err?.response?.data?.message) {
         setMessage(err.response.data.message);
       }
+    } finally {
+      setIsLoading(false);
     }
-    setIsLoading(false);
   };
+
   return (
-    <form onSubmit={handleSubmit} className={styles.form}>
-      <div>
-        <span className={styles.formcontent}>
-          <label htmlFor="userid">UserId</label>
-          <input
-            type="text"
-            className={styles.input}
-            id="userid"
-            value={userId}
-            onChange={(e) => {
-              setUserId(e.target.value);
-            }}
-          />
-        </span>
-        <span className={styles.formcontent}>
-          <label htmlFor="password">Password</label>
-          <input
-            type="password"
-            className={styles.input}
-            id="password"
-            value={password}
-            onChange={(e) => {
-              setPassword(e.target.value);
-            }}
-          />
-        </span>
-        <span className={styles.btn}>
+    <div className={styles.page}>
+      <form onSubmit={handleSubmit} className={styles.card}>
+        <div className={styles.header}>
+          <span className={styles.brandBadge}>
+            <MdOutlineLock />
+          </span>
+          <h2 className={styles.title}>Sign In</h2>
+          <p className={styles.subtitle}>
+            Enter your credentials to access your dashboard
+          </p>
+        </div>
+
+        <div className={styles.fields}>
+          <div className={styles.field}>
+            <label htmlFor="userid" className={styles.label}>
+              User ID
+            </label>
+            <input
+              type="text"
+              className={styles.input}
+              id="userid"
+              placeholder="Enter your User ID"
+              value={userId}
+              onChange={(e) => setUserId(e.target.value)}
+              autoComplete="username"
+            />
+          </div>
+
+          <div className={styles.field}>
+            <label htmlFor="password" className={styles.label}>
+              Password
+            </label>
+            <div className={styles.inputWrap}>
+              <input
+                type={showPassword ? "text" : "password"}
+                className={`${styles.input} ${styles.inputPassword}`}
+                id="password"
+                placeholder="Enter your password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+              />
+              <button
+                type="button"
+                className={styles.eyeBtn}
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+              >
+                {showPassword ? (
+                  <MdOutlineVisibilityOff />
+                ) : (
+                  <MdOutlineVisibility />
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          className={styles.submitBtn}
+          disabled={isLoading}
+        >
           {isLoading ? (
-            <strong className={styles.spinner}></strong>
+            <>
+              <span className={styles.spinner} />
+              Signing in…
+            </>
           ) : (
-            <button type="submit">Login</button>
+            "Login"
           )}
-        </span>
+        </button>
+
         {message && (
           <MessagePortal
             message1={message}
-            onClose={() => {
-              setMessage("");
-              setCloses(false);
-            }}
+            onClose={() => setMessage("")}
           />
         )}
-      </div>
-    </form>
+      </form>
+    </div>
   );
 };
 

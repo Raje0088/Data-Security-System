@@ -1,127 +1,179 @@
-.form {
-  /* background-color: aquamarine; */
-  width: 100vw;
-  height: 100vh;
+/* ================================================================
+   Login.module.css
+   Styled strictly using tokens from src/erp-tokens.css
+   ================================================================ */
+
+.page {
+  min-height: 100vh;
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: rgb(90, 89, 89);
-}
-.form div {
-  border: 1px solid;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 30px;
-  padding: 40px 20px;
-  width: 30%;
-  height: 60%;
-  box-shadow: 2px 2px 10px rgba(250, 251, 255, 0.726);
-  background: linear-gradient(
-    45deg,
-    rgba(0, 198, 248, 0.397),
-    rgba(84, 11, 255, 0.63)
-  );
-  box-shadow: inset 2px 2px 5px rgba(255, 255, 255, 0.87),
-    4px 4px 10px rgba(84, 11, 255, 0.63);
-  border-radius: 5px;
+  padding: var(--erp-space-4);
+  background: var(--erp-bg);
+  font-family: var(--erp-font);
+  font-size: var(--erp-body);
+  color: var(--erp-text);
+  box-sizing: border-box;
 }
 
-.formcontent {
+.card {
   width: 100%;
-  background-color: rgb(109, 112, 112);
+  max-width: 24.5rem;
+  background: var(--erp-surface);
+  border: 1px solid var(--erp-border);
+  border-top: 3px solid var(--erp-primary);
+  border-radius: var(--erp-radius);
+  box-shadow: var(--erp-shadow);
+  padding: 2rem var(--erp-space-5);
   display: flex;
   flex-direction: column;
-  padding: 10px;
-  border-radius: 10px;
-  color: white;
-  height: 30%;
-  gap: 5px;
-  border: 2px solid;
+  gap: var(--erp-space-5);
+  box-sizing: border-box;
 }
-.formcontent label {
-  font-size: 18px;
-}
-.btn {
-  width: 100%;
-  /* background-color: rgb(131, 134, 134); */
+
+.header {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
   align-items: center;
-  height: 20%;
+  text-align: center;
+  gap: var(--erp-space-2);
 }
+
+.brandBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--erp-radius);
+  background: var(--erp-tint);
+  color: var(--erp-primary);
+  font-size: 1.4rem;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--erp-h2);
+  font-weight: var(--erp-semibold);
+  color: var(--erp-heading);
+}
+
+.subtitle {
+  margin: 0;
+  font-size: var(--erp-caption);
+  color: var(--erp-muted);
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--erp-space-4);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--erp-space-1);
+}
+
+.label {
+  font-size: var(--erp-label);
+  font-weight: var(--erp-semibold);
+  color: var(--erp-heading);
+}
+
+.inputWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
 .input {
   width: 100%;
-  height: 50%;
-  padding: 0 10px;
-  font-size: 16px;
-  border-radius: 10px;
-  border: none;
-}
-.btn button {
-  width: 30%;
-  height: 60%;
-  background-color: blue;
-  color: white;
-  font-size: larger;
-}
-.btn button:hover {
-  width: 30%;
-  height: 60%;
-  background-color: rgb(96, 96, 250);
-  color: white;
-  font-size: larger;
-}
-.spinner {
-  width: 50px;
-  height: 50px;
-  background-color: transparent;
-  animation: spin 0.45s linear infinite;
-  border: 10px solid #ffffff; /* Light grey border */
-  border-top: 10px solid rgb(8, 255, 32); /* Blue border for the spinning part */
-  border-radius: 100%; /* Makes it a circle */
-}
-@keyframes spin {
-  0% {
-    transform: rotate(0deg);
-  }
-  100% {
-    transform: rotate(360deg);
-  }
+  min-height: var(--erp-control);
+  padding: var(--erp-space-2) var(--erp-space-3);
+  background: var(--erp-surface);
+  color: var(--erp-text);
+  border: 1px solid var(--erp-control-border);
+  border-radius: var(--erp-radius-sm);
+  font-family: var(--erp-font);
+  font-size: var(--erp-body);
+  box-sizing: border-box;
+  outline: none;
+  transition: border-color var(--erp-fast), box-shadow var(--erp-fast);
 }
 
-@media screen and (min-width: 480px) and (max-width: 768px)  {
-  .form {
-    width: 100vw;
-    height: 100vh;
-  }
-  .form div {
-    width: 80%;
-    height: 50%;
-  }
-  .formcontent {
-    width: 100%;
-    height: auto;
-  }
-  .input{
-    padding:2px;
-  }
+.inputPassword {
+  padding-right: 2.5rem;
 }
-@media screen and (max-width: 480px) {
-  .form {
-    width: 100vw;
-    height: 100vh;
-  }
-  .form div {
-    width: 80%;
-    height: 50%;
-  }
-  .formcontent {
-    width: 100%;
-    height: auto;
-  }
-    .input{
-    padding:2px 5px;
+
+.input:focus {
+  border-color: var(--erp-primary);
+  box-shadow: 0 0 0 2px var(--erp-tint);
+}
+
+.eyeBtn {
+  position: absolute;
+  right: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: none;
+  border-radius: var(--erp-radius-sm);
+  background: transparent;
+  color: var(--erp-muted);
+  font-size: 1.1rem;
+  cursor: pointer;
+  transition: color var(--erp-fast), background var(--erp-fast);
+}
+
+.eyeBtn:hover {
+  color: var(--erp-heading);
+  background: var(--erp-inset);
+}
+
+.submitBtn {
+  width: 100%;
+  min-height: 2.625rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--erp-space-2);
+  border: 1px solid var(--erp-primary);
+  border-radius: var(--erp-radius-sm);
+  background: var(--erp-primary);
+  color: var(--erp-on-primary);
+  font-family: var(--erp-font);
+  font-size: var(--erp-button);
+  font-weight: var(--erp-semibold);
+  cursor: pointer;
+  transition: background var(--erp-fast), border-color var(--erp-fast);
+}
+
+.submitBtn:hover:not(:disabled) {
+  background: var(--erp-primary-hover);
+  border-color: var(--erp-primary-hover);
+}
+
+.submitBtn:disabled {
+  opacity: 0.75;
+  cursor: not-allowed;
+}
+
+.spinner {
+  width: 1.15rem;
+  height: 1.15rem;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: var(--erp-on-primary);
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
   }
 }

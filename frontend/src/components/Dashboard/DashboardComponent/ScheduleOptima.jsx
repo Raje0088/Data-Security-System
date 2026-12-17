@@ -1,80 +1,66 @@
+import React, { useContext, useEffect, useState } from "react";
 import axios from "axios";
-import React, { useEffect, useState } from "react";
 import styles from "./ScheduleOptima.module.css";
 import TimePickerComponent from "../../../UI/TimePickerComponent";
 import { AuthContext } from "../../../context-api/AuthContext";
-import { useContext } from "react";
 import { base_url } from "../../../config/config";
+
+const SCHEDULE_LIST = [
+  "New Data Add",
+  "No of New Calls",
+  "Leads",
+  "Demo",
+  "Follow Up",
+  "Target",
+  "Training",
+  "Installation",
+  "Recovery",
+  "Support",
+];
+
+const TASK_KEY_MAP = {
+  "New Data Add": "new_data_db",
+  "No of New Calls": "new_calls_db",
+  Leads: "leads_db",
+  Demo: "demo_db",
+  "Follow Up": "followUp_db",
+  Target: "target_db",
+  Training: "training_db",
+  Installation: "installation_db",
+  Recovery: "recovery_db",
+  Support: "support_db",
+};
 
 const ScheduleOptima = (props) => {
   const { userLoginId } = useContext(AuthContext);
+  const userId = props.userLoginId || userLoginId?.userId;
+
   const [userProduct, setUserProduct] = useState([]);
-  const [scheduleData, setScheduleData] = useState();
-  const [showProgress, setShowProgress] = useState([]);
+  const [scheduleData, setScheduleData] = useState({});
+  const [showProgress, setShowProgress] = useState({});
   const [showProgressMode, setShowProgressMode] = useState(false);
-  const [ScheduleList, setScheduleList] = useState([
-    "New Data Add",
-    "No of New Calls",
-    "Leads",
-    "Demo",
-    "Follow Up",
-    "Target",
-    "Training",
-    "Installation",
-    "Recovery",
-    "Support",
-  ]);
   const [getSelectedTime, setGetSelectedTime] = useState("");
   const [selectDate, setSelectDate] = useState("");
-  const taskKeyMap = {
-    "New Data Add": "new_data_db",
-    "No of New Calls": "new_calls_db",
-    Leads: "leads_db",
-    Demo: "demo_db",
-    "Follow Up": "followUp_db",
-    Target: "target_db",
-    Training: "training_db",
-    Installation: "installation_db",
-    Recovery: "recovery_db",
-    Support: "support_db",
-  };
 
   useEffect(() => {
-    const fetch = async () => {
-      const result = await axios.get(
-        `${base_url}/users/search-by-user/${userLoginId?.userId}`
-      );
-      console.log("product list hai", result.data.result?.assignProduct);
-      setUserProduct(
-        result.data?.result?.assignProduct.map((item) => item.label)
-      );
-    };
-    fetch();
-  }, []);
-
-  const handleGoalsShow = async () => {
-    try {
-      // Toggle on each click
-      setShowProgressMode((prev) => !prev);
-
-      if (!showProgressMode) {
+    if (!userId) return;
+    const fetchUserProducts = async () => {
+      try {
         const result = await axios.get(
-          `${base_url}/schedule/get-goals/${userLoginId?.userId}`
+          `${base_url}/users/search-by-user/${userId}`
         );
-        
-        setSelectDate(result.data.result.date_todo_db)
-        setGetSelectedTime(result.data.result.deadline_db)
-        console.log("goals", result.data.result.goals_db);
-        setShowProgress(result.data.result.goals_db);
+        const products = result.data?.result?.assignProduct ?? [];
+        setUserProduct(products.map((item) => item.label));
+      } catch {
+        setUserProduct([]);
       }
-    } catch (err) {
-      console.log("internal error", err);
-    }
-  };
+    };
+    fetchUserProducts();
+  }, [userId]);
 
   useEffect(() => {
-    const initialState = userProduct?.reduce((acc, product) => {
-      acc[product] = ScheduleList.reduce((colAcc, col) => {
+    const initialState = userProduct.reduce((acc, product) => {
+      acc[product] = SCHEDULE_LIST.reduce((colAcc, col) => {
         colAcc[col] = "";
         return colAcc;
       }, {});
@@ -83,141 +69,174 @@ const ScheduleOptima = (props) => {
     setScheduleData(initialState);
   }, [userProduct]);
 
+  const handleGoalsShow = async () => {
+    try {
+      const nextMode = !showProgressMode;
+      setShowProgressMode(nextMode);
+
+      if (nextMode && userId) {
+        const result = await axios.get(
+          `${base_url}/schedule/get-goals/${userId}`
+        );
+        setSelectDate(result.data?.result?.date_todo_db || "");
+        setGetSelectedTime(result.data?.result?.deadline_db || "");
+        setShowProgress(result.data?.result?.goals_db || {});
+      }
+    } catch {
+      // Keep UI responsive if no goals are scheduled yet
+    }
+  };
+
   const handleTimeChange = (time) => {
     setGetSelectedTime(time);
-    // console.log("Selected Time:", time);
   };
 
   const handleScheduleGoals = async () => {
-    console.log("schedulegoals", scheduleData);
     try {
       const result = await axios.post(`${base_url}/schedule/goal`, {
-        userId: props.userLoginId,
+        userId,
         date: selectDate,
         deadline: getSelectedTime,
         goals: scheduleData,
         time: new Date().toLocaleTimeString(),
       });
-      console.log(`${props.userLoginId} schedule golas saved`, result);
       alert(result.data.message);
     } catch (err) {
-      console.log("internal error", err);
-      if (
-        err.response &&
-        err.response.data &&
-        err.response.data.message === "Missing required fields"
-      ) {
+      const msg = err.response?.data?.message;
+      if (msg === "Missing required fields") {
         alert("fields cannot be empty");
-      }
-      if (
-        err.response &&
-        err.response.data &&
-        err.response.data.message === "goal Schedule already"
-      ) {
+      } else if (msg === "goal Schedule already") {
         alert("Goals Schedule already");
       }
     }
   };
+
+  const handleTargetChange = (product, task, val) => {
+    setScheduleData((prev) => ({
+      ...prev,
+      [product]: {
+        ...prev[product],
+        [task]: val,
+      },
+    }));
+  };
+
   return (
-    <div className={styles.main}>
-      <div className={styles.heading}>
-        <span>
-          <h4>{userLoginId?.userId}</h4>
-        </span>
-        <span>
-          <h3 style={{ textAlign: "center" }}>Schedule Goal</h3>
-        </span>
-        <span style={{ textAlign: "end" }}>
-          <h4>
-           Select Date:{" "}
+    <div className={styles.container}>
+      {/* Top Toolbar */}
+      <div className={styles.toolbar}>
+        <div className={styles.titleGroup}>
+          <div className={styles.titleRow}>
+            <h3 className={styles.title}>Schedule Goal</h3>
+            {userId && <span className={styles.userBadge}>{userId}</span>}
+          </div>
+          <p className={styles.subtitle}>
+            Set daily targets for your assigned products
+          </p>
+        </div>
+
+        <div className={styles.controls}>
+          <label className={styles.field}>
+            <span className={styles.fieldLabel}>Select Date</span>
             <input
               type="date"
+              className={styles.dateInput}
               value={selectDate}
               onChange={(e) => setSelectDate(e.target.value)}
             />
-          </h4>
-        </span>
-      </div>
+          </label>
 
-      {/* Grid */}
-      <div className={styles.outerScroll}>
-        <div
-          className={styles.gridWrapper}
-          style={{
-            gridTemplateColumns: `150px repeat(${userProduct?.length}, 120px)`,
-          }}
-        >
-          {/* Header Row */}
-          <div className={`${styles.gridItem} ${styles.stickyCol}`}>
-            Task Type
-          </div>
-          {userProduct?.map((product) => (
-            <div className={styles.gridItem} key={product}>
-              {product}
+          <div className={styles.field}>
+            <span className={styles.fieldLabel}>Set Deadline</span>
+            <div className={styles.deadlineWrap}>
+              {showProgressMode ? (
+                <span className={styles.deadlineReadonly}>
+                  {getSelectedTime || "—"}
+                </span>
+              ) : (
+                <TimePickerComponent onTimeChange={handleTimeChange} />
+              )}
             </div>
-          ))}
-
-          {/* Data Rows */}
-          {ScheduleList.map((task) => {
-            const backendTaskKey = taskKeyMap[task];
-            return (
-              <React.Fragment key={task}>
-                <div className={`${styles.gridItem} ${styles.stickyCol}`}>
-                  {task}
-                </div>
-                {userProduct?.map((product) => {
-                  const progress = showProgress?.[product]?.[backendTaskKey];
-                  return (
-                    <div className={styles.gridItem} key={`${task}-${product}`}>
-                      <input
-                        type={showProgressMode ? "text" : "number"}
-                        value={
-                          showProgressMode && progress
-                            ? `${progress.completed_db}/${progress.assigned_db}`
-                            : scheduleData?.[product]?.[task] || ""
-                        }
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          setScheduleData((prev) => ({
-                            ...prev,
-                            [product]: {
-                              ...prev[product],
-                              [task]: val,
-                            },
-                          }));
-                        }}
-                        style={{
-                          width: "100%",
-                          boxSizing: "border-box",
-                          textAlign: "center",
-                        }}
-                      />
-                    </div>
-                  );
-                })}
-              </React.Fragment>
-            );
-          })}
+          </div>
         </div>
       </div>
 
-      <div className={styles.setterdiv}>
-        <h4>Set Deadline:</h4>
-        <span style={{ width: "auto" }}>
-      {showProgressMode  ? ` ${getSelectedTime}` :   <TimePickerComponent onTimeChange={handleTimeChange} />}
-        </span>
+      {/* Tasks x Assigned Products Matrix */}
+      <div className={styles.tableWrap}>
+        {userProduct.length === 0 ? (
+          <div className={styles.emptyState}>
+            No products assigned to schedule targets.
+          </div>
+        ) : (
+          <table className={styles.table}>
+            <thead>
+              <tr>
+                <th className={`${styles.th} ${styles.stickyCol}`}>
+                  Task Type
+                </th>
+                {userProduct.map((product) => (
+                  <th className={styles.th} key={product}>
+                    {product}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className={styles.tbody}>
+              {SCHEDULE_LIST.map((task) => {
+                const backendTaskKey = TASK_KEY_MAP[task];
+                return (
+                  <tr key={task}>
+                    <td className={`${styles.td} ${styles.stickyCol}`}>
+                      {task}
+                    </td>
+                    {userProduct.map((product) => {
+                      const progress = showProgress?.[product]?.[backendTaskKey];
+                      return (
+                        <td className={styles.td} key={`${task}-${product}`}>
+                          <input
+                            type={showProgressMode ? "text" : "number"}
+                            min={showProgressMode ? undefined : 0}
+                            readOnly={showProgressMode}
+                            className={`${styles.targetInput} ${
+                              showProgressMode ? styles.targetInputReadonly : ""
+                            }`}
+                            placeholder="0"
+                            value={
+                              showProgressMode && progress
+                                ? `${progress.completed_db}/${progress.assigned_db}`
+                                : scheduleData?.[product]?.[task] || ""
+                            }
+                            onChange={(e) =>
+                              handleTargetChange(product, task, e.target.value)
+                            }
+                          />
+                        </td>
+                      );
+                    })}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
       </div>
 
-      <div className={styles.btn}>
-        <button className={styles.custombtn} onClick={handleScheduleGoals}>
-          Save Schedule
+      {/* Footer Actions */}
+      <div className={styles.footer}>
+        <button
+          type="button"
+          className={styles.secondaryBtn}
+          onClick={handleGoalsShow}
+        >
+          {showProgressMode ? "Edit Schedule" : "Refresh"}
         </button>
-        <button className={styles.custombtn} onClick={handleGoalsShow}>
-          Refresh
+        <button
+          type="button"
+          className={styles.primaryBtn}
+          onClick={handleScheduleGoals}
+        >
+          Submit Schedule
         </button>
-        {/* {props.onShowOpenRequest && (
-          <button onClick={props.onCheckExtraTask}>Open Request</button>
-        )} */}
       </div>
     </div>
   );

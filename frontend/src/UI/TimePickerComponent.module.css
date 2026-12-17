@@ -1,65 +1,31 @@
-/* TimePickerComponent.module.css */
+/* ================================================================
+   TimePickerComponent.module.css
+   Styled strictly using tokens from src/erp-tokens.css
+   ================================================================ */
 
 .timePickerWrapper {
-  position: relative;
-  width: fit-content;
-  font-family: Arial, sans-serif;
-    width:100%;
+  width: 100%;
+  display: flex;
+  align-items: center;
 }
 
 .timeInput {
-  height: auto;
-  display: flex;
-  align-items: center;
-  border: 1px solid #000000;
-  padding: 2px 10px;
-  background: rgb(255, 255, 255);
-  cursor: pointer;
-  /* width: 200px; */
-  width:100%;
-  justify-content: space-between;
-  font-size: 14px;
-}
-
-.clockIcon {
-  color: #555;
-}
-
-.pickerBox {
-  position: absolute;
-  bottom: 25px;
-  display: flex;
-  gap: 10px;
-  background: rgb(255, 255, 255);
-  border: 1px solid #ddd;
-  padding: 10px;
-  z-index: 10;
-  box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.1);
-  font-size: 14px;
-}
-
-.pickerColumn {
-  max-height: 150px;
-  overflow-y: auto;
   width: 100%;
-  text-align: center;
-  border-right: 1px solid #eee;
-  overflow: auto;
-  scrollbar-width: none;
-}
-
-.pickerColumn:last-child {
-  border-right: none;
-}
-
-.pickerItem {
-  padding: 6px;
+  min-height: var(--erp-control);
+  padding: var(--erp-space-2) var(--erp-space-3);
+  background: var(--erp-surface);
+  color: var(--erp-text);
+  border: 1px solid var(--erp-control-border);
+  border-radius: var(--erp-radius-sm);
+  font-family: var(--erp-font);
+  font-size: var(--erp-label);
+  box-sizing: border-box;
+  outline: none;
   cursor: pointer;
-  border-radius: 4px;
+  transition: border-color var(--erp-fast), box-shadow var(--erp-fast);
 }
 
-.pickerItem:hover,
-.selected {
-  background-color: #007bff;
-  color: white;
+.timeInput:focus {
+  border-color: var(--erp-primary);
+  box-shadow: 0 0 0 2px var(--erp-tint);
 }

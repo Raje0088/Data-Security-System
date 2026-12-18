@@ -4,200 +4,52 @@ import axios from "axios";
 import { base_url } from "../config/config";
 import { useNavigate } from "react-router-dom";
 import { AuthContext } from "../context-api/AuthContext";
-import { CiEdit } from "react-icons/ci";
 import TimepickerComponent from "../UI/TimePickerComponent";
+
+const INITIAL_REQUEST_ITEMS = [
+  { title: "New data add", num: "", text: "", completed: 0 },
+  { title: "No of New Calls", num: "", text: "", completed: 0 },
+  { title: "Leads", num: "", text: "", completed: 0 },
+  { title: "Demo", num: "", text: "", completed: 0 },
+  { title: "Follow Up", num: "", text: "", completed: 0 },
+  { title: "Target", num: "", text: "", completed: 0 },
+  { title: "Training", num: "", text: "", completed: 0 },
+  { title: "Installation", num: "", text: "", completed: 0 },
+  { title: "Recovery", num: "", text: "", completed: 0 },
+  { title: "Support", num: "", text: "", completed: 0 },
+  { title: "Product", num: "", text: "", completed: 0 },
+];
 
 const CreateTaskForm = () => {
   const { userLoginId } = useContext(AuthContext);
   const navigate = useNavigate();
   const [membersList, setMembersList] = useState([]);
-  const [taskType, setTaskType] = useState(null);
-  const [selectUserId, setSelectUserId] = useState(null);
+  const [taskType, setTaskType] = useState("");
+  const [selectUserId, setSelectUserId] = useState("");
   const [userAssignProduct, setUserAssignProduct] = useState([]);
-  const [taskMode, settaskMode] = useState(null);
+  const [taskMode, setTaskMode] = useState("");
   const [deadline, setDeadline] = useState("");
   const [date, setDate] = useState("");
-
-  const [addTask, setAddTask] = useState([
-
-        { title: "New Data Add", num: "", completed: 0 },
-    { title: "No of New Calls", num: "", completed: 0 },
-    { title: "Leads", num: "", completed: 0 },
-    { title: "Demo", num: "", completed: 0 },
-    { title: "Follow Up", num: "", completed: 0 },
-    { title: "Target", num: "", completed: 0 },
-    { title: "Training", num: "", completed: 0 },
-    { title: "Installation", num: "", completed: 0 },
-    { title: "Recovery", num: "", completed: 0 },
-    { title: "Support", num: "", completed: 0 },
-    { title: "Product", num: "", completed: 0 },
-    
-  ]);
-  const [addRequest, setAddRequest] = useState([
-
-        { title: "New data add", num: "", text: "", completed: 0  },
-    { title: "No of New Calls", num: "", text: "", completed: 0  },
-    { title: "Leads", num: "", text: "" , completed: 0 },
-    { title: "Demo", num: "", text: "", completed: 0  },
-    { title: "Follow Up", num: "", text: "" , completed: 0 },
-    { title: "Target", num: "", text: "", completed: 0  },
-    { title: "Training", num: "", text: "", completed: 0  },
-    { title: "Installation", num: "", text: "", completed: 0  },
-    { title: "Recovery", num: "", text: "" , completed: 0 },
-    { title: "Support", num: "", text: "", completed: 0  },
-    { title: "Product", num: "", text: "", completed: 0  },
-  ]);
+  const [addRequest, setAddRequest] = useState(INITIAL_REQUEST_ITEMS);
 
   useEffect(() => {
-    const fetchUser = async () => {
-      const userDetails = await axios.get(`${base_url}/users/search-all-user`);
-      const users = userDetails.data.result;
-      const usersId = users.map((ids) => ({
-        id: ids.generateUniqueId,
-        name: ids.name,
-      }));
-      console.log("userIds", usersId);
-      setMembersList(usersId);
-    };
-    fetchUser();
-  }, []);
-
-  useEffect(() => {
-    console.log("exexcutiveId", selectUserId);
-    const fetchAssignProduct = async () => {
+    const fetchUsers = async () => {
       try {
-        const result = await axios.get(
-          `${base_url}/users/get-userForm/${selectUserId}`
+        const userDetails = await axios.get(`${base_url}/users/search-all-user`);
+        const users = userDetails.data.result || [];
+        setMembersList(
+          users.map((ids) => ({
+            id: ids.generateUniqueId,
+            name: ids.name,
+          }))
         );
-        const data = result.data.result;
-        console.log("user", data);
-        const updatedTasks = addTask.map((task, index) => {
-          const apiTask = data?.assign_task[index];
-          return {
-            ...task,
-            num: apiTask && apiTask.num !== "" ? apiTask.num : 0,
-          };
-        });
-        setAddTask(updatedTasks);
-
-        const updatedRequest = addRequest.map((task, index) => {
-          const req = data?.request_task[index];
-          return {
-            ...task,
-            text: req && req.text !== "" ? req.text : 0,
-            num: req && req.num !== "" ? req.num : 0,
-          };
-        });
-        setAddRequest(updatedRequest);
-
-        const updatedProd = data?.product_task?.map((item, idx) => ({
-          title: item.title,
-          min: item.min,
-          max: item.max,
-        }));
-        console.log("updatedProd", updatedProd);
-        setUserAssignProduct(updatedProd);
       } catch (err) {
         console.log("internal error", err);
       }
     };
-    fetchAssignProduct();
-    setDate("");
-    setTaskType(null);
-    handleTimeChange("HH:MM:SS AM/PM");
-  }, [selectUserId]);
+    fetchUsers();
+  }, []);
 
-  const handleTitleChange = (index, field, value) => {
-    const updated = [...addTask];
-    updated[index][field] = value;
-    setAddTask(updated);
-  };
-
-  const handleRequestTitleChange = (index, field, value) => {
-    const updated = [...addRequest];
-    updated[index][field] = value;
-    setAddRequest(updated);
-  };
-
-  const handleProductTitleChange = (index, field, value) => {
-    const update = [...userAssignProduct];
-    update[index][field] = value;
-    setUserAssignProduct(update);
-  };
-  const handleChange = (value) => {
-    console.log("value", value);
-    setTaskType(value);
-  };
-
-  const goToPage = () => {
-    console.log("--", addTask, addRequest);
-    let flag = false;
-    if (taskMode === "Bulk") {
-      addTask.forEach((item) => {
-        if (item.num > 0) {
-          flag = true;
-        }
-      });
-    } else {
-      addRequest.forEach((item) => {
-        if (item.num > 0) {
-          flag = true;
-        }
-      });
-    }
-    if (!flag) {
-     return alert("Task Mode fields cann't be 0");
-    }
-    console.log("data", {
-      userId: selectUserId,
-      assignType: taskType,
-      from: "assignTask",
-      taskMode: taskMode,
-      target: taskMode === "Bulk" ? addTask : addRequest,
-      userProduct: userAssignProduct,
-    });
-    navigate("/search-client", {
-      state: {
-        userId: selectUserId,
-        assignType: taskType,
-        from: "assignTask",
-        taskMode: taskMode,
-        target: taskMode === "Bulk" ? addTask : addRequest,
-        userProduct: userAssignProduct,
-        date: date,
-        deadline: deadline,
-      },
-    });
-  };
-  console.log("task-------------------", addTask, addRequest);
-  const handleSendTask = async () => {
-    const isConfirmed = window.confirm(
-      "Are you sure to sending task without loading data to user?"
-    );
-    if (taskMode !== "Request") return alert("Please select request option");
-    if (!isConfirmed) return;
-    try {
-      const result = await axios.post(
-        `${base_url}/task/task-assign`,
-        {
-          assignBy: userLoginId?.userId,
-          assignTo: selectUserId,
-          taskType: taskType,
-          target: addRequest,
-          taskMode: "Regular",
-          productRange: userAssignProduct,
-          date: date,
-          deadline: deadline,
-          directSend:"true",
-        },
-        { headers: { "Content-Type": "application/json" } }
-      );
-      console.log("Task Assign Successfully", result);
-      alert(result.data.message);
-    } catch (err) {
-      console.log("internal error", err);
-    }
-  };
   const handleTimeChange = (time) => {
     if (!time || time === "HH:MM:SS AM/PM") {
       setDeadline("NA");
@@ -206,509 +58,308 @@ const CreateTaskForm = () => {
     }
   };
 
+  useEffect(() => {
+    setDate("");
+    setTaskType("");
+    handleTimeChange("HH:MM:SS AM/PM");
+
+    if (!selectUserId) {
+      setUserAssignProduct([]);
+      return;
+    }
+
+    const fetchAssignProduct = async () => {
+      try {
+        const result = await axios.get(
+          `${base_url}/users/get-userForm/${selectUserId}`
+        );
+        const data = result.data.result;
+
+        setAddRequest((prev) =>
+          prev.map((task, index) => {
+            const req = data?.request_task?.[index];
+            return {
+              ...task,
+              text: req && req.text !== "" ? req.text : 0,
+              num: req && req.num !== "" ? req.num : 0,
+            };
+          })
+        );
+
+        const updatedProd = (data?.product_task || []).map((item) => ({
+          title: item.title,
+          min: item.min,
+          max: item.max,
+        }));
+        setUserAssignProduct(updatedProd);
+      } catch (err) {
+        console.log("internal error", err);
+      }
+    };
+
+    fetchAssignProduct();
+  }, [selectUserId]);
+
+  const handleRequestTitleChange = (index, field, value) => {
+    setAddRequest((prev) =>
+      prev.map((item, idx) => (idx === index ? { ...item, [field]: value } : item))
+    );
+  };
+
+  const handleProductTitleChange = (index, field, value) => {
+    setUserAssignProduct((prev) =>
+      prev.map((item, idx) => (idx === index ? { ...item, [field]: value } : item))
+    );
+  };
+
+  const goToPage = () => {
+    const hasTarget = addRequest.some((item) => Number(item.num) > 0);
+    if (!hasTarget) {
+      return alert("Task Mode fields cann't be 0");
+    }
+
+    navigate("/search-client", {
+      state: {
+        userId: selectUserId,
+        assignType: taskType,
+        from: "assignTask",
+        taskMode,
+        target: addRequest,
+        userProduct: userAssignProduct,
+        date,
+        deadline,
+      },
+    });
+  };
+
+  const handleSendTask = async () => {
+    if (taskMode !== "Request") return alert("Please select request option");
+    const isConfirmed = window.confirm(
+      "Are you sure to sending task without loading data to user?"
+    );
+    if (!isConfirmed) return;
+
+    try {
+      const result = await axios.post(
+        `${base_url}/task/task-assign`,
+        {
+          assignBy: userLoginId?.userId,
+          assignTo: selectUserId,
+          taskType,
+          target: addRequest,
+          taskMode: "Regular",
+          productRange: userAssignProduct,
+          date,
+          deadline,
+          directSend: "true",
+        },
+        { headers: { "Content-Type": "application/json" } }
+      );
+      alert(result.data.message);
+    } catch (err) {
+      console.log("internal error", err);
+    }
+  };
+
   return (
     <div className={styles.main}>
       <div className={styles.content}>
-        <header className={styles.header}>
-          <h2>Assign Task</h2>
-        </header>
-        <div className={styles.body}>
-          <span>
-            <label htmlFor="">User</label>
-            <select
-              name=""
-              id=""
-              value={selectUserId}
-              onChange={(e) => {
-                setSelectUserId(e.target.value);
-              }}
-            >
-              <option value="">--select--</option>
-              {membersList.map((item, idx) => (
-                <option key={idx} value={item.id}>
-                  {item.id} ({item.name})
-                </option>
-              ))}
-            </select>
-          </span>
-          <span>
-            <label htmlFor="">Task type</label>
-            <select
-              name=""
-              id=""
-              value={taskType}
-              onChange={(e) => {
-                handleChange(e.target.value);
-              }}
-            >
-              <option value="">--Select--</option>
-              <option value="REMINDER">Reminder</option>
-              <option value="EXCEL">Excel</option>
-              <option value="BULK DATA">Bulk Data</option>
-            </select>
-          </span>
-          <span>
-            <label>Please select task mode</label>
-          </span>
-          {/* <div className={taskMode !== "Bulk" && styles.fade}>
-            <h4>
-              {" "}
-              <input
-                type="radio"
-                name="name"
-                onChange={() => {
-                  settaskMode("Bulk");
-                }}
-              />{" "}
-              Assign Task
-            </h4>
-            {taskMode === "Bulk" && (
-              <div className="assign-task-item-div">
-                <div className="assign-task-item">
-                  <p>{addTask[0].title}</p>
-                  <input
-                    type="number"
-                    value={addTask[0].num}
-                    onChange={(e) => {
-                      const value = Math.max(0, e.target.value);
-                      handleTitleChange(0, "num", value);
-                    }}
-                    className="userassigntask-input"
-                  />
-                </div>
-                <div className="assign-task-item">
-                  <p>{addTask[1].title}</p>{" "}
-                  <input
-                    type="number"
-                    value={addTask[1].num}
-                    onChange={(e) => {
-                      const value = Math.max(0, e.target.value);
-                      handleTitleChange(1, "num", value);
-                    }}
-                    className="userassigntask-input"
-                  />
-                </div>
-                <div className="assign-task-item">
-                  <p>{addTask[2].title}</p>{" "}
-                  <input
-                    type="number"
-                    value={addTask[2].num}
-                    onChange={(e) => {
-                      const value = Math.max(0, e.target.value);
-                      handleTitleChange(2, "num", value);
-                    }}
-                    className="userassigntask-input"
-                  />
-                </div>
-                <div className="assign-task-item">
-                  <p>{addTask[3].title}</p>{" "}
-                  <input
-                    type="number"
-                    value={addTask[3].num}
-                    onChange={(e) => {
-                      const value = Math.max(0, e.target.value);
-                      handleTitleChange(3, "num", value);
-                    }}
-                    className="userassigntask-input"
-                  />
-                </div>
-                <div className="assign-task-item">
-                  <p>{addTask[4].title}</p>{" "}
-                  <input
-                    type="number"
-                    value={addTask[4].num}
-                    onChange={(e) => {
-                      const value = Math.max(0, e.target.value);
-                      handleTitleChange(4, "num", value);
-                    }}
-                    className="userassigntask-input"
-                  />
-                </div>
-                <div className="assign-task-item">
-                  <p>{addTask[5].title}</p>{" "}
-                  <input
-                    type="number"
-                    value={addTask[5].num}
-                    onChange={(e) => {
-                      const value = Math.max(0, e.target.value);
-                      handleTitleChange(5, "num", value);
-                    }}
-                    className="userassigntask-input"
-                  />
-                </div>
-                <div className="assign-task-item">
-                  <p>{addTask[6].title}</p>{" "}
-                  <input
-                    type="number"
-                    value={addTask[6].num}
-                    onChange={(e) => {
-                      const value = Math.max(0, e.target.value);
-                      handleTitleChange(6, "num", value);
-                    }}
-                    className="userassigntask-input"
-                  />
-                </div>
-                <div className="assign-task-item">
-                  <p>{addTask[7].title}</p>{" "}
-                  <input
-                    type="number"
-                    value={addTask[7].num}
-                    onChange={(e) => {
-                      const value = Math.max(0, e.target.value);
-                      handleTitleChange(7, "num", value);
-                    }}
-                    className="userassigntask-input"
-                  />
-                </div>
-                <div className="assign-task-item">
-                  <p>{addTask[8].title}</p>{" "}
-                  <input
-                    type="number"
-                    value={addTask[8].num}
-                    onChange={(e) => {
-                      const value = Math.max(0, e.target.value);
-                      handleTitleChange(8, "num", value);
-                    }}
-                    className="userassigntask-input"
-                  />
-                </div>
-                <div className="assign-task-item">
-                  <p>{addTask[9].title}</p>{" "}
-                  <input
-                    type="number"
-                    value={addTask[9].num}
-                    onChange={(e) => {
-                      const value = Math.max(0, e.target.value);
-                      handleTitleChange(9, "num", value);
-                    }}
-                    className="userassigntask-input"
-                  />
-                </div>
-                <div className="assign-task-item">
-                  <p>{addTask[10].title}</p>{" "}
-                  <input
-                    type="number"
-                    value={addTask[10].num}
-                    onChange={(e) => {
-                      const value = Math.max(0, e.target.value);
-                      handleTitleChange(10, "num", value);
-                    }}
-                    className="userassigntask-input"
-                  />
-                </div>
-              </div>
-            )}
-          </div> */}
-          <div className={taskMode !== "Request" && styles.fade}>
-            <h4>
-              <input
-                type="radio"
-                name="name"
-                onChange={() => {
-                  settaskMode("Request");
-                }}
-              />{" "}
-              Request
-            </h4>
-            {taskMode === "Request" && (
-              <div className="request-item-div">
-                <div className="request-item">
-                  <h4></h4> <h4></h4> <h4>Note</h4>
-                </div>
-                <div className="request-item">
-                  <p>{addRequest[0].title}</p>
-                  <input
-                    type="number"
-                    value={addRequest[0].num}
-                    onChange={(e) => {
-                      const value = Math.max(0, e.target.value);
-                      handleRequestTitleChange(0, "num", value);
-                    }}
-                    className="userassigntask-input"
-                  />
-                  <input
-                    type="text"
-                    value={addRequest[0].text}
-                    onChange={(e) => {
-                      handleRequestTitleChange(0, "text", e.target.value);
-                    }}
-                    className="userassigntask-input align-input"
-                  />
-                </div>
-                <div className="request-item">
-                  <p>{addRequest[1].title}</p>
-                  <input
-                    type="number"
-                    value={addRequest[1].num}
-                    onChange={(e) => {
-                      const value = Math.max(0, e.target.value);
-                      handleRequestTitleChange(1, "num", value);
-                    }}
-                    className="userassigntask-input"
-                  />
-                  <input
-                    type="text"
-                    value={addRequest[1].text}
-                    onChange={(e) => {
-                      handleRequestTitleChange(1, "text", e.target.value);
-                    }}
-                    className="userassigntask-input align-input"
-                  />
-                </div>
-                <div className="request-item">
-                  <p>{addRequest[2].title}</p>
-                  <input
-                    type="number"
-                    value={addRequest[2].num}
-                    onChange={(e) => {
-                      const value = Math.max(0, e.target.value);
-                      handleRequestTitleChange(2, "num", value);
-                    }}
-                    className="userassigntask-input"
-                  />
-                  <input
-                    type="text"
-                    value={addRequest[2].text}
-                    onChange={(e) => {
-                      handleRequestTitleChange(2, "text", e.target.value);
-                    }}
-                    className="userassigntask-input align-input"
-                  />
-                </div>
-                <div className="request-item">
-                  <p>{addRequest[3].title}</p>
-                  <input
-                    type="number"
-                    value={addRequest[3].num}
-                    onChange={(e) => {
-                      const value = Math.max(0, e.target.value);
-                      handleRequestTitleChange(3, "num", value);
-                    }}
-                    className="userassigntask-input"
-                  />
-                  <input
-                    type="text"
-                    value={addRequest[3].text}
-                    onChange={(e) => {
-                      handleRequestTitleChange(3, "text", e.target.value);
-                    }}
-                    className="userassigntask-input align-input"
-                  />
-                </div>
-                <div className="request-item">
-                  <p>{addRequest[4].title}</p>
-                  <input
-                    type="number"
-                    value={addRequest[4].num}
-                    onChange={(e) => {
-                      const value = Math.max(0, e.target.value);
-                      handleRequestTitleChange(4, "num", value);
-                    }}
-                    className="userassigntask-input"
-                  />
-                  <input
-                    type="text"
-                    value={addRequest[4].text}
-                    onChange={(e) => {
-                      handleRequestTitleChange(4, "text", e.target.value);
-                    }}
-                    className="userassigntask-input align-input"
-                  />
-                </div>
-                <div className="request-item">
-                  <p>{addRequest[5].title}</p>
-                  <input
-                    type="number"
-                    value={addRequest[5].num}
-                    onChange={(e) => {
-                      const value = Math.max(0, e.target.value);
-                      handleRequestTitleChange(5, "num", value);
-                    }}
-                    className="userassigntask-input"
-                  />
-                  <input
-                    type="text"
-                    value={addRequest[5].text}
-                    onChange={(e) => {
-                      handleRequestTitleChange(5, "text", e.target.value);
-                    }}
-                    className="userassigntask-input align-input"
-                  />
-                </div>
-                <div className="request-item">
-                  <p>{addRequest[6].title}</p>
-                  <input
-                    type="number"
-                    value={addRequest[6].num}
-                    onChange={(e) => {
-                      const value = Math.max(0, e.target.value);
-                      handleRequestTitleChange(6, "num", value);
-                    }}
-                    className="userassigntask-input"
-                  />
-                  <input
-                    type="text"
-                    value={addRequest[6].text}
-                    onChange={(e) => {
-                      handleRequestTitleChange(6, "text", e.target.value);
-                    }}
-                    className="userassigntask-input align-input"
-                  />
-                </div>
-                <div className="request-item">
-                  <p>{addRequest[7].title}</p>
-                  <input
-                    type="number"
-                    value={addRequest[7].num}
-                    onChange={(e) => {
-                      const value = Math.max(0, e.target.value);
-                      handleRequestTitleChange(7, "num", value);
-                    }}
-                    className="userassigntask-input"
-                  />
-                  <input
-                    type="text"
-                    value={addRequest[7].text}
-                    onChange={(e) => {
-                      handleRequestTitleChange(7, "text", e.target.value);
-                    }}
-                    className="userassigntask-input align-input"
-                  />
-                </div>
-                <div className="request-item">
-                  <p>{addRequest[8].title}</p>
-                  <input
-                    type="number"
-                    value={addRequest[8].num}
-                    onChange={(e) => {
-                      const value = Math.max(0, e.target.value);
-                      handleRequestTitleChange(8, "num", value);
-                    }}
-                    className="userassigntask-input"
-                  />
-                  <input
-                    type="text"
-                    value={addRequest[8].text}
-                    onChange={(e) => {
-                      handleRequestTitleChange(8, "text", e.target.value);
-                    }}
-                    className="userassigntask-input align-input"
-                  />
-                </div>
-                <div className="request-item">
-                  <p>{addRequest[9].title}</p>
-                  <input
-                    type="number"
-                    value={addRequest[9].num}
-                    onChange={(e) => {
-                      const value = Math.max(0, e.target.value);
-                      handleRequestTitleChange(9, "num", value);
-                    }}
-                    className="userassigntask-input"
-                  />
-                  <input
-                    type="text"
-                    value={addRequest[9].text}
-                    onChange={(e) => {
-                      handleRequestTitleChange(9, "text", e.target.value);
-                    }}
-                    className="userassigntask-input align-input"
-                  />
-                </div>
-                <div className="request-item">
-                  <p>{addRequest[10].title}</p>
-                  <input
-                    type="number"
-                    value={addRequest[10].num}
-                    onChange={(e) => {
-                      const value = Math.max(0, e.target.value);
-                      handleRequestTitleChange(10, "num", value);
-                    }}
-                    className="userassigntask-input"
-                  />
-                  <input
-                    type="text"
-                    value={addRequest[10].text}
-                    onChange={(e) => {
-                      handleRequestTitleChange(10, "text", e.target.value);
-                    }}
-                    className="userassigntask-input align-input"
-                  />
-                </div>
-              </div>
-            )}
+        <section className={styles.card}>
+          <div className={styles.cardHeader}>
+            <h3 className={styles.cardTitle}>Assignment Details</h3>
           </div>
-          <div className="product-file-div">
-            <h4>Product</h4>
-            <div className="product-item-div">
-              <div className="product-item">
-                <h4></h4> <h4>Min</h4>
-                <h4>Max</h4>
-              </div>
+          <div className={styles.twoColGrid}>
+            <div className={styles.fieldGroup}>
+              <label htmlFor="assign-user" className={styles.fieldLabel}>
+                User
+              </label>
+              <select
+                id="assign-user"
+                className={styles.control}
+                value={selectUserId}
+                onChange={(e) => setSelectUserId(e.target.value)}
+              >
+                <option value="">-- Select User --</option>
+                {membersList.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.id} ({item.name})
+                  </option>
+                ))}
+              </select>
+            </div>
 
-              {(userAssignProduct || []).map((item, idx) => (
-                <div className="product-item" key={idx}>
-                  <p>{item.title}</p>
+            <div className={styles.fieldGroup}>
+              <label htmlFor="assign-task-type" className={styles.fieldLabel}>
+                Task Type
+              </label>
+              <select
+                id="assign-task-type"
+                className={styles.control}
+                value={taskType}
+                onChange={(e) => setTaskType(e.target.value)}
+              >
+                <option value="">-- Select Task Type --</option>
+                <option value="REMINDER">Reminder</option>
+                <option value="EXCEL">Excel</option>
+                <option value="BULK DATA">Bulk Data</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <section className={styles.card}>
+          <div className={styles.modeRow}>
+            <div>
+              <h3 className={styles.cardTitle}>Task Mode</h3>
+              <span className={styles.cardHint}>
+                Select Request to configure targets and notes
+              </span>
+            </div>
+            <label
+              className={`${styles.modeOption} ${
+                taskMode === "Request" ? styles.modeOptionActive : ""
+              }`}
+            >
+              <input
+                type="radio"
+                name="taskMode"
+                checked={taskMode === "Request"}
+                onChange={() => setTaskMode("Request")}
+              />
+              <span>Request</span>
+            </label>
+          </div>
+
+          {taskMode === "Request" && (
+            <div className={styles.gridTable}>
+              <div className={`${styles.requestRow} ${styles.gridHeader}`}>
+                <span>Activity</span>
+                <span>Target</span>
+                <span>Note</span>
+              </div>
+              {addRequest.map((item, idx) => (
+                <div className={styles.requestRow} key={item.title}>
+                  <span className={styles.rowTitle}>{item.title}</span>
                   <input
                     type="number"
-                    value={item.min}
-                    onChange={(e) => {
-                      const value = Number(Math.max(0, e.target.value));
-                      handleProductTitleChange(idx, "min", value);
-                    }}
-                    className="userassigntask-input"
+                    min={0}
+                    className={`${styles.control} ${styles.numberInput}`}
+                    value={item.num}
+                    onChange={(e) =>
+                      handleRequestTitleChange(
+                        idx,
+                        "num",
+                        Math.max(0, Number(e.target.value))
+                      )
+                    }
                   />
                   <input
-                    type="number"
-                    value={item.max}
-                    onChange={(e) => {
-                      const value = Math.max(0, Number(e.target.value));
-                      handleProductTitleChange(idx, "max", value);
-                    }}
-                    className="userassigntask-input "
+                    type="text"
+                    className={styles.control}
+                    value={item.text}
+                    onChange={(e) =>
+                      handleRequestTitleChange(idx, "text", e.target.value)
+                    }
                   />
                 </div>
               ))}
             </div>
+          )}
+        </section>
+
+        <section className={styles.card}>
+          <div className={styles.cardHeader}>
+            <h3 className={styles.cardTitle}>Product Range</h3>
+            <span className={styles.cardHint}>Min &amp; Max limits per product</span>
           </div>
 
-          <header className={styles.header}>
-            <div>
-              <h4>Uptil Date</h4>
+          {userAssignProduct.length > 0 ? (
+            <div className={styles.gridTable}>
+              <div className={`${styles.productRow} ${styles.gridHeader}`}>
+                <span>Product</span>
+                <span>Min</span>
+                <span>Max</span>
+              </div>
+              {userAssignProduct.map((item, idx) => (
+                <div className={styles.productRow} key={item.title || idx}>
+                  <span className={styles.rowTitle}>{item.title}</span>
+                  <input
+                    type="number"
+                    min={0}
+                    className={`${styles.control} ${styles.numberInput}`}
+                    value={item.min}
+                    onChange={(e) =>
+                      handleProductTitleChange(
+                        idx,
+                        "min",
+                        Math.max(0, Number(e.target.value))
+                      )
+                    }
+                  />
+                  <input
+                    type="number"
+                    min={0}
+                    className={`${styles.control} ${styles.numberInput}`}
+                    value={item.max}
+                    onChange={(e) =>
+                      handleProductTitleChange(
+                        idx,
+                        "max",
+                        Math.max(0, Number(e.target.value))
+                      )
+                    }
+                  />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className={styles.emptyProduct}>
+              Select a user above to view and edit product Min / Max limits
+            </div>
+          )}
+        </section>
+
+        <section className={styles.card}>
+          <div className={styles.twoColGrid}>
+            <div className={styles.fieldGroup}>
+              <label htmlFor="assign-uptil-date" className={styles.fieldLabel}>
+                Uptil Date
+              </label>
               <input
+                id="assign-uptil-date"
                 type="date"
+                className={styles.control}
                 value={date}
-                onChange={(e) => {
-                  setDate(e.target.value);
-                }}
+                onChange={(e) => setDate(e.target.value)}
               />
             </div>
-            <div>
-              <h4>Deadline</h4>{" "}
+
+            <div className={styles.fieldGroup}>
+              <span className={styles.fieldLabel}>Deadline</span>
               <TimepickerComponent
                 value={deadline}
                 onTimeChange={handleTimeChange}
               />
             </div>
-          </header>
+          </div>
 
-          <div className={styles.btndiv}>
+          <div className={styles.footerBar}>
             <button
-              onClick={() => {
-                handleSendTask();
-              }}
+              type="button"
+              className={styles.secondaryBtn}
+              onClick={handleSendTask}
             >
               Send
             </button>
             <button
-              onClick={() => {
-                goToPage();
-              }}
+              type="button"
+              className={styles.primaryBtn}
+              onClick={goToPage}
             >
               Next
             </button>
           </div>
-        </div>
+        </section>
       </div>
     </div>
   );

@@ -3,6 +3,12 @@ import styles from "./Backup.module.css";
 import { base_url } from "../config/config";
 import axios from "axios";
 import socket from "../socketio/socket";
+import {
+  IoServerOutline,
+  IoCloudUploadOutline,
+  IoCloudDownloadOutline,
+  IoRefreshOutline,
+} from "react-icons/io5";
 
 const Backup = () => {
   const [progress, setProgress] = useState("");
@@ -10,60 +16,51 @@ const Backup = () => {
   const [userPassword, setUserPassword] = useState("");
 
   useEffect(() => {
-    console.log("socket start")
-    socket.on("restoreProgress", (data) => {
-      console.log("restoreProgress",data)
+    const handleProgress = (data) => {
       setProgress(
-        `Progress: ${data.restoredMB} MB/${data.totalMB} MB (${data.percent}%)`
+        `Progress: ${data.restoredMB} MB / ${data.totalMB} MB (${data.percent}%)`
       );
-      console.log(
-        `Progress-----: ${data.restoredMB}/${data.totalMB} MB (${data.percent}%)`
-      );
-    });
+    };
 
-    socket.on("restoreComplete", (msg) => {
+    const handleComplete = (msg) => {
       setProgress(msg.message);
-      console.log("✅ Restore complete:", msg.message);
-    });
+    };
+
+    socket.on("restoreProgress", handleProgress);
+    socket.on("restoreComplete", handleComplete);
 
     return () => {
-      socket.off("restoreProgress");
-      socket.off("restoreComplete");
+      socket.off("restoreProgress", handleProgress);
+      socket.off("restoreComplete", handleComplete);
     };
-  }, [socket]);
+  }, []);
 
   const openInput = () => {
     if (!userId || !userPassword) {
       return alert("UserId and Password must required");
     }
+
     const input = document.createElement("input");
     input.type = "file";
     input.onchange = async (event) => {
       const selectedFile = event.target.files[0];
       if (!selectedFile) return;
-      // console.log("file name", selectedFile);
 
       const formdata = new FormData();
       formdata.append("restore", selectedFile);
       formdata.append("userId", userId);
       formdata.append("password", userPassword);
+
       try {
         const result = await axios.post(
           `${base_url}/backup/restoreBackup`,
           formdata,
-          {
-            headers: {
-              "Content-Type": "multipart/form-data",
-            },
-          }
+          { headers: { "Content-Type": "multipart/form-data" } }
         );
-        console.log("Restore", result.data);
         setProgress(result.data.message);
       } catch (err) {
         console.log("internal error", err);
-        alert(
-          err && err.response && err.response.data && err.response.data.message
-        );
+        alert(err?.response?.data?.message);
       }
     };
     input.click();
@@ -73,87 +70,98 @@ const Backup = () => {
     if (!userId || !userPassword) {
       return alert("UserId and Password must required");
     }
+
     try {
       const result = await axios.post(
         `${base_url}/backup/takeBackup`,
-        { userId: userId, password: userPassword },
-        {
-          headers: {
-            "Content-Type": "application/json",
-          },
-        }
+        { userId, password: userPassword },
+        { headers: { "Content-Type": "application/json" } }
       );
       alert(result.data.message);
     } catch (err) {
       console.log("internal error", err);
-      alert(
-        err && err.response && err.response.data && err.response.data.message
-      );
+      alert(err?.response?.data?.message);
     }
   };
-  // const handleResetDatabase = async () => {
-  //   try {
-  //     window.confirm("Are you sure to Delete Entire Database. Make sure you already have backup files")
-  //     const result = await axios.delete(`${base_url}/backup/delete-entire-db`);
-  //     alert(result.data.message);
-  //   } catch (err) {
-  //     console.log("internal error", err);
-  //     alert(err);
-  //   }
-  // };
 
   const handleReset = () => {
     setUserId("");
     setUserPassword("");
+    setProgress("");
   };
+
   return (
     <div className={styles.main}>
-      <div className={styles["backup-box"]}>
-        <div className={styles.content}>
-          <h2 className={styles.header}>Backup Data</h2>
+      <div className={styles.card}>
+        <div className={styles.header}>
+          <span className={styles.iconBadge}>
+            <IoServerOutline />
+          </span>
+          <h2>Backup Data</h2>
+          <p className={styles.subtitle}>
+            Enter credentials to create a backup or restore from a file
+          </p>
         </div>
-        <div className={styles.content}>
-          <span className={styles["span-content"]}>
-            <label htmlFor="">UserId</label>
+
+        <div className={styles.form}>
+          <div className={styles.fieldGroup}>
+            <label htmlFor="backup-user-id" className={styles.fieldLabel}>
+              UserId
+            </label>
             <input
+              id="backup-user-id"
               type="text"
-              className={styles["input-box"]}
+              className={styles.input}
+              placeholder="Enter User ID"
               value={userId}
-              onChange={(e) => {
-                setUserId(e.target.value);
-              }}
+              onChange={(e) => setUserId(e.target.value)}
             />
-          </span>
-          <span className={styles["span-content"]}>
-            <label htmlFor="">Password</label>
+          </div>
+
+          <div className={styles.fieldGroup}>
+            <label htmlFor="backup-password" className={styles.fieldLabel}>
+              Password
+            </label>
             <input
+              id="backup-password"
               type="password"
-              className={styles["input-box"]}
+              className={styles.input}
+              placeholder="Enter Password"
               value={userPassword}
-              onChange={(e) => {
-                setUserPassword(e.target.value);
-              }}
+              onChange={(e) => setUserPassword(e.target.value)}
             />
-          </span>
+          </div>
         </div>
-        <div>
+
+        <div className={styles.actions}>
           <button
-            className={styles["input-button"]}
-            onClick={() => {
-              openInput();
-            }}
+            type="button"
+            className={styles.secondaryBtn}
+            onClick={openInput}
           >
+            <IoCloudUploadOutline />
             Restore
           </button>
-          <button className={styles["input-button"]} onClick={handleTakeBackup}>
+          <button
+            type="button"
+            className={styles.primaryBtn}
+            onClick={handleTakeBackup}
+          >
+            <IoCloudDownloadOutline />
             Backup
           </button>
-          <button className={styles["input-button"]} onClick={handleReset}>
+          <button
+            type="button"
+            className={styles.ghostBtn}
+            onClick={handleReset}
+          >
+            <IoRefreshOutline />
             Reset
           </button>
         </div>
+
         {progress.length > 0 && (
-          <div className={styles.progressbar}> {progress}</div>
+          <div className={styles.progressbar}>{progress}</div>
         )}
       </div>
     </div>

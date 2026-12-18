@@ -1,61 +1,446 @@
 .main {
-  background-color: #eaeaff;
   width: 100%;
   height: 100vh;
-  padding: 0 40px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: var(--erp-space-3);
+  padding: var(--erp-space-4) var(--erp-space-5);
+  background-color: var(--erp-bg);
+  color: var(--erp-text);
+  font-family: var(--erp-font);
+  font-size: var(--erp-body);
+  box-sizing: border-box;
 }
+
+/* ── Header ─────────────────────────────────────────────── */
 .header {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--erp-space-3);
+}
+
+.header h2 {
+  margin: 0;
+  font-size: var(--erp-h2);
+  font-weight: var(--erp-semibold);
+  color: var(--erp-heading);
+}
+
+.statsGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--erp-space-2);
+  flex-wrap: wrap;
+}
+
+.statPill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--erp-space-1);
+  padding: 0.3rem 0.75rem;
+  border-radius: var(--erp-pill);
+  background-color: var(--erp-surface);
+  border: 1px solid var(--erp-border);
+  color: var(--erp-muted);
+  font-size: var(--erp-caption);
+  font-weight: var(--erp-semibold);
+}
+
+.statPill strong {
+  color: var(--erp-brand);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Compact Filter Bar ─────────────────────────────────── */
+.filterBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--erp-space-3);
+  padding: var(--erp-space-2) var(--erp-space-3);
+  background-color: var(--erp-surface);
+  border: 1px solid var(--erp-border);
+  border-radius: var(--erp-radius);
+  box-shadow: var(--erp-shadow-sm);
+}
+
+.filterControls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--erp-space-2);
+}
+
+.controlPill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--erp-space-2);
+  min-height: 2.375rem;
+  padding: 0 var(--erp-space-3);
+  background-color: var(--erp-surface);
+  border: 1px solid var(--erp-control-border);
+  border-radius: var(--erp-pill);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  transition:
+    border-color var(--erp-fast),
+    background-color var(--erp-fast),
+    box-shadow var(--erp-fast);
+}
+
+.controlPill:hover {
+  border-color: var(--erp-brand);
+}
+
+.controlPill:focus-within {
+  border-color: var(--erp-brand);
+  box-shadow: 0 0 0 3px var(--erp-tint);
+}
+
+.controlPillActive {
+  background-color: var(--erp-tint);
+  border-color: var(--erp-brand);
+}
+
+.pillIcon {
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
-  padding: 10px;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--erp-pill);
+  background-color: var(--erp-tint);
+  color: var(--erp-brand);
+  font-size: 0.85rem;
+  flex-shrink: 0;
 }
-.excelfilter {
-  display: flex;
-  background-color: rgba(128, 128, 128, 0.397);
-  background-color: #bdbdf8;
+
+.controlPillActive .pillIcon {
+  background-color: var(--erp-brand);
+  color: var(--erp-on-primary);
+}
+
+.pillLabel {
+  color: var(--erp-muted);
+  font-size: var(--erp-caption);
+  font-weight: var(--erp-semibold);
+  white-space: nowrap;
+}
+
+.pillSelect,
+.pillDate {
+  border: none;
+  background: transparent;
+  color: var(--erp-heading);
+  font-family: var(--erp-font);
+  font-size: var(--erp-label);
+  font-weight: var(--erp-semibold);
+  outline: none;
+  cursor: pointer;
+}
+
+.pillSelect {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 1.25rem;
+}
+
+.selectChevron {
+  position: absolute;
+  right: 0.75rem;
+  color: var(--erp-muted);
+  font-size: 0.85rem;
+  pointer-events: none;
+}
+
+.pillDate {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.pillDate::-webkit-calendar-picker-indicator {
+  opacity: 0.55;
+  cursor: pointer;
+  transition: opacity var(--erp-fast);
+}
+
+.pillDate::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+}
+
+.dateArrow {
+  color: var(--erp-muted);
+  font-size: var(--erp-caption);
+  font-weight: var(--erp-semibold);
+  padding: 0 var(--erp-space-1);
+}
+
+.searchPill {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 10px;
+  gap: var(--erp-space-2);
+  min-height: 2.25rem;
+  min-width: 16rem;
+  flex: 0 1 20rem;
+  padding: 0 var(--erp-space-3);
+  background-color: var(--erp-inset);
+  border: 1px solid var(--erp-border);
+  border-radius: var(--erp-radius-sm);
+  transition: border-color var(--erp-fast), box-shadow var(--erp-fast);
 }
-.excelfilter span {
-  padding: 10px;
-  display: flex;
-  background-color: rgb(253, 253, 253);
+
+.searchPill:focus-within {
+  border-color: var(--erp-brand);
+  background-color: var(--erp-surface);
+  box-shadow: 0 0 0 3px var(--erp-tint);
+}
+
+.searchInput {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--erp-heading);
+  font-family: var(--erp-font);
+  font-size: var(--erp-label);
+  outline: none;
+}
+
+.searchInput::placeholder {
+  color: var(--erp-muted);
+}
+
+.clearIconBtn {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  justify-content: center;
+  padding: 0.15rem;
+  border: none;
+  border-radius: var(--erp-pill);
+  background: transparent;
+  color: var(--erp-muted);
+  cursor: pointer;
+  transition: background-color var(--erp-fast), color var(--erp-fast);
 }
-@media (max-width: 480px) {
+
+.clearIconBtn:hover {
+  background-color: var(--erp-border);
+  color: var(--erp-heading);
+}
+
+.clearBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--erp-space-1);
+  min-height: 2.25rem;
+  padding: 0 var(--erp-space-3);
+  border-radius: var(--erp-radius-sm);
+  border: 1px solid var(--erp-border);
+  background-color: var(--erp-surface);
+  color: var(--erp-danger);
+  font-family: var(--erp-font);
+  font-size: var(--erp-caption);
+  font-weight: var(--erp-semibold);
+  cursor: pointer;
+  transition: background-color var(--erp-fast), border-color var(--erp-fast);
+}
+
+.clearBtn:hover {
+  border-color: var(--erp-danger);
+  background-color: var(--erp-danger-bg);
+}
+
+/* ── Table Card ─────────────────────────────────────────── */
+.tableWrapper {
+  flex: 1;
+  min-height: 0;
+  background-color: var(--erp-surface);
+  border: 1px solid var(--erp-border);
+  border-radius: var(--erp-radius);
+  box-shadow: var(--erp-shadow-sm);
+  overflow: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  border: none;
+  font-size: var(--erp-body);
+}
+
+/* Override global App.css table/th/td rules */
+.table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: var(--erp-space-3) var(--erp-space-4);
+  background-color: var(--erp-inset);
+  color: var(--erp-muted);
+  font-size: var(--erp-caption);
+  font-weight: var(--erp-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  text-align: left;
+  white-space: nowrap;
+  border: none;
+  border-bottom: 1px solid var(--erp-border);
+}
+
+.table tbody tr {
+  background-color: var(--erp-surface);
+  transition: background-color var(--erp-fast);
+}
+
+.table tbody tr:nth-child(even) {
+  background-color: var(--erp-inset);
+}
+
+.table tbody tr:hover {
+  background-color: var(--erp-tint);
+}
+
+.table tbody td {
+  padding: var(--erp-space-3) var(--erp-space-4);
+  color: var(--erp-text);
+  border: none;
+  border-bottom: 1px solid var(--erp-border);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.alignRight {
+  text-align: right !important;
+}
+
+.alignCenter {
+  text-align: center !important;
+}
+
+.srNo {
+  color: var(--erp-muted);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--erp-caption);
+  font-weight: var(--erp-semibold);
+}
+
+.userTag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--erp-radius-sm);
+  background-color: var(--erp-inset);
+  border: 1px solid var(--erp-border);
+  color: var(--erp-heading);
+  font-size: var(--erp-caption);
+  font-weight: var(--erp-semibold);
+}
+
+.mutedText {
+  color: var(--erp-muted);
+}
+
+.dateCell {
+  font-variant-numeric: tabular-nums;
+  color: var(--erp-heading);
+  font-weight: 500;
+}
+
+.timeCell {
+  font-variant-numeric: tabular-nums;
+  color: var(--erp-muted);
+  font-size: var(--erp-label);
+}
+
+.excelName {
+  font-weight: 500;
+  color: var(--erp-heading);
+}
+
+.excelIdBtn {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.5rem;
+  border: none;
+  border-radius: var(--erp-radius-sm);
+  background-color: var(--erp-tint);
+  color: var(--erp-brand);
+  font-family: var(--erp-font);
+  font-size: var(--erp-caption);
+  font-weight: var(--erp-semibold);
+  cursor: pointer;
+  transition: background-color var(--erp-fast), color var(--erp-fast);
+}
+
+.excelIdBtn:hover {
+  background-color: var(--erp-brand);
+  color: var(--erp-on-primary);
+}
+
+.totalBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.5rem;
+  padding: 0.18rem 0.55rem;
+  border-radius: var(--erp-pill);
+  background-color: var(--erp-inset);
+  color: var(--erp-heading);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--erp-caption);
+  font-weight: var(--erp-semibold);
+}
+
+.viewBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--erp-brand);
+  border-radius: var(--erp-pill);
+  background-color: transparent;
+  color: var(--erp-brand);
+  font-family: var(--erp-font);
+  font-size: var(--erp-caption);
+  font-weight: var(--erp-semibold);
+  cursor: pointer;
+  transition:
+    background-color var(--erp-fast),
+    color var(--erp-fast);
+}
+
+.viewBtn:hover {
+  background-color: var(--erp-brand);
+  color: var(--erp-on-primary);
+}
+
+.emptyState {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 240px;
+  color: var(--erp-muted);
+  font-size: var(--erp-h2);
+  font-weight: var(--erp-semibold);
+}
+
+/* ── Responsive ─────────────────────────────────────────── */
+@media (max-width: 768px) {
   .main {
-    width: 100%;
-    height: 100vh;
-    padding: 10px;
-    margin: 0px;
+    padding: var(--erp-space-3);
+    gap: var(--erp-space-3);
   }
-  .excelfilter {
-    display: flex;
-    flex-direction: column;
-    align-items: start;
-  }
-  .excelfilter span {
+
+  .filterControls,
+  .controlPill,
+  .searchPill,
+  .clearBtn {
     width: 100%;
-    padding: 10px;
-    display: flex;
-    background-color: rgb(253, 253, 253);
-    align-items: center;
-    justify-content: start;
-    gap: 5px;
-  }
-  .tablediv {
-    width: 100%;
-        padding: 10px;
-  }
-  .tables {
-    width: 100%;
-    overflow: auto;
+    flex: 1 1 100%;
   }
 }

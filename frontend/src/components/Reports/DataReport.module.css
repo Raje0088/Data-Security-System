@@ -1,51 +1,255 @@
-.main{
-    width:100%;
-    height: 100vh;
-        display: flex;
-    flex-direction: column;
+.main {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: var(--erp-space-3);
+  font-family: var(--erp-font);
+  font-size: var(--erp-body);
+  color: var(--erp-text);
 }
 
-.fieldspan{
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    gap:2px;
-    padding:5px;
+/* ── Filter Card ────────────────────────────────────────── */
+.body {
+  width: 100%;
+  background-color: var(--erp-surface);
+  border: 1px solid var(--erp-border);
+  border-radius: var(--erp-radius);
+  box-shadow: var(--erp-shadow-sm);
+  padding: var(--erp-space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--erp-space-3);
+  box-sizing: border-box;
 }
-.fieldspan > select{
-    width:100%;
-    padding:2px;
+
+.section {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: var(--erp-space-3);
 }
-.fieldspan > input{
-    width:100%;
-    padding:2px;
+
+.fieldspan {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
 }
-.body{
-    width: 100%;
-    border:2px solid rgb(107, 107, 107);
-    border-radius: 10px;
-    padding:5px;
+
+.fieldspan label {
+  font-size: 0.6875rem;
+  font-weight: var(--erp-semibold);
+  color: var(--erp-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
-.section{
-    width: 100%;
-    display: grid;
-    grid-template-columns: repeat(8,1fr);
+
+.fieldspan > select,
+.fieldspan > input {
+  width: 100%;
+  min-height: var(--erp-control);
+  padding: 0 var(--erp-space-3);
+  background-color: var(--erp-surface);
+  color: var(--erp-heading);
+  border: 1px solid var(--erp-control-border);
+  border-radius: var(--erp-radius-sm);
+  font-family: var(--erp-font);
+  font-size: var(--erp-label);
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color var(--erp-fast), box-shadow var(--erp-fast);
 }
-.btn{
-    padding:5px;
-    background-color: var(--primary);
-    color:white;
-    cursor: pointer;
+
+.fieldspan > select:focus,
+.fieldspan > input:focus {
+  border-color: var(--erp-brand);
+  box-shadow: 0 0 0 3px var(--erp-tint);
 }
-.btn:hover{
-    padding:5px;
-    background-color: rgb(108, 91, 255);
-    color:white;
+
+/* ── Action Buttons ─────────────────────────────────────── */
+.body :global(.align-end) {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--erp-space-2);
+  padding-top: var(--erp-space-2);
+  border-top: 1px solid var(--erp-border);
 }
-.tablediv{
-    flex: 1;
-    width:100%;
-    overflow:auto;
-    padding:10px 0;
-    scrollbar-width:thin;
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--erp-control);
+  padding: 0 var(--erp-space-4);
+  border-radius: var(--erp-radius-sm);
+  border: 1px solid var(--erp-brand);
+  background-color: var(--erp-brand);
+  color: var(--erp-on-primary);
+  font-family: var(--erp-font);
+  font-size: var(--erp-label);
+  font-weight: var(--erp-semibold);
+  cursor: pointer;
+  transition:
+    background-color var(--erp-fast),
+    border-color var(--erp-fast),
+    box-shadow var(--erp-fast);
+}
+
+.btn:hover {
+  background-color: var(--erp-primary-hover);
+  border-color: var(--erp-primary-hover);
+}
+
+.btn:first-child {
+  background-color: var(--erp-inset);
+  border-color: var(--erp-border);
+  color: var(--erp-danger);
+}
+
+.btn:first-child:hover {
+  background-color: var(--erp-danger-bg);
+  border-color: var(--erp-danger);
+}
+
+.btn:last-child {
+  background-color: var(--erp-surface);
+  border-color: var(--erp-brand);
+  color: var(--erp-brand);
+}
+
+.btn:last-child:hover {
+  background-color: var(--erp-tint);
+}
+
+/* ── Printable Table Card ───────────────────────────────── */
+.tablediv {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  background-color: var(--erp-surface);
+  border: 1px solid var(--erp-border);
+  border-radius: var(--erp-radius);
+  box-shadow: var(--erp-shadow-sm);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+
+.tablediv table {
+  width: 100%;
+  border-collapse: collapse;
+  border: none;
+  font-size: var(--erp-label);
+}
+
+.tablediv thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: var(--erp-space-3);
+  background-color: var(--erp-inset);
+  color: var(--erp-muted);
+  font-size: var(--erp-caption);
+  font-weight: var(--erp-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  text-align: left;
+  white-space: nowrap;
+  border: none;
+  border-bottom: 1px solid var(--erp-border);
+}
+
+.tablediv tbody tr {
+  background-color: var(--erp-surface);
+  transition: background-color var(--erp-fast);
+}
+
+.tablediv tbody tr:nth-child(even) {
+  background-color: var(--erp-inset);
+}
+
+.tablediv tbody tr:hover {
+  background-color: var(--erp-tint);
+}
+
+.tablediv tbody td {
+  padding: var(--erp-space-2) var(--erp-space-3);
+  color: var(--erp-text);
+  border: none;
+  border-bottom: 1px solid var(--erp-border);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.tablediv tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.tablediv h2 {
+  padding: var(--erp-space-5);
+  margin: 0;
+  color: var(--erp-muted);
+  font-size: var(--erp-h2);
+  font-weight: var(--erp-semibold);
+}
+
+.spinnerWrap {
+  width: 100%;
+  height: 100%;
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--erp-space-3);
+}
+
+.spinner {
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 3px solid var(--erp-tint);
+  border-top-color: var(--erp-brand);
+  border-radius: 50%;
+  animation: erpSpin 0.75s linear infinite;
+}
+
+.spinnerText {
+  font-size: var(--erp-label);
+  font-weight: var(--erp-semibold);
+  color: var(--erp-muted);
+}
+
+@keyframes erpSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media print {
+  .body {
+    display: none;
+  }
+
+  .tablediv {
+    border: none;
+    box-shadow: none;
+    overflow: visible;
+  }
+
+  .tablediv thead th {
+    position: static;
+    border-bottom: 1px solid #000000;
+    color: #000000;
+    background-color: #f4f6f8;
+  }
+
+  .tablediv tbody td {
+    border-bottom: 1px solid #cccccc;
+    color: #000000;
+    white-space: normal;
+  }
 }

@@ -4,6 +4,7 @@ import { useContext } from "react";
 import { AuthContext } from "../../context-api/AuthContext";
 import axios from "axios";
 import { base_url } from "../../config/config";
+import Pagination from "../../UI/Pagination";
 
 const DataReport = () => {
   const { userLoginId } = useContext(AuthContext);
@@ -25,7 +26,9 @@ const DataReport = () => {
   const [stateList, setStateList] = useState([]);
   const [districtList, setDistrictList] = useState([]);
   const [pincodeList, setPincodeList] = useState([]);
-  const [isSearch, setIsSearch] = useState(false)
+  const [isSearch, setIsSearch] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(50);
 
   useEffect(() => {
     console.log("report");
@@ -126,10 +129,12 @@ const DataReport = () => {
   })
   setGeneratedData([])
   setIsSearch(false)
+  setCurrentPage(1)
 }
 
   const handleGenerateReport = async () => {
     // if(!reportField.product) return alert("Product field cannot be empty")
+    setLoading(true);
     try {
       const result = await axios.get(`${base_url}/report/data`, {
         params: { ...reportField,userId:userLoginId.userId, roleType:userLoginId.roleType },
@@ -138,9 +143,12 @@ const DataReport = () => {
       const report = result.data.result;
       // const doc = report.map(i=>i.doc)
       setGeneratedData(report);
+      setCurrentPage(1);
       setIsSearch(true)
     } catch (err) {
       console.log("internal error", err);
+    } finally {
+      setLoading(false);
     }
   };
   const handleDownloadPDFReport = async () => {
@@ -347,7 +355,12 @@ const DataReport = () => {
         </div>
       </div>
       <div className={styles.tablediv}>
-        {!loading && generatedData.length > 0 ? (
+        {loading ? (
+          <div className={styles.spinnerWrap}>
+            <div className={styles.spinner} />
+            <span className={styles.spinnerText}>Generating report...</span>
+          </div>
+        ) : generatedData.length > 0 ? (
           <table>
             <thead>
               <tr>
@@ -374,18 +387,14 @@ const DataReport = () => {
               </tr>
             </thead>
             <tbody>
-              {generatedData.map((item, idx) => (
-                <tr>
-                  <td>{idx + 1}</td>
+              {generatedData
+                .slice((currentPage - 1) * pageSize, currentPage * pageSize)
+                .map((item, idx) => (
+                <tr key={item._id || item.client_id || idx}>
+                  <td>{(currentPage - 1) * pageSize + idx + 1}</td>
                   <td>{item?.userId_db}</td>
                   <td>{item?.database_status_db}</td>
                   <td>{item?.completion_db?.status}</td>
-                  {console.log(
-                    "===============>",
-                    item?.product_db.find(
-                      (p) => p.label === reportField.product
-                    )
-                  )}
                   <td>
                     {
                       item?.product_db?.find(
@@ -414,12 +423,23 @@ const DataReport = () => {
               ))}
             </tbody>
           </table>
-        ) : isSearch && (
-          <h2 style={{ textAlign: "center" }}>No Record Found</h2>
+        ) : (
+          isSearch && <h2 style={{ textAlign: "center" }}>No Record Found</h2>
         )}
       </div>
 
-      {loading && <div>Loading...</div>}
+      {!loading && generatedData.length > 0 && (
+        <Pagination
+          currentPage={currentPage}
+          totalItems={generatedData.length}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={(size) => {
+            setPageSize(size);
+            setCurrentPage(1);
+          }}
+        />
+      )}
     </div>
   );
 };

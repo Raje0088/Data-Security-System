@@ -4,7 +4,6 @@ import Register from "../components/Register.jsx";
 import Setting from "../components/Setting.jsx";
 import UserPage from "../components/UserPage/UserPage.jsx";
 import Dashboard from "../components/Dashboard/Dashboard.jsx";
-import ProgressReport from "../components/UserReport/ProgressReport.jsx";
 import SearchClient from "./SearchClient.jsx";
 import ClientPage from "../components/ClientPage/ClientPage.jsx";
 import styles from "./HomeNavigator.module.css";
@@ -26,7 +25,16 @@ import { useDispatch } from "react-redux";
 
 /* Routes where the floating nav should be hidden —
    those pages have their own full built-in navigation */
-const DASHBOARD_ROUTES = ["/", "/dashboard", "/admin-dashboard", "/user-dashboard"];
+const DASHBOARD_ROUTES = [
+  "/",
+  "/dashboard",
+  "/admin-dashboard",
+  "/user-dashboard",
+  "/report",
+  "/setting",
+  "/analytics",
+  "/progress",
+];
 
 const HomeNavigator = () => {
   const { userLoginId, setUserLoginId } = useContext(AuthContext);
@@ -150,7 +158,7 @@ const HomeNavigator = () => {
               <Link to="/userpage"    element={<UserPage />}><h4>User Form</h4></Link>
             </div>
           </span>
-          <Link to="/progress" element={<ProgressReport />}>
+          <Link to="/progress">
             <h2><FaUserCog className={styles.icon} title="User Progress" /></h2>
           </Link>
           <Link to="/search-client" element={<SearchClient />}>

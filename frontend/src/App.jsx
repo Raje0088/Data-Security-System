@@ -1,15 +1,12 @@
-import { useState } from "react";
 import "./mobile.css";
 import "./App.css";
 import { Route, BrowserRouter, Routes, Navigate } from "react-router-dom";
 import Register from "./components/Register.jsx";
-import Setting from "./components/Setting.jsx";
 import ClientPage from "./components/ClientPage/ClientPage.jsx";
 import Addplus from "./components/ClientPage/AddField.jsx";
 import UserPage from "./components/UserPage/UserPage.jsx";
 import Dashboard from "./components/Dashboard/Dashboard.jsx";
 import Login from "./Pages/Login.jsx";
-import ProgressReport from "./components/UserReport/ProgressReport.jsx";
 import SearchClient from "./Pages/SearchClient.jsx";
 import HomeNavigator from "./Pages/HomeNavigator.jsx";
 import ViewExcel from "./Pages/ViewExcel.jsx";
@@ -20,7 +17,6 @@ import Protected from "./Pages/Protected.jsx";
 import RequestModal from "./UI/RequestModal.jsx";
 import GlobalModalProvider from "./context-api/GlobalModalContext.jsx";
 import SocketListner from "./components/SocketListner.jsx";
-import ReportDashboard from "./components/Reports/ReportDashboard.jsx";
 import ReminderToast from "./UI/ReminderToast.jsx";
 // import 'bootstrap/dist/css/bootstrap.min.css';
 
@@ -65,23 +61,51 @@ function App() {
               <Route path="assign-task" element={null} />
               <Route path="my-work" element={null} />
               <Route path="master-data" element={null} />
-              <Route path="report" element={null} />
               <Route path="reminder" element={null} />
               <Route path="quick-overview" element={null} />
               <Route path="backup" element={null} />
               <Route path="view-excel" element={null} />
             </Route>
             <Route path="/register" element={<Register />} />
-            <Route path="/setting" element={<Setting />} />
+            <Route
+              path="/setting"
+              element={
+                <Protected>
+                  <Dashboard />
+                </Protected>
+              }
+            />
+            <Route
+              path="/analytics"
+              element={
+                <Protected>
+                  <Dashboard />
+                </Protected>
+              }
+            />
             <Route path="/userpage" element={<UserPage />} />
             <Route path="/add" element={<Addplus />} />
             <Route path="/login" element={<Login />} />
-            <Route path="/progress" element={<ProgressReport />} />
+            <Route
+              path="/progress"
+              element={
+                <Protected>
+                  <Dashboard />
+                </Protected>
+              }
+            />
             <Route path="/search-client" element={<SearchClient />} />
             <Route path="/view-excel" element={<ViewExcel />} />
             <Route path="/backup" element={<Backup />} />
             <Route path="/receipt" element={<Receipt />} />
-            <Route path="/report" element={<ReportDashboard/>} />
+            <Route
+              path="/report"
+              element={
+                <Protected>
+                  <Dashboard />
+                </Protected>
+              }
+            />
             {/* <Route path="/m" element={<RequestModal />} /> */}
           </Routes>
           <RequestModal />

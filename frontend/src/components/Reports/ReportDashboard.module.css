@@ -1,27 +1,128 @@
 .main {
   width: 100%;
   height: 100%;
-  min-height: 100%;
-  padding: 10px 50px;
-  background-color: #eaeaff;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--erp-space-3);
+  padding: var(--erp-space-3) var(--erp-space-4);
+  background-color: var(--erp-bg);
+  font-family: var(--erp-font);
+  box-sizing: border-box;
+  overflow: hidden;
 }
-.report-option{
-    display:flex;
-    gap:10px;
-    padding:10px;
-    /* border-bottom: 1px dotted gray; */
-    /* margin-bottom: 10px;; */
+
+.topBar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--erp-space-2);
+  padding: var(--erp-space-2) var(--erp-space-3);
+  background-color: var(--erp-surface);
+  border: 1px solid var(--erp-border);
+  border-radius: var(--erp-radius);
+  box-shadow: var(--erp-shadow-sm);
 }
-.report-option button{
-    padding:5px;
-    background-color: rgba(0, 17, 255, 0.39);
-    min-widtH:80px;
-    border: none;
-    border-radius: 5px;
-    font-size:16px;
-    color:white;
-    cursor: pointer;
+
+.headerRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--erp-space-3);
 }
-.report-option button:hover{
-    background-color: rgb(9, 54, 255);
+
+.tabRow {
+  display: flex;
+  align-items: center;
+  padding-top: var(--erp-space-2);
+  border-top: 1px solid var(--erp-border);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--erp-h2);
+  font-weight: var(--erp-semibold);
+  color: var(--erp-heading);
+}
+
+.tabGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--erp-space-1);
+  padding: 0.2rem;
+  background-color: var(--erp-inset);
+  border: 1px solid var(--erp-border);
+  border-radius: var(--erp-pill);
+}
+
+.tabBtn {
+  padding: 0.35rem 0.9rem;
+  border: none;
+  border-radius: var(--erp-pill);
+  background: transparent;
+  color: var(--erp-muted);
+  font-family: var(--erp-font);
+  font-size: var(--erp-label);
+  font-weight: var(--erp-semibold);
+  cursor: pointer;
+  transition: background-color var(--erp-fast), color var(--erp-fast);
+}
+
+.tabBtn:hover {
+  color: var(--erp-heading);
+}
+
+.tabBtnActive {
+  background-color: var(--erp-brand);
+  color: var(--erp-on-primary);
+  box-shadow: var(--erp-shadow-sm);
+}
+
+.tabBtnActive:hover {
+  color: var(--erp-on-primary);
+}
+
+.printBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--erp-space-1);
+  min-height: 2.125rem;
+  padding: 0 var(--erp-space-3);
+  border-radius: var(--erp-radius-sm);
+  border: 1px solid var(--erp-brand);
+  background-color: var(--erp-surface);
+  color: var(--erp-brand);
+  font-family: var(--erp-font);
+  font-size: var(--erp-label);
+  font-weight: var(--erp-semibold);
+  cursor: pointer;
+  transition: background-color var(--erp-fast);
+}
+
+.printBtn:hover {
+  background-color: var(--erp-tint);
+}
+
+.contentArea {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+@media print {
+  .main {
+    padding: 0;
+    background-color: #ffffff;
+    height: auto;
+    overflow: visible;
+  }
+
+  .topBar {
+    display: none;
+  }
+
+  .contentArea {
+    overflow: visible;
+  }
 }

@@ -9,7 +9,6 @@ import {
   MdOutlineAssignment,
   MdOutlineTask,
   MdOutlineStorage,
-  MdOutlineBarChart,
   MdOutlineNotificationsNone,
   MdOutlineBackup,
   MdOutlineSearch,
@@ -28,8 +27,11 @@ import {
   MdOutlineHome,
   MdOutlineAutoGraph,
   MdOutlineSettings,
-  MdOutlineDescription,
   MdOutlinePeople,
+  MdOutlineStorefront,
+  MdOutlinePersonAdd,
+  MdOutlineBarChart,
+  MdOutlineInsights,
   MdOutlineLightMode,
   MdOutlineDarkMode,
   MdKeyboardDoubleArrowLeft,
@@ -48,18 +50,23 @@ import CreateTaskForm from "../CreateTaskForm";
 import MasterDatabase from "../MasterDatabase";
 import QuickTeritoryFlash from "../QuickTeritoryFlash";
 import ReportDashboard from "../Reports/ReportDashboard";
+import Setting from "../Setting";
+import Analytics from "../Analytics/Analytics";
+import UserProgressReport from "../UserProgress/UserProgress";
 import ScheduleOptima from "./DashboardComponent/ScheduleOptima";
 import NotificationSlider from "./DashboardComponent/NotificationSlider";
 import { useNotificationSlider } from "./DashboardComponent/useNotificationSlider";
 
 const NAV_ITEMS = [
   { id: "home", label: "Home", Icon: MdOutlineHome, to: "/dashboard" },
-  { id: "reports", label: "Reports", Icon: MdOutlineAutoGraph, to: "/dashboard/report" },
+  { id: "reports", label: "Reports", Icon: MdOutlineAutoGraph, to: "/report" },
+  { id: "analytics", label: "Analytics", Icon: MdOutlineInsights, to: "/analytics" },
+  { id: "progress", label: "User Progress", Icon: MdOutlineBarChart, to: "/progress" },
   { id: "settings", label: "Settings", Icon: MdOutlineSettings, to: "/setting" },
-  { id: "documents", label: "Documents", Icon: MdOutlineDescription, to: null },
+  { id: "clients", label: "Clients", Icon: MdOutlineStorefront, to: "/client-page" },
   { id: "users", label: "Users", Icon: MdOutlinePeople, to: "/userpage" },
-  { id: "search", label: "Search", Icon: MdOutlineSearch, to: "/search-client" },
-  { id: "refresh", label: "Refresh", Icon: MdOutlineRefresh, to: null },
+  { id: "register", label: "Create User", Icon: MdOutlinePersonAdd, to: "/register" },
+  { id: "search", label: "Client Directory", Icon: MdOutlineSearch, to: "/search-client" },
 ];
 
 const QUICK_ACTIONS = [
@@ -68,7 +75,6 @@ const QUICK_ACTIONS = [
   { id: "Assign Task", label: "Assign Task", Icon: MdOutlineAssignment },
   { id: "Assign Work", label: "My Work", Icon: MdOutlineTask },
   { id: "MasterData", label: "Master Data", Icon: MdOutlineStorage },
-  { id: "Report", label: "Report", Icon: MdOutlineBarChart },
   {
     id: "Remainder",
     label: "Reminder",
@@ -122,7 +128,6 @@ const TITLE_MAP = {
   "Assign Task": "Create Task",
   "Assign Work": "My Work",
   MasterData: "Master Data",
-  Report: "Report",
   Remainder: "Reminder",
   quickTeritory: "Quick Overview",
   Backup: "Backup",
@@ -137,7 +142,6 @@ const ID_TO_ROUTE = {
   "Assign Task": "/dashboard/assign-task",
   "Assign Work": "/dashboard/my-work",
   MasterData: "/dashboard/master-data",
-  Report: "/dashboard/report",
   Remainder: "/dashboard/reminder",
   quickTeritory: "/dashboard/quick-overview",
   Backup: "/dashboard/backup",
@@ -165,11 +169,26 @@ const Dashboard = () => {
   const [rightOpen, setRightOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
   const [isCleared, setIsCleared] = useState(false);
-  const [activeNavId, setActiveNavId] = useState("home");
-
+  const isReportPage = location.pathname === "/report";
+  const isSettingPage = location.pathname === "/setting";
+  const isAnalyticsPage = location.pathname === "/analytics";
+  const isProgressPage = location.pathname === "/progress";
+  const isFullPageShell =
+    isReportPage || isSettingPage || isAnalyticsPage || isProgressPage;
   const activeId = isCleared
     ? null
     : ROUTE_TO_ID[location.pathname] ?? "UserConfiguration";
+  const [activeNavId, setActiveNavId] = useState(
+    isReportPage
+      ? "reports"
+      : isSettingPage
+      ? "settings"
+      : isAnalyticsPage
+      ? "analytics"
+      : isProgressPage
+      ? "progress"
+      : "home"
+  );
   const [ucTab, setUcTab] = useState("Task");
   const [ucFilters, setUcFilters] = useState({
     user: "All",
@@ -459,7 +478,15 @@ const Dashboard = () => {
       <div className={styles.rightCol}>
         <header className={styles.topbar}>
           <span className={styles.topbarTitle}>
-            Dashboard for {userLoginId?.userName}
+            {isSettingPage
+              ? "Settings"
+              : isReportPage
+              ? "Reports"
+              : isAnalyticsPage
+              ? "Sales Analytics"
+              : isProgressPage
+              ? "Performance Dashboard"
+              : `Dashboard for ${userLoginId?.userName}`}
           </span>
           <button
             className={styles.themePill}
@@ -492,38 +519,53 @@ const Dashboard = () => {
         </header>
 
         <div className={styles.bodyRow}>
-          <aside
-            className={`${styles.quickPanel} ${leftOpen ? styles.isOpen : ""}`}
-          >
-            <p className={styles.panelHeading}>Quick Actions</p>
-            <div className={styles.panelBody}>
-              {QUICK_ACTIONS.map((qa) => {
-                const QaIcon = qa.Icon;
-                return (
-                  <button
-                    key={qa.id}
-                    className={`${styles.qaBtn} ${
-                      activeId === qa.id ? styles.qaBtnActive : ""
-                    }`}
-                    onClick={() => handleQA(qa.id)}
-                  >
-                    <span className={styles.qaIconBox}>
-                      <QaIcon />
-                    </span>
-                    {qa.label}
-                    {qa.hasBadge && remainderTotalCount > 0 && (
-                      <span className={styles.qaBadge}>
-                        {remainderTotalCount}
+          {!isFullPageShell && (
+            <aside
+              className={`${styles.quickPanel} ${leftOpen ? styles.isOpen : ""}`}
+            >
+              <p className={styles.panelHeading}>Quick Actions</p>
+              <div className={styles.panelBody}>
+                {QUICK_ACTIONS.map((qa) => {
+                  const QaIcon = qa.Icon;
+                  return (
+                    <button
+                      key={qa.id}
+                      className={`${styles.qaBtn} ${
+                        activeId === qa.id ? styles.qaBtnActive : ""
+                      }`}
+                      onClick={() => handleQA(qa.id)}
+                    >
+                      <span className={styles.qaIconBox}>
+                        <QaIcon />
                       </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </aside>
+                      {qa.label}
+                      {qa.hasBadge && remainderTotalCount > 0 && (
+                        <span className={styles.qaBadge}>
+                          {remainderTotalCount}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </aside>
+          )}
 
           <div className={styles.center}>
-            <div className={styles.card}>
+            {isFullPageShell ? (
+              <div className={styles.card}>
+                {isReportPage ? (
+                  <ReportDashboard />
+                ) : isAnalyticsPage ? (
+                  <Analytics />
+                ) : isProgressPage ? (
+                  <UserProgressReport />
+                ) : (
+                  <Setting />
+                )}
+              </div>
+            ) : (
+              <div className={styles.card}>
               <div className={styles.cardHeader}>
                 <span className={styles.cardTitle}>
                   <span className={styles.cardTitleIcon}>
@@ -777,12 +819,6 @@ const Dashboard = () => {
                 </div>
               )}
 
-              {activeId === "Report" && (
-                <div className={styles.cardBody}>
-                  <ReportDashboard />
-                </div>
-              )}
-
               {activeId === "Backup" && (
                 <div className={styles.cardBody}>
                   <Backup />
@@ -805,40 +841,47 @@ const Dashboard = () => {
                   </div>
                 </div>
               )}
-            </div>
+              </div>
+            )}
           </div>
 
-          <aside
-            className={`${styles.dataPanel} ${rightOpen ? styles.isOpen : ""}`}
-          >
-            <p className={styles.panelHeading}>Data Controls</p>
-            <div className={styles.panelBody}>
-              <div className={styles.dcSelectWrap}>
-                <select defaultValue="All Data">
-                  {DATA_FILTER_OPTIONS.map((o) => (
-                    <option key={o}>{o}</option>
-                  ))}
-                </select>
+          {!isFullPageShell && (
+            <aside
+              className={`${styles.dataPanel} ${rightOpen ? styles.isOpen : ""}`}
+            >
+              <p className={styles.panelHeading}>Data Controls</p>
+              <div className={styles.panelBody}>
+                <div className={styles.dcSelectWrap}>
+                  <select defaultValue="All Data">
+                    {DATA_FILTER_OPTIONS.map((o) => (
+                      <option key={o}>{o}</option>
+                    ))}
+                  </select>
+                </div>
+                {DATA_CONTROLS.map((dc) => {
+                  const DcIcon = dc.Icon;
+                  return (
+                    <button
+                      key={dc.id}
+                      className={`${styles.dcBtn} ${
+                        activeId === dc.id ? styles.dcBtnActive : ""
+                      } ${
+                        dc.danger && activeId !== dc.id
+                          ? styles.dcBtnDanger
+                          : ""
+                      }`}
+                      onClick={() => handleDC(dc.id)}
+                    >
+                      <span className={styles.dcIconBox}>
+                        <DcIcon />
+                      </span>
+                      {dc.label}
+                    </button>
+                  );
+                })}
               </div>
-              {DATA_CONTROLS.map((dc) => {
-                const DcIcon = dc.Icon;
-                return (
-                  <button
-                    key={dc.id}
-                    className={`${styles.dcBtn} ${
-                      activeId === dc.id ? styles.dcBtnActive : ""
-                    } ${dc.danger && activeId !== dc.id ? styles.dcBtnDanger : ""}`}
-                    onClick={() => handleDC(dc.id)}
-                  >
-                    <span className={styles.dcIconBox}>
-                      <DcIcon />
-                    </span>
-                    {dc.label}
-                  </button>
-                );
-              })}
-            </div>
-          </aside>
+            </aside>
+          )}
         </div>
       </div>
 

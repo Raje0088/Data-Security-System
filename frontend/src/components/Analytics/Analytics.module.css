@@ -1,0 +1,336 @@
+.main {
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  padding: var(--erp-space-4) var(--erp-space-5);
+  background-color: var(--erp-bg);
+  color: var(--erp-text);
+  font-family: var(--erp-font);
+  font-size: var(--erp-body);
+  display: flex;
+  flex-direction: column;
+  gap: var(--erp-space-4);
+  box-sizing: border-box;
+}
+
+/* ── Filter Bar ─────────────────────────────────────────── */
+.filterBar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--erp-space-3);
+  padding: var(--erp-space-3) var(--erp-space-4);
+  background-color: var(--erp-surface);
+  border: 1px solid var(--erp-border);
+  border-radius: var(--erp-radius);
+  box-shadow: var(--erp-shadow-sm);
+}
+
+.filterFields {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: var(--erp-space-3);
+}
+
+.fieldGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.fieldLabel {
+  font-size: 0.6875rem;
+  font-weight: var(--erp-semibold);
+  color: var(--erp-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.control {
+  min-height: var(--erp-control);
+  min-width: 9.5rem;
+  padding: 0 var(--erp-space-3);
+  background-color: var(--erp-surface);
+  color: var(--erp-heading);
+  border: 1px solid var(--erp-control-border);
+  border-radius: var(--erp-radius-sm);
+  font-family: var(--erp-font);
+  font-size: var(--erp-label);
+  outline: none;
+  transition: border-color var(--erp-fast), box-shadow var(--erp-fast);
+}
+
+.control:focus {
+  border-color: var(--erp-brand);
+  box-shadow: 0 0 0 3px var(--erp-tint);
+}
+
+.resetBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--erp-space-1);
+  min-height: var(--erp-control);
+  padding: 0 var(--erp-space-3);
+  border-radius: var(--erp-radius-sm);
+  border: 1px solid var(--erp-border);
+  background-color: var(--erp-inset);
+  color: var(--erp-danger);
+  font-family: var(--erp-font);
+  font-size: var(--erp-caption);
+  font-weight: var(--erp-semibold);
+  cursor: pointer;
+}
+
+.resetBtn:hover {
+  border-color: var(--erp-danger);
+  background-color: var(--erp-danger-bg);
+}
+
+/* ── KPI Strip ──────────────────────────────────────────── */
+.kpiGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--erp-space-3);
+}
+
+.kpiCard {
+  background-color: var(--erp-surface);
+  border: 1px solid var(--erp-border);
+  border-radius: var(--erp-radius);
+  box-shadow: var(--erp-shadow-sm);
+  padding: var(--erp-space-3) var(--erp-space-4);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.kpiTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.kpiLabel {
+  font-size: var(--erp-caption);
+  font-weight: var(--erp-semibold);
+  color: var(--erp-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.kpiIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: var(--erp-radius-sm);
+  background-color: var(--erp-tint);
+  color: var(--erp-brand);
+  font-size: 1rem;
+}
+
+.kpiValue {
+  font-size: 1.35rem;
+  font-weight: var(--erp-semibold);
+  color: var(--erp-heading);
+  font-variant-numeric: tabular-nums;
+}
+
+.kpiBrand {
+  color: var(--erp-brand);
+}
+
+.kpiWarn {
+  color: var(--erp-warning);
+}
+
+.kpiSub {
+  font-size: var(--erp-caption);
+  color: var(--erp-muted);
+}
+
+/* ── Charts Grid ────────────────────────────────────────── */
+.chartsGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 62fr) minmax(0, 38fr);
+  gap: var(--erp-space-3);
+}
+
+.chartCard {
+  min-width: 0;
+  overflow: hidden;
+  background-color: var(--erp-surface);
+  border: 1px solid var(--erp-border);
+  border-radius: var(--erp-radius);
+  box-shadow: var(--erp-shadow-sm);
+  padding: var(--erp-space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--erp-space-3);
+}
+
+.chartHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: var(--erp-space-2);
+  border-bottom: 1px solid var(--erp-border);
+}
+
+.chartTitle {
+  margin: 0;
+  font-size: var(--erp-body);
+  font-weight: var(--erp-semibold);
+  color: var(--erp-heading);
+}
+
+.chartSub {
+  font-size: var(--erp-caption);
+  color: var(--erp-muted);
+}
+
+.chartWrap {
+  position: relative;
+  height: 230px;
+  width: 100%;
+}
+
+/* ── Transactions Table ─────────────────────────────────── */
+.tableCard {
+  background-color: var(--erp-surface);
+  border: 1px solid var(--erp-border);
+  border-radius: var(--erp-radius);
+  box-shadow: var(--erp-shadow-sm);
+  overflow: hidden;
+}
+
+.tableHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--erp-space-3) var(--erp-space-4);
+  background-color: var(--erp-inset);
+  border-bottom: 1px solid var(--erp-border);
+}
+
+.tableHeader h4 {
+  margin: 0;
+  font-size: var(--erp-body);
+  font-weight: var(--erp-semibold);
+  color: var(--erp-heading);
+}
+
+.tableScroll {
+  width: 100%;
+  overflow: auto;
+  max-height: 320px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  border: none;
+  font-size: var(--erp-label);
+}
+
+.table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: var(--erp-space-2) var(--erp-space-3);
+  background-color: var(--erp-inset);
+  color: var(--erp-muted);
+  font-size: var(--erp-caption);
+  font-weight: var(--erp-semibold);
+  text-transform: uppercase;
+  text-align: left;
+  white-space: nowrap;
+  border: none;
+  border-bottom: 1px solid var(--erp-border);
+}
+
+.table tbody tr {
+  background-color: var(--erp-surface);
+}
+
+.table tbody tr:nth-child(even) {
+  background-color: var(--erp-inset);
+}
+
+.table tbody tr:hover {
+  background-color: var(--erp-tint);
+}
+
+.table tbody td {
+  padding: var(--erp-space-2) var(--erp-space-3);
+  color: var(--erp-text);
+  border: none;
+  border-bottom: 1px solid var(--erp-border);
+  white-space: nowrap;
+}
+
+.numCell {
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--erp-semibold);
+  color: var(--erp-heading);
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.55rem;
+  border-radius: var(--erp-pill);
+  background-color: var(--erp-tint);
+  color: var(--erp-brand);
+  font-size: var(--erp-caption);
+  font-weight: var(--erp-semibold);
+}
+
+.spinnerWrap {
+  min-height: 280px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--erp-space-2);
+  color: var(--erp-muted);
+  font-weight: var(--erp-semibold);
+}
+
+.spinner {
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 3px solid var(--erp-tint);
+  border-top-color: var(--erp-brand);
+  border-radius: 50%;
+  animation: erpSpin 0.75s linear infinite;
+}
+
+@keyframes erpSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 1100px) {
+  .kpiGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .chartsGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .main {
+    padding: var(--erp-space-3);
+  }
+
+  .kpiGrid {
+    grid-template-columns: 1fr;
+  }
+}

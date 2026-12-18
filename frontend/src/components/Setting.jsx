@@ -9,12 +9,23 @@ import { CiEdit } from "react-icons/ci";
 import { FaDownload } from "react-icons/fa";
 import { MdDeleteOutline } from "react-icons/md";
 import { FaExchangeAlt } from "react-icons/fa";
-import { IoClose } from "react-icons/io5";
+import {
+  IoClose,
+  IoLayersOutline,
+  IoLocationOutline,
+  IoServerOutline,
+  IoMailOutline,
+  IoAddOutline,
+  IoDownloadOutline,
+  IoInformationCircleOutline,
+  IoChevronBack,
+  IoChevronForward,
+  IoSwapHorizontalOutline,
+} from "react-icons/io5";
 import axios from "axios";
 import { base_url } from "../config/config";
 import { AuthContext } from "../context-api/AuthContext";
 import { useContext } from "react";
-import placeEdit from "../assets/placeEdit.png";
 import MessageModal from "./Message/MessageModal";
 
 
@@ -67,7 +78,8 @@ const Setting = () => {
     prevName: "",
     changeName: "",
   });
-  const [openMessage,setOpenMessage] = useState(false)
+  const [openMessage, setOpenMessage] = useState(false);
+  const [pincodePage, setPincodePage] = useState(1);
 
   useEffect(() => {
     const fetchRoleName = async () => {
@@ -666,1197 +678,779 @@ const Setting = () => {
     });
   };
 
-  const handleMessagePopup = () =>{
-    
+  const handleMessagePopup = () => {
+
   }
+  const PINCODE_PAGE_SIZE = 4;
+  const pincodeTotalPages = Math.max(
+    1,
+    Math.ceil(newlyAddedPincode.length / PINCODE_PAGE_SIZE)
+  );
+  const safePincodePage = Math.min(pincodePage, pincodeTotalPages);
+  const visiblePincodes = newlyAddedPincode.slice(
+    (safePincodePage - 1) * PINCODE_PAGE_SIZE,
+    safePincodePage * PINCODE_PAGE_SIZE
+  );
+
   return (
-    <>
-      <div className={styles.main}>
-        <div className={styles.heading}>
-          <h2>Setting</h2>
-        </div>
-        <div className={styles.content}>
-          <h3>General Setting -</h3>
-        </div>
-        <div className={styles.roles}>
-          <div className={styles.subheading}>
-            <h4>- Roles</h4>
-          </div>
-          <div className={styles.rolecontent}>
-            <div className={styles["role-name-div"]}>
-              <h4>Role Name</h4>
+    <div className={styles.main}>
+      <h2 className={styles.pageTitle}>General Settings</h2>
 
-              <form action="" onSubmit={AddRoleName}>
-                <input
-                  className={styles.custominput}
-                  type="text"
-                  value={roleName}
-                  onChange={(e) => {
-                    setRoleName(e.target.value.trim().toUpperCase());
-                  }}
-                />
-              </form>
-
-              <ul className={styles.box}>
-                {Array.isArray(listRoleName) &&
-                  listRoleName.map((todo, index) => (
-                    <div className={styles["box-content"]} key={todo._id}>
-                      {todo.rolename_name}
-                      <div className={styles.iconsdiv}>
-                        <TiEdit
-                          onClick={() => {
-                            editTextTypeName(
-                              "Rolename",
-                              todo.rolename_name,
-                              todo._id
-                            );
-                          }}
-                          className={styles.icon}
-                        />
-                        <MdOutlineDeleteForever
-                          onClick={() => {
-                            deleteRole(todo._id);
-                          }}
-                          className={styles.icon}
-                        />
-                      </div>
-                    </div>
-                  ))}
-              </ul>
-            </div>
-            <div className={styles["division-product-div"]}>
-              <div className={styles["division-div"]}>
-                <h4>Division</h4>
-
-                <form onSubmit={AddDivision} action="">
-                  <input
-                    className={styles.custominput}
-                    type="text"
-                    value={division}
-                    onChange={(e) => {
-                      setDivision(e.target.value.trim().toUpperCase());
-                    }}
-                  />
-                </form>
-
-                <ul className={styles.box}>
-                  {listDivision.map((todo, index) => (
-                    <div key={todo._id} className={styles["box-content"]}>
-                      {todo.division_name}
-                      <div className={styles.iconsdiv}>
-                        <TiEdit
-                          onClick={() => {
-                            editTextTypeName(
-                              "Division",
-                              todo.division_name,
-                              todo._id
-                            );
-                          }}
-                          className={styles.icon}
-                        />
-                        <MdOutlineDeleteForever
-                          onClick={(e) => {
-                            deleteDivision(e, todo._id);
-                          }}
-                          className={styles.icon}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </ul>
-              </div>
-
-              <div className={styles["product-div"]}>
-                <h4>AssignProduct</h4>
-                <select
-                  className={styles.custominput}
-                  onChange={(e) => {
-                    const divisionId = e.target.value;
-                    setDivisionIndex(divisionId);
-                    getAssignProductData(e, divisionId);
-                  }}
-                  name=""
-                  id=""
-                >
-                  <option value="">--select--</option>
-                  {listDivision.map((todo, id) => (
-                    <option value={todo._id} key={todo._id}>
-                      {todo.division_name}
-                    </option>
-                  ))}
-                </select>
-                <form action="" onSubmit={AddAssignProduct}>
-                  <input
-                    className={styles.custominput}
-                    type="text"
-                    value={assignProduct}
-                    onChange={(e) => {
-                      setAssignProduct(e.target.value.toUpperCase());
-                    }}
-                  />
-                </form>
-
-                <ul className={styles.box}>
-                  {listAssignProduct.map((product, id) => (
-                    <div className={styles["box-content"]} key={product._id}>
-                      {product.assign_product_name}
-                      <div className={styles.iconsdiv}>
-                        <TiEdit
-                          onClick={() => {
-                            editTextTypeName(
-                              "AssignProduct",
-                              product.assign_product_name,
-                              product._id
-                            );
-                          }}
-                          className={styles.icon}
-                        />
-                        <MdOutlineDeleteForever
-                          onClick={(e) => {
-                            deleteAssignProduct(e, product._id);
-                          }}
-                          className={styles.icon}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </ul>
-              </div>
-            </div>
-            <div className={styles.product}>
-              <h4>Product</h4>
-              <div className={styles["table-content"]}>
-                {listDivision.map((division) => (
-                  <div
-                    key={division._id}
-                    className={styles["table-content-div"]}
-                  >
-                    <p>{division.division_name}</p>
-                    <div className={styles["table-content-body"]}>
-                      {(divisionToAssignProduct[division._id] || []).map(
-                        (product) => (
-                          <p key={product._id}>{product.assign_product_name}</p>
-                        )
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+      {/* ── Card 1: Roles & Products ── */}
+      <section className={styles.card}>
+        <div className={styles.cardHeader}>
+          <div className={styles.cardTitleGroup}>
+            <span className={styles.cardIconBadge}>
+              <IoLayersOutline />
+            </span>
+            <h3 className={styles.cardTitle}>Roles &amp; Products</h3>
           </div>
         </div>
-        <div className={styles.roles}>
-          <div className={styles.subheading}>
-            <h4 style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-              - Pincode{" "}
-              <img
-                src={placeEdit}
-                onClick={() => {
-                  setOpenUpdateArea(true);
-                }}
-                style={{ width: "25px", height: "25px", cursor: "pointer" }}
-                alt=""
+
+        <div className={styles.rolesGrid}>
+          {/* Role Name */}
+          <div className={styles.roleCol}>
+            <h4 className={styles.colLabel}>Role Name</h4>
+            <form className={styles.inlineAddForm} onSubmit={AddRoleName}>
+              <input
+                className={styles.input}
+                type="text"
+                placeholder="Enter role name"
+                value={roleName}
+                onChange={(e) =>
+                  setRoleName(e.target.value.trim().toUpperCase())
+                }
               />
-              {/* <CiEdit
-                className={styles.icon}
-                onClick={() => {
-                  setOpenUpdateArea(true);
+              <button type="submit" className={styles.plusBtn} title="Add role">
+                <IoAddOutline />
+              </button>
+            </form>
+
+            <ul className={styles.itemList}>
+              {Array.isArray(listRoleName) &&
+                listRoleName.map((todo) => (
+                  <li className={styles.itemRow} key={todo._id}>
+                    <span>{todo.rolename_name}</span>
+                    <div className={styles.itemActions}>
+                      <TiEdit
+                        className={styles.editIcon}
+                        onClick={() =>
+                          editTextTypeName(
+                            "Rolename",
+                            todo.rolename_name,
+                            todo._id
+                          )
+                        }
+                      />
+                      <MdOutlineDeleteForever
+                        className={styles.deleteIcon}
+                        onClick={() => deleteRole(todo._id)}
+                      />
+                    </div>
+                  </li>
+                ))}
+            </ul>
+          </div>
+
+          {/* Division */}
+          <div className={styles.roleCol}>
+            <h4 className={styles.colLabel}>Division</h4>
+            <form className={styles.inlineAddForm} onSubmit={AddDivision}>
+              <input
+                className={styles.input}
+                type="text"
+                placeholder="Enter division name"
+                value={division}
+                onChange={(e) =>
+                  setDivision(e.target.value.trim().toUpperCase())
+                }
+              />
+              <button
+                type="submit"
+                className={styles.plusBtn}
+                title="Add division"
+              >
+                <IoAddOutline />
+              </button>
+            </form>
+
+            <ul className={styles.itemList}>
+              {listDivision.map((todo) => (
+                <li className={styles.itemRow} key={todo._id}>
+                  <span>{todo.division_name}</span>
+                  <div className={styles.itemActions}>
+                    <TiEdit
+                      className={styles.editIcon}
+                      onClick={() =>
+                        editTextTypeName(
+                          "Division",
+                          todo.division_name,
+                          todo._id
+                        )
+                      }
+                    />
+                    <MdOutlineDeleteForever
+                      className={styles.deleteIcon}
+                      onClick={(e) => deleteDivision(e, todo._id)}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Assign Product */}
+          <div className={styles.roleCol}>
+            <h4 className={styles.colLabel}>Assign Product</h4>
+            <form className={styles.assignForm} onSubmit={AddAssignProduct}>
+              <select
+                className={styles.input}
+                onChange={(e) => {
+                  const divisionId = e.target.value;
+                  setDivisionIndex(divisionId);
+                  getAssignProductData(e, divisionId);
                 }}
-              /> */}
-            </h4>
-            {openUpdateArea && (
-              <div className={styles.popup}>
-                <div className={styles.popbody}>
-                  <span
-                    className={styles["align-end"]}
-                    onClick={() => {
-                      setOpenUpdateArea(false);
-                    }}
-                  >
-                    <IoClose className={styles.icon} style={{ color: "red" }} />
-                  </span>
-                  <p
-                    style={{
-                      fontWeight: "600",
-                      fontSize: "14px",
-                      paddingLeft: "15px",
-                    }}
-                  >
-                    Please select option to make changes
-                  </p>
-                  <div className={styles.changediv}>
-                    <span>
-                      <input
-                        type="radio"
-                        id="state"
-                        name="change-area"
-                        onChange={() => {
-                          setSearchAreaField("state");
-                        }}
-                      />
-                      <label htmlFor="state">State</label>
-                    </span>
-                    <span>
-                      <input
-                        type="radio"
-                        id="dist"
-                        name="change-area"
-                        onChange={() => {
-                          setSearchAreaField("district");
-                        }}
-                      />
-                      <label htmlFor="dist">District</label>
-                    </span>
-                  </div>
-                  <div className={styles.changediv}>
-                    <label htmlFor="">Enter name to search</label>
-                    <input
-                      type="text"
-                      placeholder="Enter Name"
-                      value={searchAreaName}
-                      onChange={(e) => {
-                        setSearchAreaName(e.target.value.trim().toUpperCase());
-                      }}
-                    />
-                  </div>
-                  <div className={styles.changediv}>
-                    <span className={styles.updatenamespan}>
-                      <label htmlFor="">Select Name</label>
-                      <select
-                        name=""
-                        id=""
-                        value={selectedAreaOption.prevName}
-                        className={styles.customselect}
-                        onChange={(e) => {
-                          setSelectedAreaOption((prev) => ({
-                            ...prev,
-                            prevName: e.target.value,
-                          }));
-                        }}
-                      >
-                        <option value="">-- Select --</option>
-                        {(showArealist || []).map((item, idx) => (
-                          <option key={idx} value={item}>
-                            {item}
-                          </option>
-                        ))}
-                      </select>
-                    </span>
-                    <FaExchangeAlt
-                      className={` ${styles.icon} ${styles.exchangeicon} `}
-                    />
-                    <span className={styles.updatenamespan}>
-                      <label htmlFor="">Change Name To</label>
-                      <input
-                        type="text"
-                        value={selectedAreaOption.changeName}
-                        className={styles.custominput2}
-                        onChange={(e) => {
-                          setSelectedAreaOption((prev) => ({
-                            ...prev,
-                            changeName: e.target.value.trim().toUpperCase(),
-                          }));
-                        }}
-                      />
-                    </span>
-                  </div>
-                  <div className={styles["align-end"]}>
-                    <button
-                      className={styles.custombtn}
-                      onClick={() => {
-                        handleResetStateDistrictName();
-                      }}
-                    >
-                      Reset
-                    </button>
-                    <button
-                      className={styles.custombtn}
-                      onClick={() => {
-                        handleChangeStateDistrictName();
-                      }}
-                    >
-                      Update
-                    </button>
-                  </div>
-                </div>
+              >
+                <option value="">Select division</option>
+                {listDivision.map((todo) => (
+                  <option value={todo._id} key={todo._id}>
+                    {todo.division_name}
+                  </option>
+                ))}
+              </select>
+              <div className={styles.inlineAddForm}>
+                <input
+                  className={styles.input}
+                  type="text"
+                  placeholder="Enter product name"
+                  value={assignProduct}
+                  onChange={(e) =>
+                    setAssignProduct(e.target.value.toUpperCase())
+                  }
+                />
+                <button
+                  type="submit"
+                  className={styles.plusBtn}
+                  title="Assign product"
+                >
+                  <IoAddOutline />
+                </button>
               </div>
+            </form>
+
+            {listAssignProduct.length > 0 && (
+              <ul className={styles.itemList}>
+                {listAssignProduct.map((product) => (
+                  <li className={styles.itemRow} key={product._id}>
+                    <span>{product.assign_product_name}</span>
+                    <div className={styles.itemActions}>
+                      <TiEdit
+                        className={styles.editIcon}
+                        onClick={() =>
+                          editTextTypeName(
+                            "AssignProduct",
+                            product.assign_product_name,
+                            product._id
+                          )
+                        }
+                      />
+                      <MdOutlineDeleteForever
+                        className={styles.deleteIcon}
+                        onClick={(e) => deleteAssignProduct(e, product._id)}
+                      />
+                    </div>
+                  </li>
+                ))}
+              </ul>
             )}
           </div>
-          <div className={styles.rolecontent}>
-            <div className={styles.upload}>
-              <div className={styles["upload-section"]}>
-                <h5>Please select excel file to upload data </h5>
+
+          {/* Products */}
+          <div className={styles.roleCol}>
+            <h4 className={styles.colLabel}>Products</h4>
+              <div className={styles.divisionGroupList}>
+                {listDivision.map((divItem) => {
+                  const divProducts = divisionToAssignProduct[divItem._id] || [];
+                  return (
+                    <div key={divItem._id} className={styles.divisionGroup}>
+                      <div className={styles.divisionGroupHeader}>
+                        <span>{divItem.division_name}</span>
+                        <span className={styles.divisionGroupCount}>
+                          {divProducts.length}
+                        </span>
+                      </div>
+                      {divProducts.length > 0 ? (
+                        <div className={styles.divisionProductChips}>
+                          {divProducts.map((product) => (
+                            <span
+                              key={product._id}
+                              className={styles.productChip}
+                            >
+                              {product.assign_product_name}
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <span className={styles.emptyGroupText}>
+                          No products assigned
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+      </section>
+
+      {/* ── Card 2: PIN Code Management ── */}
+      <section className={styles.card}>
+        <div className={styles.cardHeader}>
+          <div className={styles.cardTitleGroup}>
+            <span className={styles.cardIconBadge}>
+              <IoLocationOutline />
+            </span>
+            <h3 className={styles.cardTitle}>PIN Code Management</h3>
+          </div>
+          <button
+            type="button"
+            className={styles.renameAreaBtn}
+            onClick={() => setOpenUpdateArea(true)}
+            title="Rename State or District"
+          >
+            <IoSwapHorizontalOutline />
+            <span>Rename Places</span>
+          </button>
+        </div>
+
+        <div className={styles.pincodeSplit}>
+          <div className={styles.pincodeLeft}>
+            <div className={styles.uploadRow}>
+              <div className={styles.uploadFileGroup}>
+                <span className={styles.uploadLabel}>
+                  Please select Excel file to upload data
+                </span>
                 <input
                   type="file"
                   accept=".xlsx,.csv"
+                  className={styles.fileInput}
                   onChange={(e) => setSelectedFile(e.target.files[0])}
                 />
+              </div>
+              <div className={styles.uploadActions}>
                 <button
-                  className={styles.custombtn}
+                  type="button"
+                  className={styles.primaryBtn}
                   disabled={isLoading === true}
                   onClick={() => handleUpload(selectedFile)}
                 >
                   Upload
                 </button>
-              </div>
-              <div className={styles.importdiv}>
-                {isUploading && (
-                  <div
-                    style={{
-                      position: "fixed", // Full page cover
-                      top: 0,
-                      left: 0,
-                      width: "100vw",
-                      height: "100vh",
-                      backgroundColor: "rgba(0, 0, 0, 0.6)", // optional dim background
-                      zIndex: 999,
-                      display: "flex",
-                      justifyContent: "center",
-                      alignItems: "center",
-                    }}
-                  >
-                    <div
-                      style={{
-                        width: "100%",
-                        maxWidth: "500px",
-                        margin: "20px auto",
-                        padding: "10px",
-                        textAlign: "center",
-                        backgroundColor: "white",
-                        border: "2px solid black",
-                        boxShadow: "1px 1px 6px white",
-                        borderRadius: "5px",
-                        fontSize: "18px",
-                        fontWeight: "bold",
-                      }}
-                    >
-                      {uploadCount ? (
-                        <>
-                          Upload Progress: {uploadProgress}% ({uploadCount}/
-                          {uploadTotalCount})
-                        </>
-                      ) : (
-                        "Don't Refresh Page Untill Completed"
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
-              <div>
-                <div className={styles["pincode-enter"]}>
-                  <label htmlFor="">
-                    Country :{" "}
-                    <input
-                      type="text"
-                      className={styles.custominput2}
-                      value={areaSection.country}
-                      onChange={(e) => {
-                        setIsSearch(true);
-                        setAreaSection((prev) => ({
-                          ...prev,
-                          country: e.target.value,
-                        }));
-                      }}
-                    />
-                  </label>
-                  <label htmlFor="">
-                    State :{" "}
-                    <input
-                      type="text"
-                      className={styles.custominput2}
-                      value={areaSection.state}
-                      onChange={(e) => {
-                        setIsSearch(true);
-                        setAreaSection((prev) => ({
-                          ...prev,
-                          state: e.target.value,
-                        }));
-                      }}
-                    />
-                  </label>
-                  <label htmlFor="">
-                    District :{" "}
-                    <input
-                      type="text"
-                      className={styles.custominput2}
-                      value={areaSection.district}
-                      onChange={(e) => {
-                        setIsSearch(true);
-                        setAreaSection((prev) => ({
-                          ...prev,
-                          district: e.target.value,
-                        }));
-                      }}
-                    />
-                  </label>
-
-                  <label htmlFor="">
-                    Taluka :{" "}
-                    <input
-                      type="text"
-                      className={styles.custominput2}
-                      value={areaSection.taluka}
-                      onChange={(e) => {
-                        setAreaSection((prev) => ({
-                          ...prev,
-                          taluka: e.target.value,
-                        }));
-                      }}
-                    />
-                  </label>
-                  <label htmlFor="">
-                    Village :{" "}
-                    <input
-                      type="text"
-                      className={styles.custominput2}
-                      value={areaSection.village}
-                      onChange={(e) => {
-                        setAreaSection((prev) => ({
-                          ...prev,
-                          village: e.target.value,
-                        }));
-                      }}
-                    />
-                  </label>
-                  <label htmlFor="">
-                    {areaSection?.pincode &&
-                    areaSection.pincode.trim().length === 6 ? (
-                      trigger ? (
-                        <span> Exist</span>
-                      ) : (
-                        <span>Not Available</span>
-                      )
-                    ) : (
-                      <span>Pincode</span>
-                    )}
-
-                    <input
-                      type="text"
-                      className={styles.custominput2}
-                      value={areaSection.pincode}
-                      onChange={(e) => {
-                        setIsSearch(true);
-                        setAreaSection((prev) => ({
-                          ...prev,
-                          pincode: e.target.value,
-                        }));
-                      }}
-                    />
-                  </label>
-                </div>
-
-                <div className={styles.btndivsection}>
-                  <h5>
-                    Note : First fill Pincode field to check does data present
-                    in db?
-                  </h5>
-                  <div className={styles.btndiv}>
-                    <button
-                      className={styles.custombtn}
-                      onClick={UpdatePincode}
-                    >
-                      Update
-                    </button>
-                    <button
-                      className={styles.custombtn}
-                      onClick={SavePincodeData}
-                    >
-                      {" "}
-                      Save
-                    </button>
-                  </div>
-                  <div className={styles.downloaddiv}>
-                    <FaDownload
-                      className={styles.downloadicon}
-                      onClick={() => {
-                        handleExcelSampleSheet();
-                      }}
-                    />
-                    <p style={{ textWrap: "nowrap" }}>Download Sample </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div className={styles.pincodedata}>
-              <div className={styles["pincode-title"]}>
-                <h4>Total Pincode {totalPincode}</h4>
-                <h4>Upload {uploadPincode}</h4>
-                <h4>Manual {manualPincode}</h4>
-              </div>
-              <div className={styles["pincode-table"]}>
-                {newlyAddedPincode.length > 0 ? (
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Country</th>
-                        <th>State</th>
-                        <th>District</th>
-                        <th>Pincode</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {newlyAddedPincode.map((area, idx) => (
-                        <tr key={idx}>
-                          <td>{area.country_db}</td>
-                          <td>{area.state_db}</td>
-                          <td>{area.district_db}</td>
-                          <td>
-                            <span
-                              style={{ cursor: "pointer" }}
-                              onClick={() => {
-                                setSelectUpdatingPincode(area.pincode_db);
-                                setAreaSection((prev) => ({
-                                  ...prev,
-                                  country: area.country_db,
-                                  state: area.state_db,
-                                  district: area.district_db,
-                                  taluka: area.taluka_db,
-                                  village: area.village_db,
-                                  pincode: area.pincode_db,
-                                }));
-                              }}
-                            >
-                              {area.pincode_db}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                ) : (
-                  <div className={styles.notfound}>
-                    <p>Pincode not found</p>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-        <div className={styles.roles}>
-          <div className={styles.subheading}>
-            <h4>- Auto Backup</h4>
-          </div>
-          <div className={styles.rolecontent}>
-            <div className={styles.upload}>
-              <span className={styles["autobackup-span"]}>
-                <label htmlFor="">Sender Email </label>
-                <input
-                  type="text"
-                  className={styles.custominput2}
-                  value={autoShotEmail}
-                  onChange={(e) => {
-                    setAutoShotEmail(e.target.value);
-                  }}
-                />
-                <input
-                  type="text"
-                  style={{ display: autoShotEmail.length > 0 ? "" : "none" }}
-                  placeholder="16 Digit Email Pass Code "
-                  className={styles.custominput2}
-                  value={autoEmailPassword}
-                  onChange={(e) => {
-                    setAutoEmailPassword(e.target.value);
-                  }}
-                />
-              </span>
-              <span className={styles["autobackup-span"]}>
-                <label htmlFor="">Enter Receiver Email</label>
-                <input
-                  type="text"
-                  className={styles.custominput2}
-                  disabled={autoShotEmail.length > 0}
-                  value={autoEmail}
-                  onChange={(e) => {
-                    setAutoEmail(e.target.value);
-                  }}
-                />
-              </span>
-              <div className={styles.autobackubtndiv}>
                 <button
-                  className={styles.custombtn}
-                  onClick={handleAutoBackUpEmail}
+                  type="button"
+                  className={styles.outlineBtn}
+                  onClick={handleExcelSampleSheet}
                 >
-                  {autoEmailIndex ? "Update" : "Save"}
+                  <IoDownloadOutline />
+                  Download Sample
                 </button>
               </div>
             </div>
 
-            <div className={styles.pincodedata1}>
-              {fetchBackupEmail?.shutEmail?.length > 0 && <h4>Sender Email</h4>}
-              <table>
-                {fetchBackupEmail?.shutEmail?.map((item, idx) => (
-                  <tr>
-                    <th>{idx + 1}</th>
-                    <th>{item.email_db}</th>
-                    <th>
-                      <CiEdit
-                        className="icon"
-                        onClick={() => {
-                          setAutoEmailIndex(item._id);
-                          setAutoShotEmail(item.email_db);
-                          setAutoEmail("");
-                        }}
-                      />
-                    </th>
-                    <th>
-                      <MdDeleteOutline
-                        className="icon"
-                        onClick={() => {
-                          handleAutoEmailDelete(item._id);
-                        }}
-                      />
-                    </th>
-                  </tr>
-                ))}
-              </table>
-              {fetchBackupEmail?.result?.length > 0 && <h4>Receiver Emails</h4>}
-              <table>
-                {fetchBackupEmail?.result?.map((item, idx) => (
-                  <tr>
-                    <th>{idx + 1}</th>
-                    <th>{item.email_db}</th>
-                    <th>
-                      <CiEdit
-                        className="icon"
-                        onClick={() => {
-                          setAutoEmailIndex(item._id);
-                          setAutoEmail(item.email_db);
-                          setAutoShotEmail("");
-                        }}
-                      />
-                    </th>
-                    <th>
-                      <MdDeleteOutline
-                        className="icon"
-                        onClick={() => {
-                          handleAutoEmailDelete(item._id);
-                        }}
-                      />
-                    </th>
-                  </tr>
-                ))}
-              </table>
-            </div>
-          </div>
-        </div>
-        <div className={styles.roles}>
-          <div style={{display:"flex",alignItems:"center", gap:"20px"}} className={styles.subheading}>
-            <h4>- Template Message</h4>
-            <button className={styles.custombtn} onClick={()=>{setOpenMessage(true)}}>Create</button>
-            {openMessage && <MessageModal openModal={""} onClose={()=>{setOpenMessage(false)}} />  }
-          </div>
-        </div>
-      </div>
+            <p className={styles.infoNote}>
+              <IoInformationCircleOutline />
+              Enter a PIN code first to check for an existing record.
+            </p>
 
-      {/* <div className="setting-main">
-        <div className="setting-wrapper">
-          <h3 id="heading">Setting</h3>
-          <div className="general-setting" style={{ padding: "10px" }}>
-            <h3 id="heading2" style={{ marginBottom: "10px" }}>
-              General Setting -
-            </h3>
-            <div>
-              <h3 style={{ padding: "10px", borderTop: "2px dotted gray" }}>
-                - Roles
-              </h3>
-            </div>
-            <div
-              style={{ marginBottom: "10px", padding: "10px" }}
-              className="general-setting-content"
-            >
-              <div className="general-setting-div">
-                <div className="role-name-div">
-                  <h4>Role Name</h4>
-
-                  <form action="" onSubmit={AddRoleName}>
-                    <input
-                      className="inputs"
-                      type="text"
-                      value={roleName}
-                      onChange={(e) => {
-                        setRoleName(e.target.value.trim().toUpperCase());
-                      }}
-                    />
-                  </form>
-
-                  <ul className="box">
-                    {Array.isArray(listRoleName) &&
-                      listRoleName.map((todo, index) => (
-                        <div className="card-content" key={todo._id}>
-                          <div>
-                            <div className="card-content-bar">
-                              {todo.rolename_name}
-                              <div className="icons">
-                                <TiEdit
-                                  onClick={() => {
-                                    editTextTypeName(
-                                      "Rolename",
-                                      todo.rolename_name,
-                                      todo._id
-                                    );
-                                  }}
-                                  className="icon"
-                                />
-                                <MdOutlineDeleteForever
-                                  onClick={() => {
-                                    deleteRole(todo._id);
-                                  }}
-                                  className="icon"
-                                />
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                  </ul>
-                </div>
-                <div className="division-div">
-                  <h4>Division</h4>
-
-                  <form onSubmit={AddDivision} action="">
-                    <input
-                      className="inputs"
-                      type="text"
-                      value={division}
-                      onChange={(e) => {
-                        setDivision(e.target.value.trim().toUpperCase());
-                      }}
-                    />
-                  </form>
-
-                  <ul className="box">
-                    {listDivision.map((todo, index) => (
-                      <div key={todo._id} className="card-content">
-                        <div>
-                          <div className="card-content-bar">
-                            {todo.division_name}
-                            <div className="icons">
-                              <TiEdit
-                                onClick={() => {
-                                  editTextTypeName(
-                                    "Division",
-                                    todo.division_name,
-                                    todo._id
-                                  );
-                                }}
-                                className="icon"
-                              />
-                              <MdOutlineDeleteForever
-                                onClick={(e) => {
-                                  deleteDivision(e, todo._id);
-                                }}
-                                className="icon"
-                              />
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </ul>
-                </div>
-
-                <div className="product-div">
-                  <h4>AssignProduct</h4>
-                  <select
-                    className="selects"
-                    onChange={(e) => {
-                      const divisionId = e.target.value;
-                      setDivisionIndex(divisionId);
-                      getAssignProductData(e, divisionId);
-                    }}
-                    name=""
-                    id=""
-                  >
-                    <option value="">--select--</option>
-                    {listDivision.map((todo, id) => (
-                      <option value={todo._id} key={todo._id}>
-                        {todo.division_name}
-                      </option>
-                    ))}
-                  </select>
-                  <form action="" onSubmit={AddAssignProduct}>
-                    <input
-                      className="inputs"
-                      type="text"
-                      value={assignProduct}
-                      onChange={(e) => {
-                        setAssignProduct(e.target.value.toUpperCase());
-                      }}
-                    />
-                  </form>
-
-                  <ul className="box">
-                    {listAssignProduct.map((product, id) => (
-                      <div className="card-content-bar" key={product._id}>
-                        {product.assign_product_name}
-                        <div className="icons">
-                          <TiEdit
-                            onClick={() => {
-                              editTextTypeName(
-                                "AssignProduct",
-                                product.assign_product_name,
-                                product._id
-                              );
-                            }}
-                            className="icon"
-                          />
-                          <MdOutlineDeleteForever
-                            onClick={(e) => {
-                              deleteAssignProduct(e, product._id);
-                            }}
-                            className="icon"
-                          />
-                        </div>
-                      </div>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-              <div className="table-main">
-                <h3 id="heading-table">Product</h3>
-                <div className="table-content">
-                  {listDivision.map((division) => (
-                    <div key={division._id} className="table-content-div">
-                      <p>{division.division_name}</p>
-                      <div className="table-content-body">
-                        {(divisionToAssignProduct[division._id] || []).map(
-                          (product) => (
-                            <p key={product._id}>
-                              {product.assign_product_name}
-                            </p>
-                          )
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-            
-            <div>
-              <h3 style={{ padding: "10px", borderTop: "2px dotted gray" }}>
-                {" "}
-                - Pincode
-              </h3>
-            </div>
-            <div className="area">
-              <div className="pincode-section">
-                <p
-                  style={{
-                    color: "",
-                    paddingLeft: "20px",
-                    display: "flex",
-                    gap: "40px",
-                    alignItems: "center",
-                  }}
-                >
-                  <p>Please select excel file to upload data </p>
-                  <input
-                    type="file"
-                    accept=".xlsx,.csv"
-                    onChange={(e) => {
-                      // setFile(e.target.files[0]);
-                      handleUpload(e.target.files[0]);
-                    }}
-                  />
-                  <button disabled={isLoading === true} onClick={handleUpload}>
-                    Upload
-                  </button>
-                </p>
-
-                <div className="importdiv">
-                  {isUploading && (
-                    <div
-                      style={{
-                        position: "fixed", // Full page cover
-                        top: 0,
-                        left: 0,
-                        width: "100vw",
-                        height: "100vh",
-                        backgroundColor: "rgba(0, 0, 0, 0.6)", // optional dim background
-                        zIndex: 999,
-                        display: "flex",
-                        justifyContent: "center",
-                        alignItems: "center",
-                      }}
-                    >
-                      <div
-                        style={{
-                          width: "100%",
-                          maxWidth: "500px",
-                          margin: "20px auto",
-                          padding: "10px",
-                          textAlign: "center",
-                          backgroundColor: "white",
-                          border: "2px solid black",
-                          boxShadow: "1px 1px 6px white",
-                          borderRadius: "5px",
-                          fontSize: "18px",
-                          fontWeight: "bold",
-                        }}
-                      >
-                        {uploadCount ? (
-                          <>
-                            Upload Progress: {uploadProgress}% ({uploadCount}/
-                            {uploadTotalCount})
-                          </>
-                        ) : (
-                          "Don't Refresh Page Untill Completed"
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </div>
-                <div className="pincode-details">
-                  <label htmlFor="">
-                    Country :{" "}
-                    <input
-                      type="text"
-                      className="inputs"
-                      value={areaSection.country}
-                      onChange={(e) => {
-                        setIsSearch(true);
-                        setAreaSection((prev) => ({
-                          ...prev,
-                          country: e.target.value,
-                        }));
-                      }}
-                    />
-                  </label>
-                  <label htmlFor="">
-                    State :{" "}
-                    <input
-                      type="text"
-                      className="inputs"
-                      value={areaSection.state}
-                      onChange={(e) => {
-                        setIsSearch(true);
-                        setAreaSection((prev) => ({
-                          ...prev,
-                          state: e.target.value,
-                        }));
-                      }}
-                    />
-                  </label>
-                  <label htmlFor="">
-                    District :{" "}
-                    <input
-                      type="text"
-                      className="inputs"
-                      value={areaSection.district}
-                      onChange={(e) => {
-                        setIsSearch(true);
-                        setAreaSection((prev) => ({
-                          ...prev,
-                          district: e.target.value,
-                        }));
-                      }}
-                    />
-                  </label>
-                </div>
-                <div className="pincode-details">
-                  <label htmlFor="">
-                    Taluka :{" "}
-                    <input
-                      type="text"
-                      className="inputs"
-                      value={areaSection.taluka}
-                      onChange={(e) => {
-                        setAreaSection((prev) => ({
-                          ...prev,
-                          taluka: e.target.value,
-                        }));
-                      }}
-                    />
-                  </label>
-                  <label htmlFor="">
-                    Village :{" "}
-                    <input
-                      type="text"
-                      className="inputs"
-                      value={areaSection.village}
-                      onChange={(e) => {
-                        setAreaSection((prev) => ({
-                          ...prev,
-                          village: e.target.value,
-                        }));
-                      }}
-                    />
-                  </label>
-                  <label htmlFor="">
-                    {areaSection?.pincode &&
-                    areaSection.pincode.trim().length === 6 ? (
-                      trigger ? (
-                        <span> Exist</span>
-                      ) : (
-                        <span>Not Available</span>
-                      )
-                    ) : (
-                      <span>Pincode</span>
-                    )}
-
-                    <input
-                      type="text"
-                      className="inputs"
-                      value={areaSection.pincode}
-                      onChange={(e) => {
-                        setIsSearch(true);
-                        setAreaSection((prev) => ({
-                          ...prev,
-                          pincode: e.target.value,
-                        }));
-                      }}
-                    />
-                  </label>
-                </div>
-                <div className="pincode-class">
-                  <p style={{ color: "", width: "50%" }}>
-                    Note : First fill Pincode field to check does data present
-                    in db?
-                  </p>
-                  <button onClick={UpdatePincode}>Update</button>
-                  <button onClick={SavePincodeData}> Save</button>
-
-                  <span
-                    style={{
-                      display: "flex",
-                      flexDirection: "column",
-                      justifyContent: "center",
-                      alignItems: "center",
-                      paddingRight: "20px",
-                    }}
-                  >
-                    <FaDownload
-                      style={{
-                        color: "blue",
-                        cursor: "pointer",
-                        fontSize: "32px",
-                        position: "absolute",
-                        bottom: "25px",
-                      }}
-                      onClick={() => {
-                        handleExcelSampleSheet();
-                      }}
-                    />
-                    <p style={{ textWrap: "nowrap" }}>Download Sample </p>
+            <div className={styles.pincodeFormGrid}>
+              <div className={styles.fieldGroup}>
+                <label className={styles.fieldLabel}>
+                  <span>
+                    PIN Code <span className={styles.requiredMark}>*</span>
                   </span>
-                </div>
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    paddingRight: "20px",
+                  {areaSection?.pincode &&
+                    areaSection.pincode.trim().length === 6 &&
+                    (trigger ? (
+                      <span className={styles.statusExist}>Exist</span>
+                    ) : (
+                      <span className={styles.statusMissing}>Not Available</span>
+                    ))}
+                </label>
+                <input
+                  type="text"
+                  className={styles.input}
+                  placeholder="Enter PIN code"
+                  value={areaSection.pincode}
+                  onChange={(e) => {
+                    setIsSearch(true);
+                    setAreaSection((prev) => ({
+                      ...prev,
+                      pincode: e.target.value,
+                    }));
                   }}
-                ></div>
+                />
               </div>
-              <div className="pincode-table-content">
-                <div className="pincode-uploadmanual">
-                  <h2>Total Pincode {totalPincode}</h2>
-                  <h2>Upload {uploadPincode}</h2>
-                  <h2>Manual {manualPincode}</h2>
-                </div>
-                <table>
-                  <tr>
-                    <th>Country</th>
-                    <th>State</th>
-                    <th>District</th>
-                    <th>Pincode</th>
-                  </tr>
-                  {newlyAddedPincode.length > 0 ? (
-                    newlyAddedPincode.map((area, idx) => (
-                      <tr key={idx}>
+
+              <div className={styles.fieldGroup}>
+                <label className={styles.fieldLabel}>Country</label>
+                <input
+                  type="text"
+                  className={styles.input}
+                  placeholder="Enter country"
+                  value={areaSection.country}
+                  onChange={(e) => {
+                    setIsSearch(true);
+                    setAreaSection((prev) => ({
+                      ...prev,
+                      country: e.target.value,
+                    }));
+                  }}
+                />
+              </div>
+
+              <div className={styles.fieldGroup}>
+                <label className={styles.fieldLabel}>State</label>
+                <input
+                  type="text"
+                  className={styles.input}
+                  placeholder="Enter state"
+                  value={areaSection.state}
+                  onChange={(e) => {
+                    setIsSearch(true);
+                    setAreaSection((prev) => ({
+                      ...prev,
+                      state: e.target.value,
+                    }));
+                  }}
+                />
+              </div>
+
+              <div className={styles.fieldGroup}>
+                <label className={styles.fieldLabel}>Taluka</label>
+                <input
+                  type="text"
+                  className={styles.input}
+                  placeholder="Enter taluka"
+                  value={areaSection.taluka}
+                  onChange={(e) =>
+                    setAreaSection((prev) => ({
+                      ...prev,
+                      taluka: e.target.value,
+                    }))
+                  }
+                />
+              </div>
+
+              <div className={styles.fieldGroup}>
+                <label className={styles.fieldLabel}>Village</label>
+                <input
+                  type="text"
+                  className={styles.input}
+                  placeholder="Enter village"
+                  value={areaSection.village}
+                  onChange={(e) =>
+                    setAreaSection((prev) => ({
+                      ...prev,
+                      village: e.target.value,
+                    }))
+                  }
+                />
+              </div>
+
+              <div className={styles.fieldGroup}>
+                <label className={styles.fieldLabel}>District</label>
+                <input
+                  type="text"
+                  className={styles.input}
+                  placeholder="Enter district"
+                  value={areaSection.district}
+                  onChange={(e) => {
+                    setIsSearch(true);
+                    setAreaSection((prev) => ({
+                      ...prev,
+                      district: e.target.value,
+                    }));
+                  }}
+                />
+              </div>
+            </div>
+
+            <div className={styles.formActionsRight}>
+              <button
+                type="button"
+                className={styles.outlineBtn}
+                onClick={UpdatePincode}
+              >
+                Update
+              </button>
+              <button
+                type="button"
+                className={styles.primaryBtn}
+                onClick={SavePincodeData}
+              >
+                Save
+              </button>
+            </div>
+          </div>
+
+          <div className={styles.pincodeRight}>
+            <div className={styles.statCards}>
+              <div className={styles.statCard}>
+                <span className={styles.statLabel}>Total</span>
+                <span className={styles.statValue}>
+                  {Number(totalPincode || 0).toLocaleString()}
+                </span>
+              </div>
+              <div className={styles.statCard}>
+                <span className={styles.statLabel}>Uploaded</span>
+                <span className={styles.statValue}>
+                  {Number(uploadPincode || 0).toLocaleString()}
+                </span>
+              </div>
+              <div className={styles.statCard}>
+                <span className={styles.statLabel}>Manual</span>
+                <span className={styles.statValue}>
+                  {Number(manualPincode || 0).toLocaleString()}
+                </span>
+              </div>
+            </div>
+
+            <div className={styles.tableBox}>
+              {visiblePincodes.length > 0 ? (
+                <table className={styles.table}>
+                  <thead>
+                    <tr>
+                      <th>Country</th>
+                      <th>State</th>
+                      <th>District</th>
+                      <th>PIN Code</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visiblePincodes.map((area, idx) => (
+                      <tr key={area._id || area.pincode_db || idx}>
                         <td>{area.country_db}</td>
                         <td>{area.state_db}</td>
                         <td>{area.district_db}</td>
                         <td>
                           <span
-                            style={{ cursor: "pointer" }}
+                            className={styles.clickableCode}
                             onClick={() => {
                               setSelectUpdatingPincode(area.pincode_db);
-                              setAreaSection((prev) => ({
-                                ...prev,
+                              setAreaSection({
                                 country: area.country_db,
                                 state: area.state_db,
                                 district: area.district_db,
                                 taluka: area.taluka_db,
                                 village: area.village_db,
                                 pincode: area.pincode_db,
-                              }));
+                              });
                             }}
                           >
                             {area.pincode_db}
                           </span>
                         </td>
                       </tr>
-                    ))
-                  ) : (
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        width: "100%",
-                      }}
-                    >
-                      <p>Pincode not found</p>
-                    </div>
-                  )}
+                    ))}
+                  </tbody>
                 </table>
-              </div>
+              ) : (
+                <div className={styles.emptyText}>Pincode not found</div>
+              )}
             </div>
-            <div className="autobackupdiv">
-              <h2> - Auto Backup </h2>
-              <div className="autobackup-box">
-                <span className="autobackup-span">
-                  <div>
-                    <label htmlFor="">Enter Emails</label>
-                  </div>
-                  <input
-                    type="text"
-                    className="inputbackup"
-                    value={autoEmail}
-                    onChange={(e) => {
-                      setAutoEmail(e.target.value);
-                    }}
-                  />
-                  <button onClick={handleAutoBackUpEmail}>
-                    {autoEmailIndex ? "Update" : "Save"}
-                  </button>
-                </span>
-                <span className="autobackup-span">
-                  <h2>Emails</h2>
-                  <table>
-                    {fetchBackupEmail.map((item, idx) => (
-                      <tr>
-                        <th>{idx + 1}</th>
-                        <th>{item.email_db}</th>
-                        <th>
-                          <CiEdit
-                            className="icon"
-                            onClick={() => {
-                              setAutoEmailIndex(item._id);
-                              setAutoEmail(item.email_db);
-                            }}
-                          />
-                        </th>
-                        <th>
-                          <MdDeleteOutline
-                            className="icon"
-                            onClick={() => {
-                              handleAutoEmailDelete(item._id);
-                            }}
-                          />
-                        </th>
+
+            {newlyAddedPincode.length > PINCODE_PAGE_SIZE && (
+              <div className={styles.miniPager}>
+                <button
+                  type="button"
+                  className={styles.pagerBtn}
+                  disabled={safePincodePage <= 1}
+                  onClick={() => setPincodePage((p) => Math.max(1, p - 1))}
+                >
+                  <IoChevronBack />
+                </button>
+                <button
+                  type="button"
+                  className={styles.pagerBtn}
+                  disabled={safePincodePage >= pincodeTotalPages}
+                  onClick={() =>
+                    setPincodePage((p) => Math.min(pincodeTotalPages, p + 1))
+                  }
+                >
+                  <IoChevronForward />
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* ── Bottom Grid: Auto Backup + Message Templates ── */}
+      <div className={styles.bottomGrid}>
+        <section className={styles.card}>
+          <div className={styles.cardHeader}>
+            <div className={styles.cardTitleGroup}>
+              <span className={styles.cardIconBadge}>
+                <IoServerOutline />
+              </span>
+              <h3 className={styles.cardTitle}>Auto Backup</h3>
+            </div>
+          </div>
+
+          <div className={styles.backupFormRow}>
+            <div className={styles.backupField}>
+              <label className={styles.fieldLabel}>Sender Email</label>
+              <input
+                type="text"
+                className={styles.input}
+                placeholder="Enter sender email"
+                value={autoShotEmail}
+                onChange={(e) => setAutoShotEmail(e.target.value)}
+              />
+            </div>
+
+            {autoShotEmail.length > 0 && (
+              <div className={styles.backupField}>
+                <label className={styles.fieldLabel}>16-Digit Pass Code</label>
+                <input
+                  type="text"
+                  className={styles.input}
+                  placeholder="16 Digit Email Pass Code"
+                  value={autoEmailPassword}
+                  onChange={(e) => setAutoEmailPassword(e.target.value)}
+                />
+              </div>
+            )}
+
+            <div className={styles.backupField}>
+              <label className={styles.fieldLabel}>Receiver Email</label>
+              <input
+                type="text"
+                className={styles.input}
+                placeholder="Enter receiver email"
+                disabled={autoShotEmail.length > 0}
+                value={autoEmail}
+                onChange={(e) => setAutoEmail(e.target.value)}
+              />
+            </div>
+
+            <button
+              type="button"
+              className={styles.primaryBtn}
+              onClick={handleAutoBackUpEmail}
+            >
+              {autoEmailIndex ? "Update" : "Save"}
+            </button>
+          </div>
+
+          {(fetchBackupEmail?.shutEmail?.length > 0 ||
+            fetchBackupEmail?.result?.length > 0) && (
+              <div className={styles.tableBox}>
+                <table className={styles.table}>
+                  <thead>
+                    <tr>
+                      <th>Type</th>
+                      <th>Email</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {fetchBackupEmail?.shutEmail?.map((item) => (
+                      <tr key={item._id}>
+                        <td>Sender</td>
+                        <td>{item.email_db}</td>
+                        <td>
+                          <div className={styles.itemActions}>
+                            <TiEdit
+                              className={styles.editIcon}
+                              onClick={() => {
+                                setAutoEmailIndex(item._id);
+                                setAutoShotEmail(item.email_db);
+                                setAutoEmail("");
+                              }}
+                            />
+                            <MdDeleteOutline
+                              className={styles.deleteIcon}
+                              onClick={() => handleAutoEmailDelete(item._id)}
+                            />
+                          </div>
+                        </td>
                       </tr>
                     ))}
-                  </table>
-                </span>
+                    {fetchBackupEmail?.result?.map((item) => (
+                      <tr key={item._id}>
+                        <td>Receiver</td>
+                        <td>{item.email_db}</td>
+                        <td>
+                          <div className={styles.itemActions}>
+                            <TiEdit
+                              className={styles.editIcon}
+                              onClick={() => {
+                                setAutoEmailIndex(item._id);
+                                setAutoEmail(item.email_db);
+                                setAutoShotEmail("");
+                              }}
+                            />
+                            <MdDeleteOutline
+                              className={styles.deleteIcon}
+                              onClick={() => handleAutoEmailDelete(item._id)}
+                            />
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-              <div></div>
+            )}
+        </section>
+
+        <section className={styles.card}>
+          <div className={styles.cardHeader}>
+            <div className={styles.cardTitleGroup}>
+              <span className={styles.cardIconBadge}>
+                <IoMailOutline />
+              </span>
+              <h3 className={styles.cardTitle}>Message Templates</h3>
+            </div>
+          </div>
+
+          <div className={styles.templateBody}>
+            <span className={styles.templateIllustration}>
+              <IoMailOutline />
+            </span>
+            <button
+              type="button"
+              className={`${styles.primaryBtn} ${styles.fullWidthBtn}`}
+              onClick={() => setOpenMessage(true)}
+            >
+              <IoAddOutline />
+              Create template
+            </button>
+          </div>
+        </section>
+      </div>
+
+      {openMessage && (
+        <MessageModal openModal="" onClose={() => setOpenMessage(false)} />
+      )}
+
+      {isUploading && (
+        <div className={styles.popup}>
+          <div className={styles.progressModal}>
+            {uploadCount ? (
+              <>
+                Upload Progress: {uploadProgress}% ({uploadCount}/
+                {uploadTotalCount})
+              </>
+            ) : (
+              "Don't Refresh Page Until Completed"
+            )}
+          </div>
+        </div>
+      )}
+
+      {openUpdateArea && (
+        <div className={styles.popup} onClick={() => setOpenUpdateArea(false)}>
+          <div className={styles.popbody} onClick={(e) => e.stopPropagation()}>
+            <div className={styles.cardHeader}>
+              <h3 className={styles.cardTitle}>Rename State or District</h3>
+              <IoClose
+                className={styles.deleteIcon}
+                onClick={() => setOpenUpdateArea(false)}
+              />
+            </div>
+
+            <div className={styles.changediv}>
+              <label>
+                <input
+                  type="radio"
+                  name="change-area"
+                  onChange={() => setSearchAreaField("state")}
+                />{" "}
+                State
+              </label>
+              <label>
+                <input
+                  type="radio"
+                  name="change-area"
+                  onChange={() => setSearchAreaField("district")}
+                />{" "}
+                District
+              </label>
+            </div>
+
+            <div className={styles.updatenamespan}>
+              <label>Enter name to search</label>
+              <input
+                type="text"
+                className={styles.input}
+                placeholder="Enter Name"
+                value={searchAreaName || ""}
+                onChange={(e) =>
+                  setSearchAreaName(e.target.value.trim().toUpperCase())
+                }
+              />
+            </div>
+
+            <div className={styles.changediv}>
+              <span className={styles.updatenamespan}>
+                <label>Select Name</label>
+                <select
+                  value={selectedAreaOption.prevName}
+                  className={styles.input}
+                  onChange={(e) =>
+                    setSelectedAreaOption((prev) => ({
+                      ...prev,
+                      prevName: e.target.value,
+                    }))
+                  }
+                >
+                  <option value="">-- Select --</option>
+                  {(showArealist || []).map((item, idx) => (
+                    <option key={idx} value={item}>
+                      {item}
+                    </option>
+                  ))}
+                </select>
+              </span>
+              <FaExchangeAlt className={styles.editIcon} />
+              <span className={styles.updatenamespan}>
+                <label>Change Name To</label>
+                <input
+                  type="text"
+                  value={selectedAreaOption.changeName}
+                  className={styles.input}
+                  onChange={(e) =>
+                    setSelectedAreaOption((prev) => ({
+                      ...prev,
+                      changeName: e.target.value.trim().toUpperCase(),
+                    }))
+                  }
+                />
+              </span>
+            </div>
+
+            <div className={styles.alignEnd}>
+              <button
+                type="button"
+                className={styles.outlineBtn}
+                onClick={handleResetStateDistrictName}
+              >
+                Reset
+              </button>
+              <button
+                type="button"
+                className={styles.primaryBtn}
+                onClick={handleChangeStateDistrictName}
+              >
+                Update
+              </button>
             </div>
           </div>
         </div>
-      </div> */}
-    </>
+      )}
+    </div>
   );
 };
 

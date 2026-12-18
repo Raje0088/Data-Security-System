@@ -4,6 +4,7 @@ import { useContext } from "react";
 import { AuthContext } from "../../context-api/AuthContext";
 import axios from "axios";
 import { base_url } from "../../config/config";
+import Pagination from "../../UI/Pagination";
 
 const ProgressReport = () => {
   const { userLoginId } = useContext(AuthContext);
@@ -19,6 +20,8 @@ const ProgressReport = () => {
   const [generatedData, setGeneratedData] = useState([]);
   const [loading, setLoading] = useState(false);
   const [isSearch, setIsSearch] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(50);
 
   useEffect(() => {
     console.log("report");
@@ -86,6 +89,7 @@ const ProgressReport = () => {
     });
     setGeneratedData([]);
     setIsSearch(false);
+    setCurrentPage(1);
   };
 
   const handleCalci = (complete, assign) => {
@@ -99,6 +103,7 @@ const ProgressReport = () => {
 
   const handleGenerateReport = async () => {
     // if(!reportField.product) return alert("Product field cannot be empty")
+    setLoading(true);
     try {
       const result = await axios.get(`${base_url}/report/progress`, {
         params: {
@@ -133,9 +138,12 @@ const ProgressReport = () => {
         support_assign: reportField.taskType === "Self Task" ? item.support_db?.selfAssign : item.support_db?.adminAssign ,
       }));
       setGeneratedData(doc);
+      setCurrentPage(1);
       setIsSearch(true);
     } catch (err) {
       console.log("internal error", err);
+    } finally {
+      setLoading(false);
     }
   };
   const handleDownloadPDFReport = async () => {
@@ -279,7 +287,12 @@ const ProgressReport = () => {
         </div>
       </div>
       <div className={styles.tablediv}>
-        {!loading && generatedData.length > 0 ? (
+        {loading ? (
+          <div className={styles.spinnerWrap}>
+            <div className={styles.spinner} />
+            <span className={styles.spinnerText}>Generating report...</span>
+          </div>
+        ) : generatedData.length > 0 ? (
           <table>
             <thead>
               <tr>
@@ -298,9 +311,11 @@ const ProgressReport = () => {
               </tr>
             </thead>
             <tbody>
-              {generatedData.map((row, i) => (
-                <tr key={i}>
-                  <td>{i + 1}</td>
+              {generatedData
+                .slice((currentPage - 1) * pageSize, currentPage * pageSize)
+                .map((row, i) => (
+                <tr key={row.date_db ? `${row.date_db}-${i}` : i}>
+                  <td>{(currentPage - 1) * pageSize + i + 1}</td>
                   <td>{row.date_db}</td>
                   <td>{row.product_db}</td>
 
@@ -925,7 +940,18 @@ const ProgressReport = () => {
         )}
       </div>
 
-      {loading && <div>Loading...</div>}
+      {!loading && generatedData.length > 0 && (
+        <Pagination
+          currentPage={currentPage}
+          totalItems={generatedData.length}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={(size) => {
+            setPageSize(size);
+            setCurrentPage(1);
+          }}
+        />
+      )}
     </div>
   );
 };

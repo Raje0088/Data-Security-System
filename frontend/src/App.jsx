@@ -1,15 +1,13 @@
 import { useState } from "react";
 import "./mobile.css";
 import "./App.css";
-import { Route, BrowserRouter, Routes } from "react-router-dom";
+import { Route, BrowserRouter, Routes, Navigate } from "react-router-dom";
 import Register from "./components/Register.jsx";
 import Setting from "./components/Setting.jsx";
 import ClientPage from "./components/ClientPage/ClientPage.jsx";
 import Addplus from "./components/ClientPage/AddField.jsx";
 import UserPage from "./components/UserPage/UserPage.jsx";
-import ExecutiveDashboard from "./components/Dashboard/Executive/ExecutiveDashboard.jsx";
-import SuperAdminDashboard from "./components/Dashboard/SuperAdmin/SuperAdminDashboard.jsx";
-import AdminDashboard from "./components/Dashboard/Admin/AdminDashboard.jsx";
+import Dashboard from "./components/Dashboard/Dashboard.jsx";
 import Login from "./Pages/Login.jsx";
 import ProgressReport from "./components/UserReport/ProgressReport.jsx";
 import SearchClient from "./Pages/SearchClient.jsx";
@@ -36,17 +34,43 @@ function App() {
           <HomeNavigator />
           <Routes>
             <Route path="/client-page" element={<ClientPage />} />
-            <Route path="/user-dashboard" element={<ExecutiveDashboard />} />
-            <Route path="/admin-dashboard" element={<AdminDashboard />} />
+            <Route
+              path="/user-dashboard"
+              element={<Navigate to="/dashboard" replace />}
+            />
+            <Route
+              path="/admin-dashboard"
+              element={<Navigate to="/dashboard" replace />}
+            />
             <Route
               path="/"
               element={
                 <Protected>
-                  <SuperAdminDashboard />
+                  <Navigate to="/dashboard" replace />
                 </Protected>
               }
             />
-            {/* <Route path="/" element={<SuperAdminDashboard />} /> */}
+            <Route
+              path="/dashboard"
+              element={
+                <Protected>
+                  <Dashboard />
+                </Protected>
+              }
+            >
+              <Route index element={null} />
+              <Route path="user-configuration" element={null} />
+              <Route path="import" element={null} />
+              <Route path="schedule-optima" element={null} />
+              <Route path="assign-task" element={null} />
+              <Route path="my-work" element={null} />
+              <Route path="master-data" element={null} />
+              <Route path="report" element={null} />
+              <Route path="reminder" element={null} />
+              <Route path="quick-overview" element={null} />
+              <Route path="backup" element={null} />
+              <Route path="view-excel" element={null} />
+            </Route>
             <Route path="/register" element={<Register />} />
             <Route path="/setting" element={<Setting />} />
             <Route path="/userpage" element={<UserPage />} />

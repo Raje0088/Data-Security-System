@@ -3,12 +3,10 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import Register from "../components/Register.jsx";
 import Setting from "../components/Setting.jsx";
 import UserPage from "../components/UserPage/UserPage.jsx";
-import ExecutiveDashboard from "../components/Dashboard/Executive/ExecutiveDashboard.jsx";
-import SuperAdminDashboard from "../components/Dashboard/SuperAdmin/SuperAdminDashboard.jsx";
+import Dashboard from "../components/Dashboard/Dashboard.jsx";
 import ProgressReport from "../components/UserReport/ProgressReport.jsx";
 import SearchClient from "./SearchClient.jsx";
 import ClientPage from "../components/ClientPage/ClientPage.jsx";
-import AdminDashboard from "../components/Dashboard/Admin/AdminDashboard.jsx";
 import styles from "./HomeNavigator.module.css";
 import { FaHome } from "react-icons/fa";
 import { IoSettings } from "react-icons/io5";
@@ -28,7 +26,7 @@ import { useDispatch } from "react-redux";
 
 /* Routes where the floating nav should be hidden —
    those pages have their own full built-in navigation */
-const DASHBOARD_ROUTES = ["/", "/admin-dashboard", "/user-dashboard"];
+const DASHBOARD_ROUTES = ["/", "/dashboard", "/admin-dashboard", "/user-dashboard"];
 
 const HomeNavigator = () => {
   const { userLoginId, setUserLoginId } = useContext(AuthContext);
@@ -43,8 +41,9 @@ const HomeNavigator = () => {
   const [toggleOpen, setToggleOpen] = useState(true);
   const navigate = useNavigate();
 
-  /* ── Hide on dashboard routes ── */
-  if (DASHBOARD_ROUTES.includes(location.pathname)) return null;
+  const isDashboardRoute =
+    DASHBOARD_ROUTES.includes(location.pathname) ||
+    location.pathname.startsWith("/dashboard");
 
   const handleLogout = async () => {
     try {
@@ -96,6 +95,9 @@ const HomeNavigator = () => {
     };
   }, [isDrag]);
 
+  /* ── Hide on dashboard routes (after all hooks) ── */
+  if (isDashboardRoute) return null;
+
   return (
     <div
       onClick={() => dispatch(resetAll())}
@@ -124,19 +126,11 @@ const HomeNavigator = () => {
 
       {toggleOpen && (
         <>
-          {userLoginId?.roleType === "Superadmin" && (
-            <Link to="/" element={<SuperAdminDashboard />}>
-              <h2><FaHome className={styles.icon} title="Superadmin Dashboard" /></h2>
-            </Link>
-          )}
-          {userLoginId?.roleType === "Admin" && (
-            <Link to="/admin-dashboard" element={<AdminDashboard />}>
-              <h2><FaHome className={styles.icon} title="Admin Dashboard" /></h2>
-            </Link>
-          )}
-          {userLoginId?.roleType === "Executive" && (
-            <Link to="/user-dashboard" element={<ExecutiveDashboard />}>
-              <h2><FaHome className={styles.icon} title="User Dashboard" /></h2>
+          {userLoginId?.roleType && (
+            <Link to="/dashboard" element={<Dashboard />}>
+              <h2>
+                <FaHome className={styles.icon} title="Dashboard" />
+              </h2>
             </Link>
           )}
           {userLoginId?.roleType === "Superadmin" && (

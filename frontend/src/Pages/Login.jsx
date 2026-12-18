@@ -12,9 +12,9 @@ import { AuthContext } from "../context-api/AuthContext";
 import { base_url } from "../config/config";
 
 const ROLE_ROUTES = {
-  Superadmin: "/",
-  Admin: "/admin-dashboard",
-  Executive: "/user-dashboard",
+  Superadmin: "/dashboard",
+  Admin: "/dashboard",
+  Executive: "/dashboard",
 };
 
 const Login = () => {
@@ -63,7 +63,7 @@ const Login = () => {
           masterData,
         };
         setUserLoginId(finalUser);
-        navigate(ROLE_ROUTES[finalUser.roleType] || "/login");
+        navigate(ROLE_ROUTES[finalUser.roleType] || "/dashboard");
       }
     } catch (err) {
       if (err?.response?.data?.message) {

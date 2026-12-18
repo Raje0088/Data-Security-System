@@ -1,82 +1,120 @@
 import React from "react";
 import ReactDOM from "react-dom";
 import styles from "./ExtraTaskRequest.module.css";
-import { useState } from "react";
+import { IoCloseOutline } from "react-icons/io5";
+
 const ExtraTaskRequest = ({ onClose, onTaskData }) => {
-  console.log("onTaskData", onTaskData);
+  if (!onTaskData) return null;
+
+  const isRequestMode =
+    onTaskData.taskMode_db === "Request" || onTaskData.taskMode_db === "Regular";
+
   return ReactDOM.createPortal(
-    <div className={styles.overlay}>
-      <div className={styles.modal}>
+    <div className={styles.overlay} onClick={onClose}>
+      <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
         <div className={styles.header}>
-          <h4>
-            {onTaskData.taskMode_db} Task assign by {onTaskData.assignBy_db} To{" "}
-            {onTaskData.assignTo_db}{" "}
+          <h4 className={styles.headerTitle}>
+            Task Targets &amp; Notes ({onTaskData.taskMode_db})
           </h4>
-        </div>
-        <div className={styles.subheader}>
-          <p>Uptil Date : {onTaskData.uptilDate_db}</p>
-          <p>Deadline : {onTaskData.deadline_db}</p>
+          <button
+            type="button"
+            className={styles.closeIconBtn}
+            aria-label="Close"
+            onClick={onClose}
+          >
+            <IoCloseOutline />
+          </button>
         </div>
 
-        <div className={styles.subheader}>
-          <h4>Assign File: {onTaskData?.excelId_db?.title ? onTaskData?.excelId_db?.title  : "NA"} </h4>
-        </div>
-        {onTaskData.taskMode_db !== "Request" && onTaskData.taskMode_db !== "Regular" ? (
-          <div className={styles.assigntask}  style={{ margin: "10px 0" }}>
-            <table>
-              <tr>
-                <th>Asign Task</th>
-                <th>Assign</th>
-                <th>Completed</th>
-              </tr>
-              {onTaskData.taskObj_db?.map((todo, idx) => (
-                <tr>
-                  <td>{todo.title}</td>
-                  <td>{todo.num}</td>
-                  <td>{todo.completed}</td>
-                </tr>
-              ))}
-            </table>
+        <div className={styles.body}>
+          <div className={styles.metaGrid}>
+            <div className={styles.metaPill}>
+              <span className={styles.metaLabel}>Assign By</span>
+              <span className={styles.metaValue}>
+                {onTaskData.assignBy_db || "NA"}
+              </span>
+            </div>
+            <div className={styles.metaPill}>
+              <span className={styles.metaLabel}>Assign To</span>
+              <span className={styles.metaValue}>
+                {onTaskData.assignTo_db || "NA"}
+              </span>
+            </div>
+            <div className={styles.metaPill}>
+              <span className={styles.metaLabel}>Uptil Date</span>
+              <span className={styles.metaValue}>
+                {onTaskData.uptilDate_db || "NA"}
+              </span>
+            </div>
+            <div className={styles.metaPill}>
+              <span className={styles.metaLabel}>Deadline</span>
+              <span className={styles.metaValue}>
+                {onTaskData.deadline_db || "NA"}
+              </span>
+            </div>
+            <div className={styles.metaPill}>
+              <span className={styles.metaLabel}>Assign File</span>
+              <span className={styles.metaValue}>
+                {onTaskData?.excelId_db?.title || "NA"}
+              </span>
+            </div>
           </div>
-        ) : (
-          <div className={styles.assigntask} style={{ margin: "10px 0" }}>
-            <table>
-              <tr>
-                <th>Request</th>
-                <th>Note</th>
-                <th>Assign</th>
-                <th>Completed</th>
-              </tr>
-              {onTaskData.taskObj_db?.map((todo, idx) => (
-                <tr>
-                  <td>{todo.title}</td>
-                  <td>{todo.text}</td>
-                  <td>{todo.num}</td>
-                  <td>{todo.completed}</td>
-                </tr>
-              ))}
-            </table>
-          </div>
-        )}
 
-        <div className={styles.assigntask}>
-          <table>
-            <tr>
-              <th>Product</th>
-              <th>Min Price</th>
-              <th>Max Price</th>
-            </tr>
-            {onTaskData.productPriceRange_db?.map((todo, idx) => (
-              <tr>
-                <td>{todo.title}</td>
-                <td>{todo.min}</td>
-                <td>{todo.max}</td>
-              </tr>
-            ))}
-          </table>
+          <div>
+            <h5 className={styles.sectionTitle}>Task Targets</h5>
+            <div className={styles.tableBox}>
+              <table className={styles.table}>
+                <thead>
+                  <tr>
+                    <th>{isRequestMode ? "Request" : "Assign Task"}</th>
+                    {isRequestMode && <th>Note</th>}
+                    <th>Assign</th>
+                    <th>Completed</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {onTaskData.taskObj_db?.map((todo, idx) => (
+                    <tr key={todo.title || idx}>
+                      <td>{todo.title}</td>
+                      {isRequestMode && <td>{todo.text || "—"}</td>}
+                      <td className={styles.numCell}>{todo.num}</td>
+                      <td className={styles.numCell}>{todo.completed}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {onTaskData.productPriceRange_db?.length > 0 && (
+            <div>
+              <h5 className={styles.sectionTitle}>Product Price Range</h5>
+              <div className={styles.tableBox}>
+                <table className={styles.table}>
+                  <thead>
+                    <tr>
+                      <th>Product</th>
+                      <th>Min Price</th>
+                      <th>Max Price</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {onTaskData.productPriceRange_db.map((todo, idx) => (
+                      <tr key={todo.title || idx}>
+                        <td>{todo.title}</td>
+                        <td className={styles.numCell}>{todo.min}</td>
+                        <td className={styles.numCell}>{todo.max}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </div>
-        <div className={styles.btndiv}>
-          <button className={styles.btn} onClick={onClose}>
+
+        <div className={styles.footer}>
+          <button type="button" className={styles.closeBtn} onClick={onClose}>
             Close
           </button>
         </div>

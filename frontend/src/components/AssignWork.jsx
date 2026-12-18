@@ -1,18 +1,33 @@
-import React, { Fragment, useState, useEffect, useContext } from "react";
+import React, { useState, useEffect, useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import styles from "./AssignWork.module.css";
-import { IoMenu } from "react-icons/io5";
 import axios from "axios";
 import { base_url } from "../config/config";
-import { AiTwotoneDelete } from "react-icons/ai";
 import { AuthContext } from "../context-api/AuthContext";
 import { MdOutlineDownloadDone } from "react-icons/md";
-import { IoHourglassOutline } from "react-icons/io5";
+import { IoHourglassOutline, IoCloseOutline } from "react-icons/io5";
 import { BiSolidShow } from "react-icons/bi";
 import { HiArrowRightStartOnRectangle } from "react-icons/hi2";
 import { IoMdClose } from "react-icons/io";
 import ExtraTaskRequest from "./Dashboard/DashboardComponent/ExtraTaskRequest";
-import { IoCloseSharp } from "react-icons/io5";
+
+const INITIAL_FILTERS = {
+  taskStatus: "Pending",
+  request: "",
+  taskType: "",
+  userId: "",
+  dateFrom: "",
+  dateTo: "",
+};
+
+const RESET_FILTERS = {
+  taskStatus: "",
+  request: "",
+  taskType: "",
+  userId: "",
+  dateFrom: "",
+  dateTo: "",
+};
 
 const AssignWork = ({ taskList, setTaskList }) => {
   const navigate = useNavigate();
@@ -20,50 +35,37 @@ const AssignWork = ({ taskList, setTaskList }) => {
   const [refresh, setRefresh] = useState(false);
   const [selectTaskIndex, setSelectTaskIndex] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectTaskTabOption, setSelectTaskTabOption] = useState("task");
+  const [activeTab, setActiveTab] = useState("task");
   const [showExcelList, setShowExcelList] = useState(false);
-  const [veiwExcelData, setViewExcelData] = useState([]);
   const [selectedClients, setSelectedClients] = useState([]);
   const [excelData, setExcelData] = useState([]);
   const [assignDataList, setAssignDataList] = useState([]);
+  const [filteredBy, setFilteredBy] = useState(INITIAL_FILTERS);
 
-  const [filteredBy, setFilteredBy] = useState({
-    taskStatus: "Pending",
-    request: "",
-    taskType: "",
-    userId: "",
-    dateFrom: "",
-    dateTo: "",
-  });
   useEffect(() => {
     const fetchTask = async () => {
       try {
         const result = await axios.get(
           `${base_url}/task/get-assign-task/${userLoginId?.userId}`,
-          {
-            params: { ...filteredBy },
-          }
+          { params: { ...filteredBy } }
         );
-        console.log("result=============", result.data);
-        const data = result.data.result;
-        setTaskList(data);
+        setTaskList(result.data.result);
       } catch (err) {
         console.log("internal error", err);
       }
     };
     fetchTask();
-  }, [filteredBy, refresh]);
+  }, [filteredBy, refresh, userLoginId?.userId, setTaskList]);
 
-  const handleStartTask = (clientIds, assignBy, assignTo,taskId) => {
-    console.log("clietnda");
+  const handleStartTask = (clientIds, assignBy, assignTo, taskId) => {
     const idsArray = clientIds.map((ids) => ids.id);
     navigate("/client-page", {
       state: {
         from: "assignWork",
         ids: idsArray,
-        assignBy: assignBy,
-        assignTo: assignTo,
-        taskId:taskId,
+        assignBy,
+        assignTo,
+        taskId,
       },
     });
   };
@@ -76,369 +78,389 @@ const AssignWork = ({ taskList, setTaskList }) => {
   };
 
   const handleRequest = async (status, taskId) => {
+    const confirmed = window.confirm("Would you like to proceed request?");
+    if (!confirmed) return;
+
     try {
-      const confirmed = window.confirm("Would you like to proceed request?");
-      if (!confirmed) return;
-      const result = await axios.get(`${base_url}/task/task-request`, {
-        params: {
-          status: status,
-          taskId: taskId,
-        },
+      await axios.get(`${base_url}/task/task-request`, {
+        params: { status, taskId },
       });
     } catch (err) {
       console.log("internal error", err);
     }
     setRefresh((prev) => !prev);
   };
-  const handleReset = () => {
-    setFilteredBy({
-      taskStatus: "",
-      request: "",
-      taskType: "",
-      userId: "",
-      dateFrom: "",
-      dateTo: "",
-    });
-  };
 
-  const handleOpenModal = () => {
-    setIsModalOpen(true);
-  };
-  const handleCloseModal = () => {
-    setIsModalOpen(false);
-  };
-  const handleExcelView = async (value) => {
+  const handleExcelView = async () => {
     try {
       const result = await axios.get(
         `${base_url}/users/search-by-user/${userLoginId?.userId}`
       );
-      const data = result.data.result?.master_data_db;
-      console.log("area", data);
-      setAssignDataList(data);
+      setAssignDataList(result.data.result?.master_data_db || {});
     } catch (err) {
       console.log("internal error", err);
     }
   };
-  const showExcelData = async (DumpId) => {
-    // setIsLoading(true);
-    console.log("dumpe", DumpId);
+
+  const showExcelData = async (dumpId) => {
     try {
       const result = await axios.get(
-        `${base_url}/raw-data/excel-data/${DumpId}`
+        `${base_url}/raw-data/excel-data/${dumpId}`
       );
-
-      console.log("jsonData", result.data);
-      setExcelData(result.data.result);
+      setExcelData(result.data.result || []);
     } catch (err) {
       console.log("internal error", err);
     }
-    // setIsLoading(false);
   };
 
   const handleViewExcelSelectAll = () => {
     if (selectedClients.length === excelData?.length) {
       setSelectedClients([]);
     } else {
-      // console.log("excelmap",excelData?.map((item) => item.ClientId))
-      const allViewClientIds = excelData?.map((item) => item.client_id);
-      setSelectedClients(allViewClientIds);
+      setSelectedClients(excelData.map((item) => item.client_id));
     }
   };
+
   const handleCheckboxChange = (clientId) => {
-    if (selectedClients.includes(clientId)) {
-      setSelectedClients(selectedClients.filter((id) => id !== clientId));
-    } else {
-      setSelectedClients([...selectedClients, clientId]);
-    }
-    console.log("clientId", clientId);
-    console.log("selectedClient", selectedClients);
+    setSelectedClients((prev) =>
+      prev.includes(clientId)
+        ? prev.filter((id) => id !== clientId)
+        : [...prev, clientId]
+    );
   };
 
   const handleRedirectClient = () => {
-    try {
-      if (selectedClients.length === 0) {
-        return alert("Please select at least one client");
-      }
-      navigate("/client-page", {
-        state: { selectedClients, from: "userConfiguration" },
-      });
-
-      console.log("jump to client page");
-    } catch (err) {
-      console.log("internal error", err);
+    if (selectedClients.length === 0) {
+      return alert("Please select at least one client");
     }
+    navigate("/client-page", {
+      state: { selectedClients, from: "userConfiguration" },
+    });
   };
+
   return (
     <div className={styles.main}>
-      <div className={styles.header}>
-        <div className={styles.assigndiv}>
-          <span
-            onClick={() => {
-              setSelectTaskTabOption("task");
-            }}
-            style={{
-              backgroundColor:
-                selectTaskTabOption === "task" ? "hsl(241, 100%, 81%)" : "",
-              borderTopLeftRadius: "5px",
-              borderBottomLeftRadius: "5px",
-              borderRight: "1px solid white",
-              fontWeight: selectTaskTabOption === "task" ? "600" : "500",
-            }}
-          >
-            Task
-          </span>
-          <span
-            onClick={() => {
-              setSelectTaskTabOption("assign");
-              handleExcelView("true");
-            }}
-            style={{
-              backgroundColor:
-                selectTaskTabOption === "assign" ? "hsl(241, 100%, 81%)" : "",
-              borderRight: "1px solid white",
-              fontWeight: selectTaskTabOption === "assign" ? "600" : "500",
-            }}
-          >
-            Assigned
-          </span>
-        </div>
-      </div>
-      <div className={styles.section}>
-        <div className={styles.header}>
-          <span>
-            <label htmlFor="">Request</label>
-            <select
-              name=""
-              id=""
-              value={filteredBy.request}
-              onChange={(e) => {
-                handleChange("request", e.target.value);
-              }}
-            >
-              <option value="">All</option>
-              <option value="Accept">Accept</option>
-              <option value="Reject">Reject</option>
-              <option value="Pending">Pending</option>
-            </select>
-          </span>
-          <span>
-            <label htmlFor="">Task Type</label>
-            <select
-              name=""
-              id=""
-              value={filteredBy.taskType}
-              onChange={(e) => {
-                handleChange("taskType", e.target.value);
-              }}
-            >
-              <option value="">All</option>
-              <option value="REMINDER">Remainder</option>
-              <option value="EXCEL">Excel</option>
-              <option value="">Bulk Data</option>
-            </select>
-          </span>
-          <span>
-            <label htmlFor="">Task Status</label>
-            <select
-              name=""
-              id=""
-              value={filteredBy.taskStatus}
-              onChange={(e) => {
-                handleChange("taskStatus", e.target.value);
-              }}
-            >
-              <option value="">All</option>
-              <option value="Completed">Completed</option>
-              <option value="Pending">Pending</option>
-            </select>
-          </span>
-
-          <span>
-            <label htmlFor="">From</label>
-            <input
-              type="date"
-              value={filteredBy.dateFrom}
-              onChange={(e) => {
-                handleChange("dateFrom", e.target.value);
-              }}
-            />
-          </span>
-          <span>
-            <label htmlFor="">To</label>
-            <input
-              type="date"
-              value={filteredBy.dateTo}
-              onChange={(e) => {
-                handleChange("dateTo", e.target.value);
-              }}
-            />
-          </span>
-        </div>
-        <div className={styles.btndiv}>
+      <div className={styles.tabBar}>
+        <div className={styles.tabGroup}>
           <button
+            type="button"
+            className={`${styles.tabBtn} ${
+              activeTab === "task" ? styles.tabBtnActive : ""
+            }`}
+            onClick={() => setActiveTab("task")}
+          >
+            <span>Tasks</span>
+            <span className={styles.tabBadge}>{taskList?.length || 0}</span>
+          </button>
+          <button
+            type="button"
+            className={`${styles.tabBtn} ${
+              activeTab === "assign" ? styles.tabBtnActive : ""
+            }`}
             onClick={() => {
-              handleReset();
+              setActiveTab("assign");
+              handleExcelView();
             }}
           >
-            Reset
+            <span>Data &amp; Territories</span>
           </button>
         </div>
-        {selectTaskTabOption === "task" && (
-          <div className={styles.content}>
-            {taskList?.length > 0 ? (
-              <table>
-                <thead>
-                  <tr>
-                    <th>Sr No</th>
-                    <th>Date</th>
-                    <th>Time</th>
-                    <th>Request Status</th>
-                    <th> Assign By</th>
-                    <th> Assign To</th>
-                    <th>Task Mode</th>
-                    <th>Task Type</th>
-                    <th>Completed</th>
-                    <th>Pending</th>
-                    <th>Total Client</th>
-                    <th>Status</th>
-                    <th>View</th>
-                    <th>Note</th>
-                  </tr>
-                </thead>
-                <thead>
-                  {(taskList || []).map((item, idx) => (
-                    <tr>
-                      <td>{idx + 1}</td>
-                      <td>{item.createdAt.split("T")[0]}</td>
-                      <td>{item.createdAt.split("T")[1].split(".")[0]}</td>
-                      <td style={{ textAlign: "center" }}>
-                        {item.request_status_db === "Pending" ? (
-                          <div className={styles.requestlayer}>
-                            <button
-                              onClick={() => {
-                                handleRequest("Accept", item._id);
-                              }}
-                            >
-                              Accept
-                            </button>
-                            <button
-                              onClick={() => {
-                                handleRequest("Reject", item._id);
-                              }}
-                            >
-                              Reject
-                            </button>
-                          </div>
-                        ) : (
-                          item.request_status_db
-                        )}
-                      </td>
-                      <td>{item.assignBy_db}</td>
-                      <td>{item.assignTo_db}</td>
-                      <td>{item.taskMode_db}</td>
-                      <td
-                        title={`${item.excelId_db?.title}`}
-                        style={{ cursor: "pointer" }}
-                      >
-                        {item.taskType_db}
-                      </td>
-                      <td>{item.completed_db}</td>
-                      <td>{item.pending_db}</td>
-                      <td>{item.total_task_db} </td>
-                      <td
-                        title={
-                          item.task_status_db === "Cancel"
-                            ? "Cancel by SA/Admin"
-                            : ""
-                        }
-                        className={styles.align}
-                      >
-                        {item.task_status_db === "Completed" ? (
-                          <MdOutlineDownloadDone />
-                        ) : item.task_status_db === "Pending" ? (
-                          <IoHourglassOutline />
-                        ) : (
-                          <IoMdClose
-                            style={{ color: "red", fontSize: "20px" }}
-                          />
-                        )}
-                      </td>
-                      <td>
-                        <button
-                          style={{ border: "none" }}
-                          disabled={
-                            item.request_status_db === "Pending" ||
-                            item.request_status_db === "Reject" ||
-                            item.task_status_db === "Cancel"
-                          }
-                          onClick={() => {
-                            handleStartTask(
-                              item.task_client_id,
-                              item.assignBy_db,
-                              item.assignTo_db,
-                              item._id
-                            );
-                          }}
-                        >
-                          <HiArrowRightStartOnRectangle
-                            className={
-                              item.request_status_db === "Pending" ||
-                              item.request_status_db === "Reject" ||
-                              item.task_status_db === "Cancel"
-                                ? { color: "gray" }
-                                : styles.icon
-                            }
-                          />
-                        </button>
-                      </td>
-                      <td style={{ textAlign: "center" }}>
-                        <BiSolidShow
-                          onClick={() => {
-                            setSelectTaskIndex(idx);
-                            handleOpenModal(true);
-                          }}
-                          className={styles.icon1}
-                        />
-                      </td>
-                    </tr>
-                  ))}
-                </thead>
-              </table>
-            ) : (
-              <div className={styles.nocontent}>
-                <h2>Assign Work Not Found</h2>
+      </div>
+
+      {activeTab === "task" && (
+        <>
+          <div className={styles.filterBar}>
+            <div className={styles.filterFields}>
+              <div className={styles.fieldGroup}>
+                <label htmlFor="filter-request" className={styles.fieldLabel}>
+                  Request
+                </label>
+                <select
+                  id="filter-request"
+                  className={styles.control}
+                  value={filteredBy.request}
+                  onChange={(e) => handleChange("request", e.target.value)}
+                >
+                  <option value="">All</option>
+                  <option value="Accept">Accept</option>
+                  <option value="Reject">Reject</option>
+                  <option value="Pending">Pending</option>
+                </select>
               </div>
-            )}
-          </div>
-        )}
-        {selectTaskTabOption === "assign" && (
-          <div className={styles.tablediv}>
-            <div>
-              <h4>Assign Excel Sheet</h4>
+
+              <div className={styles.fieldGroup}>
+                <label htmlFor="filter-task-type" className={styles.fieldLabel}>
+                  Task Type
+                </label>
+                <select
+                  id="filter-task-type"
+                  className={styles.control}
+                  value={filteredBy.taskType}
+                  onChange={(e) => handleChange("taskType", e.target.value)}
+                >
+                  <option value="">All</option>
+                  <option value="REMINDER">Reminder</option>
+                  <option value="EXCEL">Excel</option>
+                  <option value="">Bulk Data</option>
+                </select>
+              </div>
+
+              <div className={styles.fieldGroup}>
+                <label
+                  htmlFor="filter-task-status"
+                  className={styles.fieldLabel}
+                >
+                  Task Status
+                </label>
+                <select
+                  id="filter-task-status"
+                  className={styles.control}
+                  value={filteredBy.taskStatus}
+                  onChange={(e) => handleChange("taskStatus", e.target.value)}
+                >
+                  <option value="">All</option>
+                  <option value="Completed">Completed</option>
+                  <option value="Pending">Pending</option>
+                </select>
+              </div>
+
+              <div className={styles.fieldGroup}>
+                <label htmlFor="filter-from" className={styles.fieldLabel}>
+                  From
+                </label>
+                <input
+                  id="filter-from"
+                  type="date"
+                  className={styles.control}
+                  value={filteredBy.dateFrom}
+                  onChange={(e) => handleChange("dateFrom", e.target.value)}
+                />
+              </div>
+
+              <div className={styles.fieldGroup}>
+                <label htmlFor="filter-to" className={styles.fieldLabel}>
+                  To
+                </label>
+                <input
+                  id="filter-to"
+                  type="date"
+                  className={styles.control}
+                  value={filteredBy.dateTo}
+                  onChange={(e) => handleChange("dateTo", e.target.value)}
+                />
+              </div>
             </div>
-            {assignDataList?.excelId &&
-            assignDataList?.excelId !== "NA" ? (
-              <table>
+
+            <button
+              type="button"
+              className={styles.resetBtn}
+              onClick={() => setFilteredBy(RESET_FILTERS)}
+            >
+              <IoCloseOutline />
+              Reset
+            </button>
+          </div>
+
+          <div className={styles.sectionBody}>
+            <div className={styles.tableWrapper}>
+              {taskList?.length > 0 ? (
+                <table className={styles.table}>
+                  <thead>
+                    <tr>
+                      <th>Sr No</th>
+                      <th>Date</th>
+                      <th>Time</th>
+                      <th className={styles.alignCenter}>Request Status</th>
+                      <th>Assign By</th>
+                      <th>Assign To</th>
+                      <th>Task Mode</th>
+                      <th>Task Type</th>
+                      <th className={styles.alignRight}>Completed</th>
+                      <th className={styles.alignRight}>Pending</th>
+                      <th className={styles.alignRight}>Total Client</th>
+                      <th className={styles.alignCenter}>Status</th>
+                      <th className={styles.alignCenter}>View</th>
+                      <th className={styles.alignCenter}>Note</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {taskList.map((item, idx) => {
+                      const isStartDisabled =
+                        item.request_status_db === "Pending" ||
+                        item.request_status_db === "Reject" ||
+                        item.task_status_db === "Cancel";
+
+                      return (
+                        <tr key={item._id || idx}>
+                          <td className={styles.srNo}>{idx + 1}</td>
+                          <td className={styles.dateCell}>
+                            {item.createdAt?.split("T")[0]}
+                          </td>
+                          <td className={styles.timeCell}>
+                            {item.createdAt?.split("T")[1]?.split(".")[0]}
+                          </td>
+                          <td className={styles.alignCenter}>
+                            {item.request_status_db === "Pending" ? (
+                              <div className={styles.requestActions}>
+                                <button
+                                  type="button"
+                                  className={styles.acceptBtn}
+                                  onClick={() =>
+                                    handleRequest("Accept", item._id)
+                                  }
+                                >
+                                  Accept
+                                </button>
+                                <button
+                                  type="button"
+                                  className={styles.rejectBtn}
+                                  onClick={() =>
+                                    handleRequest("Reject", item._id)
+                                  }
+                                >
+                                  Reject
+                                </button>
+                              </div>
+                            ) : (
+                              <span
+                                className={`${styles.statusPill} ${
+                                  item.request_status_db === "Accept"
+                                    ? styles.statusAccepted
+                                    : styles.statusRejected
+                                }`}
+                              >
+                                {item.request_status_db}
+                              </span>
+                            )}
+                          </td>
+                          <td>
+                            <span className={styles.userTag}>
+                              {item.assignBy_db}
+                            </span>
+                          </td>
+                          <td>
+                            <span className={styles.userTag}>
+                              {item.assignTo_db}
+                            </span>
+                          </td>
+                          <td>
+                            <span className={styles.pillTag}>
+                              {item.taskMode_db}
+                            </span>
+                          </td>
+                          <td title={item.excelId_db?.title || ""}>
+                            <span className={styles.userTag}>
+                              {item.taskType_db}
+                            </span>
+                          </td>
+                          <td className={`${styles.numCell} ${styles.alignRight}`}>
+                            {item.completed_db}
+                          </td>
+                          <td className={`${styles.numCell} ${styles.alignRight}`}>
+                            {item.pending_db}
+                          </td>
+                          <td className={`${styles.numCell} ${styles.alignRight}`}>
+                            {item.total_task_db}
+                          </td>
+                          <td
+                            title={
+                              item.task_status_db === "Cancel"
+                                ? "Cancel by SA/Admin"
+                                : item.task_status_db
+                            }
+                            className={styles.alignCenter}
+                          >
+                            <span
+                              className={`${styles.statusIcon} ${
+                                item.task_status_db === "Completed"
+                                  ? styles.statusDone
+                                  : item.task_status_db === "Pending"
+                                  ? styles.statusPending
+                                  : styles.statusCancel
+                              }`}
+                            >
+                              {item.task_status_db === "Completed" ? (
+                                <MdOutlineDownloadDone />
+                              ) : item.task_status_db === "Pending" ? (
+                                <IoHourglassOutline />
+                              ) : (
+                                <IoMdClose />
+                              )}
+                            </span>
+                          </td>
+                          <td className={styles.alignCenter}>
+                            <button
+                              type="button"
+                              className={styles.iconActionBtn}
+                              disabled={isStartDisabled}
+                              title="Start Task"
+                              onClick={() =>
+                                handleStartTask(
+                                  item.task_client_id,
+                                  item.assignBy_db,
+                                  item.assignTo_db,
+                                  item._id
+                                )
+                              }
+                            >
+                              <HiArrowRightStartOnRectangle />
+                            </button>
+                          </td>
+                          <td className={styles.alignCenter}>
+                            <button
+                              type="button"
+                              className={styles.noteBtn}
+                              title="View Task Targets & Notes"
+                              onClick={() => {
+                                setSelectTaskIndex(idx);
+                                setIsModalOpen(true);
+                              }}
+                            >
+                              <BiSolidShow />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              ) : (
+                <div className={styles.emptyState}>No Tasks Found</div>
+              )}
+            </div>
+          </div>
+        </>
+      )}
+
+      {activeTab === "assign" && (
+        <div className={styles.sectionBody}>
+          <section className={styles.resourceCard}>
+            <div className={styles.resourceHeader}>
+              <h4>Assigned Excel Sheets</h4>
+            </div>
+            {assignDataList?.excelId && assignDataList?.excelId !== "NA" ? (
+              <table className={styles.table}>
                 <thead>
                   <tr>
                     <th>Sr No</th>
                     <th>Excel Name</th>
                     <th>Excel Title</th>
-                    <th>View</th>
+                    <th className={styles.alignCenter}>View</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
-                    <td>{1}</td>
-                    <td>{assignDataList?.excelId?.title}</td>
-                    <td>{assignDataList?.excelId?.excelId}</td>
-                    <td style={{ textAlign: "center" }}>
+                    <td className={styles.srNo}>1</td>
+                    <td>{assignDataList?.excelId?.title || "NA"}</td>
+                    <td>{assignDataList?.excelId?.excelId || "NA"}</td>
+                    <td className={styles.alignCenter}>
                       <button
+                        type="button"
+                        className={styles.showBtn}
                         onClick={() => {
                           setShowExcelList(true);
                           showExcelData(assignDataList?.excelId?.excelId);
                         }}
-                        className={styles.custombtn}
                       >
                         Show
                       </button>
@@ -447,200 +469,172 @@ const AssignWork = ({ taskList, setTaskList }) => {
                 </tbody>
               </table>
             ) : (
-              <h2 style={{ width: "100%", textAlign: "center" }}>
-                No Data Found
-              </h2>
+              <div className={styles.emptyState}>No Excel Sheet Assigned</div>
             )}
-            <div style={{ marginTop: "10px" }}>
-              <h4>Assign Area</h4>
-            </div>
-            {assignDataList.productPermissions?.length > 0 ? (
-             <div className={styles.regionWrapper}>
-                {assignDataList.productPermissions?.map((place, i) => (
-                  <div key={i} className={styles.innerWrapper}>
-                    <span
-                      // style={{ fontSize: "10px", fontWeight: "700" }}
-                      className={styles.prodCellWrapper}
-                    >
-                      {place.productName}
-                    </span>
-                    <div className={styles.areadiv}>
-                      <span style={{textAlign:"center",padding:"4px",borderBottom:"1px solid black"}} className={styles.stateCellWrapper}>State</span>
-                      <span style={{textAlign:"center",padding:"4px",borderBottom:"1px solid black"}} className={styles.districtCellWrapper}>District</span>
-                    </div>
-                    {place.region.map((area, idx) => (
-                      <div className={styles.areadiv}>
-                        <span className={styles.stateCellWrapper}>
-                          {area.stateName}{" "}
-                          <sup className={styles.distnotify}>
-                            {area.totalCnt}
-                          </sup>
-                        </span>
-                        <span className={styles.districtCellWrapper}>
-                          <div className={styles.districtCell}>
-                            {area?.districts?.slice(0, 10)?.map((item, j) => (
-                              <span key={j} className={styles.districtItem}>
-                                {item.districtName}
-                                <sup className={styles.distnotify}>
-                                  {item.totalDistCnt}
-                                </sup>
-                                {" ,  "}
-                              </span>
-                            ))}
-                          </div>
+          </section>
 
-                          <div className={styles.distbox}>
-                            {area?.districts?.map((dist, k) => (
-                              <span key={k} className={styles.distboxItem}>
-                                {dist.districtName}
-                                <sup className={styles.distnotify}>
-                                  {dist.totalDistCnt}
-                                </sup>
-                                {", "}
+          <section className={styles.resourceCard}>
+            <div className={styles.resourceHeader}>
+              <h4>Assigned Territories</h4>
+            </div>
+            {assignDataList?.productPermissions?.length > 0 ? (
+              <div className={styles.territoryList}>
+                {assignDataList.productPermissions.map((place, i) => (
+                  <div key={place.productName || i} className={styles.productCard}>
+                    <div className={styles.productTitleBar}>
+                      {place.productName}
+                    </div>
+                    {place.region?.map((area, idx) => (
+                      <div key={area.stateName || idx} className={styles.stateRow}>
+                        <div className={styles.stateBadgeWrap}>
+                          <span>{area.stateName}</span>
+                          <span className={styles.countChip}>
+                            {area.totalCnt}
+                          </span>
+                        </div>
+                        <div className={styles.districtChips}>
+                          {area?.districts?.map((dist, k) => (
+                            <span
+                              key={dist.districtName || k}
+                              className={styles.districtChip}
+                            >
+                              <span>{dist.districtName}</span>
+                              <span className={styles.districtChipCount}>
+                                {dist.totalDistCnt}
                               </span>
-                            ))}
-                          </div>
-                        </span>
+                            </span>
+                          ))}
+                        </div>
                       </div>
                     ))}
                   </div>
                 ))}
               </div>
             ) : (
-              <h2 style={{ width: "100%", textAlign: "center" }}>
-                No Data Found
-              </h2>
+              <div className={styles.emptyState}>No Territories Assigned</div>
             )}
-          </div>
-        )}
-        {isModalOpen === true && (
-          <ExtraTaskRequest
-            onTaskData={taskList[selectTaskIndex]}
-            onClose={handleCloseModal}
-          />
-        )}
-      </div>
+          </section>
+        </div>
+      )}
+
+      {isModalOpen && (
+        <ExtraTaskRequest
+          onTaskData={taskList[selectTaskIndex]}
+          onClose={() => setIsModalOpen(false)}
+        />
+      )}
+
       {showExcelList && (
-        <div className={styles.popupdiv}>
-          <div className={styles.popupinner}>
-            <div
-              className={styles["align-end"]}
-              onClick={() => {
-                setShowExcelList(false);
-              }}
-            >
-              <IoCloseSharp
-                style={{ width: "30px", height: "30px", color: "red" }}
-              />
+        <div
+          className={styles.popupOverlay}
+          onClick={() => setShowExcelList(false)}
+        >
+          <div
+            className={styles.popupModal}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className={styles.popupHeader}>
+              <h4>Assigned Excel Data</h4>
+              <button
+                type="button"
+                className={styles.popupCloseBtn}
+                aria-label="Close"
+                onClick={() => setShowExcelList(false)}
+              >
+                <IoCloseOutline />
+              </button>
             </div>
-            <div
-              style={{
-                width: "100%",
-                height: "100%",
-                padding: "20px 10px",
-                color: "red",
-                display: "flex",
-                justifyContent: "center",
-                alignItems: "center",
-                flexDirection: "column",
-                gap: "10px",
-              }}
-            >
-              {excelData?.length > 0 && (
-                <div className={styles.tablediv}>
-                  <div className={styles["table-content"]}>
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>
-                            <span id={styles.selectAll}>
-                              <input
-                                type="checkbox"
-                                className={styles["checkbox-input-table"]}
-                                checked={
-                                  selectedClients?.length ===
-                                    excelData?.length && excelData?.length > 0
-                                }
-                                onChange={handleViewExcelSelectAll}
-                              />
-                              Select All ({selectedClients.length})
-                            </span>
-                          </th>
-                          <th>SrNo</th>
-                          <th>Client Id</th>
-                          <th>Shop Name</th>
-                          <th>Client Name</th>
-                          <th>Email 1</th>
-                          <th>Email 2</th>
-                          <th>Address</th>
-                          <th>Pincode</th>
-                          <th>District</th>
-                          <th>State</th>
-                          <th>Mobile 1</th>
-                          <th>Mobile 2</th>
-                          <th>Mobile 3</th>
-                          <th>FollowUp</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {(excelData || []).map((item, idx) => [
-                          <tr
-                            style={{
-                              backgroundColor:
-                                item.database_status_db === "user_db"
-                                  ? "#ffe5ac"
-                                  : item.database_status_db === "client_db"
-                                  ? "#00ff2673"
-                                  : "",
-                            }}
-                            onClick={() => {
-                              handleCheckboxChange(item.client_id);
-                            }}
-                          >
-                            <td>
-                              <input
-                                type="checkbox"
-                                className={styles["checkbox-input-table"]}
-                                checked={selectedClients.includes(
-                                  item.client_id
-                                )}
-                                onChange={() => {
-                                  handleCheckboxChange(item.client_id);
-                                }}
-                              />
-                            </td>
-                            <td>{idx + 1}</td>
-                            <td>{item.client_id}</td>
-                            <td>{item.optical_name1_db}</td>
-                            <td>{item.client_name_db}</td>
-                            <td>{item.email_1_db}</td>
-                            <td>{item.email_2_db}</td>
-                            <td>{item.address_1_db}</td>
-                            <td>{item.pincode_db}</td>
-                            <td>{item.district_db}</td>
-                            <td>{item.state_db}</td>
-                            <td>{item.mobile_1_db}</td>
-                            <td>{item.mobile_2_db}</td>
-                            <td>{item.mobile_3_db}</td>
-                            <td>{item.Followup}</td>
-                          </tr>,
-                        ])}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
+
+            <div className={styles.popupBody}>
+              {excelData?.length > 0 ? (
+                <table className={styles.table}>
+                  <thead>
+                    <tr>
+                      <th>
+                        <label className={styles.selectAllLabel}>
+                          <input
+                            type="checkbox"
+                            className={styles.checkboxInput}
+                            checked={
+                              selectedClients.length === excelData.length &&
+                              excelData.length > 0
+                            }
+                            onChange={handleViewExcelSelectAll}
+                          />
+                          <span>Select All ({selectedClients.length})</span>
+                        </label>
+                      </th>
+                      <th>SrNo</th>
+                      <th>Client Id</th>
+                      <th>Shop Name</th>
+                      <th>Client Name</th>
+                      <th>Email 1</th>
+                      <th>Email 2</th>
+                      <th>Address</th>
+                      <th>Pincode</th>
+                      <th>District</th>
+                      <th>State</th>
+                      <th>Mobile 1</th>
+                      <th>Mobile 2</th>
+                      <th>Mobile 3</th>
+                      <th>FollowUp</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {excelData.map((item, idx) => (
+                      <tr
+                        key={item.client_id || idx}
+                        className={
+                          item.database_status_db === "user_db"
+                            ? styles.rowUserDb
+                            : item.database_status_db === "client_db"
+                            ? styles.rowClientDb
+                            : ""
+                        }
+                        onClick={() => handleCheckboxChange(item.client_id)}
+                      >
+                        <td onClick={(e) => e.stopPropagation()}>
+                          <input
+                            type="checkbox"
+                            className={styles.checkboxInput}
+                            checked={selectedClients.includes(item.client_id)}
+                            onChange={() => handleCheckboxChange(item.client_id)}
+                          />
+                        </td>
+                        <td className={styles.srNo}>{idx + 1}</td>
+                        <td>{item.client_id}</td>
+                        <td>{item.optical_name1_db}</td>
+                        <td>{item.client_name_db}</td>
+                        <td>{item.email_1_db}</td>
+                        <td>{item.email_2_db}</td>
+                        <td>{item.address_1_db}</td>
+                        <td>{item.pincode_db}</td>
+                        <td>{item.district_db}</td>
+                        <td>{item.state_db}</td>
+                        <td>{item.mobile_1_db}</td>
+                        <td>{item.mobile_2_db}</td>
+                        <td>{item.mobile_3_db}</td>
+                        <td>{item.Followup}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : (
+                <div className={styles.emptyState}>No Excel Records Found</div>
               )}
-              <div className={styles["align-end"]} onClick={() => {}}>
-                <button
-                  className={styles.custombtn}
-                  onClick={() => {
-                    handleRedirectClient();
-                  }}
-                >
-                  {" "}
-                  view
-                </button>
-              </div>
+            </div>
+
+            <div className={styles.popupFooter}>
+              <span className={styles.fieldLabel}>
+                {selectedClients.length} selected
+              </span>
+              <button
+                type="button"
+                className={styles.primaryBtn}
+                onClick={handleRedirectClient}
+              >
+                View Selected
+              </button>
             </div>
           </div>
         </div>

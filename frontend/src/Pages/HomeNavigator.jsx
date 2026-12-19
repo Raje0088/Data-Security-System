@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef, useContext } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import Register from "../components/Register.jsx";
 import Setting from "../components/Setting.jsx";
 import UserPage from "../components/UserPage/UserPage.jsx";
 import Dashboard from "../components/Dashboard/Dashboard.jsx";
@@ -34,6 +33,7 @@ const DASHBOARD_ROUTES = [
   "/setting",
   "/analytics",
   "/progress",
+  "/register",
 ];
 
 const HomeNavigator = () => {
@@ -142,7 +142,7 @@ const HomeNavigator = () => {
             </Link>
           )}
           {userLoginId?.roleType === "Superadmin" && (
-            <Link to="/register" element={<Register />}>
+            <Link to="/register">
               <h2><FaRegistered className={styles.icon} title="Add User" /></h2>
             </Link>
           )}

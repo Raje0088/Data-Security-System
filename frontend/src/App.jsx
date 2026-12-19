@@ -1,7 +1,6 @@
 import "./mobile.css";
 import "./App.css";
 import { Route, BrowserRouter, Routes, Navigate } from "react-router-dom";
-import Register from "./components/Register.jsx";
 import ClientPage from "./components/ClientPage/ClientPage.jsx";
 import Addplus from "./components/ClientPage/AddField.jsx";
 import UserPage from "./components/UserPage/UserPage.jsx";
@@ -66,7 +65,14 @@ function App() {
               <Route path="backup" element={null} />
               <Route path="view-excel" element={null} />
             </Route>
-            <Route path="/register" element={<Register />} />
+            <Route
+              path="/register"
+              element={
+                <Protected>
+                  <Dashboard />
+                </Protected>
+              }
+            />
             <Route
               path="/setting"
               element={

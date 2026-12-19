@@ -53,6 +53,7 @@ import ReportDashboard from "../Reports/ReportDashboard";
 import Setting from "../Setting";
 import Analytics from "../Analytics/Analytics";
 import UserProgressReport from "../UserProgress/UserProgress";
+import UserCreation from "../UserCreation/UserCreation";
 import ScheduleOptima from "./DashboardComponent/ScheduleOptima";
 import NotificationSlider from "./DashboardComponent/NotificationSlider";
 import { useNotificationSlider } from "./DashboardComponent/useNotificationSlider";
@@ -173,8 +174,13 @@ const Dashboard = () => {
   const isSettingPage = location.pathname === "/setting";
   const isAnalyticsPage = location.pathname === "/analytics";
   const isProgressPage = location.pathname === "/progress";
+  const isUserCreationPage = location.pathname === "/register";
   const isFullPageShell =
-    isReportPage || isSettingPage || isAnalyticsPage || isProgressPage;
+    isReportPage ||
+    isSettingPage ||
+    isAnalyticsPage ||
+    isProgressPage ||
+    isUserCreationPage;
   const activeId = isCleared
     ? null
     : ROUTE_TO_ID[location.pathname] ?? "UserConfiguration";
@@ -187,6 +193,8 @@ const Dashboard = () => {
       ? "analytics"
       : isProgressPage
       ? "progress"
+      : isUserCreationPage
+      ? "register"
       : "home"
   );
   const [ucTab, setUcTab] = useState("Task");
@@ -486,6 +494,8 @@ const Dashboard = () => {
               ? "Sales Analytics"
               : isProgressPage
               ? "Performance Dashboard"
+              : isUserCreationPage
+              ? "Create User"
               : `Dashboard for ${userLoginId?.userName}`}
           </span>
           <button
@@ -560,6 +570,8 @@ const Dashboard = () => {
                   <Analytics />
                 ) : isProgressPage ? (
                   <UserProgressReport />
+                ) : isUserCreationPage ? (
+                  <UserCreation />
                 ) : (
                   <Setting />
                 )}

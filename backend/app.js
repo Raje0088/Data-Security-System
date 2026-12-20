@@ -1,17 +1,19 @@
 const express = require("express");
 const app = express();
 const os = require("os");
-const bodyParser = require('body-parser');
-const http = require("http")
-const cors = require('cors')
-const dotenv = require('dotenv')
-const morgan = require("morgan")
-const connectDB = require("./config/db.js")
-const agenda = require("./jobs/reminderJobs.js")
+const http = require("http");
+const cors = require("cors");
+const morgan = require("morgan");
 const path = require("path");
-const paths = require("./utils/assetPath.js")
-const cookieParser = require("cookie-parser")
-const { connectRedis, client } = require("./config/redis.js")
+const cookieParser = require("cookie-parser");
+
+const { config, validateEnv } = require("./config");
+const { REQUEST_LIMITS } = require("./config/constants.js");
+const connectDB = require("./config/db.js");
+const agenda = require("./jobs/reminderJobs.js");
+const paths = require("./utils/assetPath.js");
+const { connectRedis } = require("./config/redis.js");
+const { errorHandler } = require("./middleware/errorHandler.js");
 
 const { autoAploadPincodeJsonData } = require("./ZDUMPING/pincodeController.js")
 const createSuperAdmin = require("./controllers/seedController.js")
@@ -42,30 +44,19 @@ const { startRemainder } = require("./controllers/remainderController.js")
 
 
 
-dotenv.config();
+validateEnv();
 app.use(morgan("dev"));
 
-// app.set("trust proxy", 1);
 app.use(cors({
-  origin: [
-    "http://localhost:5173",
-    "http://192.168.1.100:5173",
-    "https://data-security-system.vercel.app",
-    process.env.FRONTEND_URL,
-  ].filter(Boolean),
+  origin: config.corsOrigins,
   credentials: true,
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization"],
 }));
-// VERY IMPORTANT for preflight 
-// app.options("*", cors());
 
-
-// app.use(cors());
 app.use(cookieParser());
-app.use(bodyParser.json({ limit: "10mb" }));
-app.use(bodyParser.urlencoded({ limit: '10mb', extended: true }))
-app.use(express.json());
+app.use(express.json({ limit: REQUEST_LIMITS.BODY_SIZE }));
+app.use(express.urlencoded({ limit: REQUEST_LIMITS.BODY_SIZE, extended: true }));
 const server = http.createServer(app);
 
 
@@ -103,51 +94,22 @@ app.use((req, res) => {
   res.sendFile(path.join(paths.dist, "index.html"));
 });
 
+// Centralized error handler must stay last (after routes and fallback).
+app.use(errorHandler);
+
 connectDB();
-async function redisFun() {
-  await connectRedis();
-}
-redisFun();
-
-
+connectRedis();
 
 autoAploadPincodeJsonData();
-createSuperAdmin() //DEFAULT USER CREATED
-const io = initializeSocket(server);  // Initialize socket.io
+createSuperAdmin(); // DEFAULT USER CREATED
+const io = initializeSocket(server); // Initialize socket.io
 
-const { setIO } = require("./socketio/socketInstance.js")
+const { setIO } = require("./socketio/socketInstance.js");
 setIO(io);
-startRemainder()
+startRemainder();
 
-setTimeout(() => {
-  const { getIO } = require("./socketio/socketInstance");
-  const io = getIO();
-  io.to("testHaiBhai").emit("taskAssigned", {
-    message: "🎯 Manual test notification",
-  });
-  console.log("✅ Manual test emitted");
-}, 5000);
-
-
-app.use((req, res) => {
-  res.sendFile(path.join(paths.dist, "index.html"));
-});
-
-const { rawDataModel } = require("./models/rawDataModel")
-const { clientModel } = require("./models/clientModel")
-const { clientSubscriptionModel } = require("./models/clientSubscriptionModel");
-const { pinCodeModel } = require("./models/dumpIndiaData.js");
-const { filterArea } = require("./utils/filterArea.js")
-
-
-filterArea()
-
-const a = async () => {
-  const rs = await pinCodeModel.distinct("pincode_db", { state_db: "MAHARASHTRA" })
-  // const rs = await pinCodeModel.find({state_db:"MAHARASHTRA",district_db:"MUMBAI"}).sort({pincode_db:1})
-}
-
-// a() 
+const { filterArea } = require("./utils/filterArea.js");
+filterArea();
 
 function getActiveLANIP() {
   const interfaces = os.networkInterfaces();
@@ -181,15 +143,14 @@ function getActiveLANIP() {
 
 const localIP = getActiveLANIP();
 
-const PORT = process.env.PORT || 3000;
+const PORT = config.port;
 
 server.listen(PORT, '0.0.0.0', async function () {
-  console.log("server running on port 3000")
-  // console.log(`Server LAN IP: http://${localIP}:3000`);
-  console.log(`Access from LAN: http://192.168.1.102:3000`);
+  console.log(`server running on port ${PORT}`);
+  console.log(`Access from LAN: http://${localIP}:${PORT}`);
 
-  await agenda.start()
-})
+  await agenda.start();
+});
 
 async function graceful() {
   await agenda.stop();

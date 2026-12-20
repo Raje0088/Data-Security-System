@@ -1,0 +1,54 @@
+const HTTP_STATUS = Object.freeze({
+  OK: 200,
+  CREATED: 201,
+  NO_CONTENT: 204,
+  BAD_REQUEST: 400,
+  UNAUTHORIZED: 401,
+  FORBIDDEN: 403,
+  NOT_FOUND: 404,
+  CONFLICT: 409,
+  UNPROCESSABLE_ENTITY: 422,
+  TOO_MANY_REQUESTS: 429,
+  INTERNAL_SERVER_ERROR: 500,
+  BAD_GATEWAY: 502,
+  GATEWAY_TIMEOUT: 504,
+});
+
+const ERROR_CODES = Object.freeze({
+  BAD_REQUEST: "BAD_REQUEST",
+  VALIDATION_ERROR: "VALIDATION_ERROR",
+  UNAUTHORIZED: "UNAUTHORIZED",
+  FORBIDDEN: "FORBIDDEN",
+  NOT_FOUND: "NOT_FOUND",
+  CONFLICT: "CONFLICT",
+  DUPLICATE_KEY: "DUPLICATE_KEY",
+  INVALID_ID: "INVALID_ID",
+  INVALID_TOKEN: "INVALID_TOKEN",
+  TOKEN_EXPIRED: "TOKEN_EXPIRED",
+  INTERNAL_ERROR: "INTERNAL_ERROR",
+});
+
+// Canonical role names (keep lowercase everywhere when comparing)
+const ROLES = Object.freeze({
+  SUPERADMIN: "superadmin",
+  ADMIN: "admin",
+  EXECUTIVE: "executive",
+});
+
+const REQUEST_LIMITS = Object.freeze({
+  BODY_SIZE: "10mb",
+});
+
+const SOCKET_ROOMS = Object.freeze({
+  ADMIN: "ADMIN",
+  SUPERADMIN: "SUPERADMIN",
+  userRoom: (userId) => `userRoom:${userId}`,
+});
+
+module.exports = {
+  HTTP_STATUS,
+  ERROR_CODES,
+  ROLES,
+  REQUEST_LIMITS,
+  SOCKET_ROOMS,
+};

@@ -15,9 +15,6 @@ import {
   IoPeopleOutline,
   IoMailOutline,
   IoCallOutline,
-  IoTimeOutline,
-  IoChevronDown,
-  IoChevronUp,
   IoCloseOutline,
   IoOpenOutline,
   IoRefreshOutline,
@@ -27,11 +24,12 @@ import { base_url } from "../../config/config";
 import { AuthContext } from "../../context-api/AuthContext";
 import MessagePortal from "../../UI/MessagePortal";
 import AdvancePermissionModal from "../../UI/AdvancePermissionModal";
+import ViewProductRegionsModal from "../../UI/ViewProductRegionsModal";
 
 const UserCreation = () => {
   const [uniqueUserIdGenerator, setUniqueUserIdGenerator] = useState("");
-  const [userHistory, setUserHistory] = useState([]);
   const [openAdvancePerm, setOpenAdvancePerm] = useState(false);
+  const [viewRegionsUser, setViewRegionsUser] = useState(null);
 
   const [formData, setFormData] = useState({
     uniqueUserId: "",
@@ -432,25 +430,12 @@ const UserCreation = () => {
     setPermissionFormData([]);
   };
 
-  const handleOpenUserHistory = async (userId) => {
-    try {
-      const result = await axios.get(
-        `${base_url}/users/user-history/${userId}`
-      );
-      setUserHistory(result.data.result);
-      console.log("user History", result.data.result);
-    } catch (err) {
-      console.log("internal error", err);
-    }
-  };
-
   const handlePassPermissionData = (data) => {
     setPermissionFormData(data);
     console.log("parent Data", data);
   };
   const [directoryFilter, setDirectoryFilter] = useState("");
   const [showDirectoryFilter, setShowDirectoryFilter] = useState(false);
-  const [expandedProducts, setExpandedProducts] = useState({});
 
   const filteredUsers = useMemo(() => {
     const q = directoryFilter.trim().toLowerCase();
@@ -465,10 +450,6 @@ const UserCreation = () => {
         u.userID?.toLowerCase().includes(q)
     );
   }, [userDataList, directoryFilter]);
-
-  const toggleExpandProduct = (id) => {
-    setExpandedProducts((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
 
   return (
     <div className={styles.main}>
@@ -851,7 +832,6 @@ const UserCreation = () => {
                   <th>Assigned Products</th>
                   <th>Major Permissions</th>
                   <th>Product-wise Permissions</th>
-                  <th>History</th>
                 </tr>
               </thead>
               <tbody>
@@ -866,9 +846,8 @@ const UserCreation = () => {
                     todo.download_P && "Download",
                   ].filter(Boolean);
 
-                  const prodPerms =
-                    todo?.master_data_db?.productPermissions || [];
-                  const isExpanded = !!expandedProducts[todo.generateUniqueId];
+                  const isSuperadmin =
+                    String(todo.roleType || "").toLowerCase() === "superadmin";
 
                   return (
                     <tr key={todo._id || todo.generateUniqueId || index}>
@@ -917,61 +896,23 @@ const UserCreation = () => {
                           : "None"}
                       </td>
                       <td>
-                        {prodPerms.length > 0 ? (
-                          <div>
-                            <button
-                              type="button"
-                              className={styles.prodExpandBtn}
-                              onClick={() =>
-                                toggleExpandProduct(todo.generateUniqueId)
-                              }
-                            >
-                              <span>{prodPerms.length} products</span>
-                              {isExpanded ? (
-                                <IoChevronUp />
-                              ) : (
-                                <IoChevronDown />
-                              )}
-                            </button>
-                            {isExpanded && (
-                              <div className={styles.prodPermList}>
-                                {prodPerms.map((item, i) => (
-                                  <div
-                                    key={item.productName || i}
-                                    className={styles.prodPermRow}
-                                  >
-                                    <span className={styles.prodNameTag}>
-                                      {item.productName}
-                                    </span>
-                                    <span>
-                                      {[
-                                        item.permission?.update_P && "Update",
-                                        item.permission?.edit_P && "Edit",
-                                        item.permission?.view_P && "View",
-                                      ]
-                                        .filter(Boolean)
-                                        .join(" • ") || "None"}
-                                    </span>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-                          </div>
+                        {isSuperadmin ? (
+                          <span className={styles.rolePill}>All Access</span>
                         ) : (
-                          "—"
+                          <button
+                            type="button"
+                            className={styles.prodExpandBtn}
+                            onClick={() =>
+                              setViewRegionsUser({
+                                userId: todo.generateUniqueId,
+                                userName: todo.name,
+                              })
+                            }
+                          >
+                            <span>View Regions</span>
+                            <IoOpenOutline />
+                          </button>
                         )}
-                      </td>
-                      <td>
-                        <button
-                          type="button"
-                          className={styles.historyBtn}
-                          title="View User History"
-                          onClick={() =>
-                            handleOpenUserHistory(todo.generateUniqueId)
-                          }
-                        >
-                          <IoTimeOutline />
-                        </button>
                       </td>
                     </tr>
                   );
@@ -1018,84 +959,12 @@ const UserCreation = () => {
         </div>
       )}
 
-      {userHistory.length > 0 && (
-        <div
-          className={styles.modalOverlay}
-          onClick={() => setUserHistory([])}
-        >
-          <div
-            className={styles.modalCard}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className={styles.modalHeader}>
-              <h4>User History</h4>
-              <button
-                type="button"
-                className={styles.closeBtn}
-                onClick={() => setUserHistory([])}
-              >
-                <IoCloseOutline />
-              </button>
-            </div>
-            <div className={styles.modalBody}>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th>Name</th>
-                    <th>Email</th>
-                    <th>Mobile</th>
-                    <th>Role Type</th>
-                    <th>Role Name</th>
-                    <th>Division</th>
-                    <th>Assign Product</th>
-                    <th>Major Permission</th>
-                    <th>User ID</th>
-                    <th>Created By</th>
-                    <th>Created At</th>
-                    <th>Updated At</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {userHistory.map((item, index) => {
-                    const user = item.userHistory;
-                    return (
-                      <tr key={index}>
-                        <td>{user.name}</td>
-                        <td>{user.email}</td>
-                        <td>{user.mobile}</td>
-                        <td>{user.roleType}</td>
-                        <td>{user.roleName}</td>
-                        <td>
-                          {user.division?.map((d) => d.label).join(", ") || "—"}
-                        </td>
-                        <td>
-                          {user.assignProduct?.map((p) => p.label).join(", ") ||
-                            "—"}
-                        </td>
-                        <td>
-                          {[
-                            user.create_P && "Create",
-                            user.delete_P && "Delete",
-                            user.download_P && "Download",
-                            user.uploadFile_P && "Upload File",
-                            user.view_P && "View",
-                          ]
-                            .filter(Boolean)
-                            .join(", ") || "None"}
-                        </td>
-                        <td>{user.userID}</td>
-                        <td>{user.createdBy}</td>
-                        <td>{new Date(user.createdAt).toLocaleString()}</td>
-                        <td>{new Date(user.updatedAt).toLocaleString()}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
+      <ViewProductRegionsModal
+        openModal={Boolean(viewRegionsUser)}
+        userId={viewRegionsUser?.userId || ""}
+        userName={viewRegionsUser?.userName || ""}
+        onClose={() => setViewRegionsUser(null)}
+      />
 
       {msg && <MessagePortal message1={msg} onClose={() => setMsg(null)} />}
     </div>

@@ -35,6 +35,31 @@ const ROLES = Object.freeze({
   EXECUTIVE: "executive",
 });
 
+// Ordered geography levels supported by countryRuleEngines
+const REGION_LEVELS = Object.freeze({
+  COUNTRY: "country",
+  STATE: "state",
+  DISTRICT: "district",
+  CITY: "city",
+  PINCODE: "pincode",
+});
+
+const REGION_LEVEL_LIST = Object.freeze(Object.values(REGION_LEVELS));
+
+// Flexible permission action registry — add new actions here (no DB migration needed)
+// view: read records | create: add new | editInfo: edit basic client/user details
+// update: feedback/follow-up/pitch/reminder | delete: remove records
+const PERMISSION_ACTIONS = Object.freeze({
+  VIEW: "view",
+  CREATE: "create",
+  EDIT_INFO: "editInfo",
+  UPDATE: "update",
+  DELETE: "delete",
+  // Future actions: EXPORT: "export", DOWNLOAD: "download", APPROVE: "approve"
+});
+
+const PERMISSION_ACTION_LIST = Object.freeze(Object.values(PERMISSION_ACTIONS));
+
 const REQUEST_LIMITS = Object.freeze({
   BODY_SIZE: "10mb",
 });
@@ -49,6 +74,10 @@ module.exports = {
   HTTP_STATUS,
   ERROR_CODES,
   ROLES,
+  REGION_LEVELS,
+  REGION_LEVEL_LIST,
+  PERMISSION_ACTIONS,
+  PERMISSION_ACTION_LIST,
   REQUEST_LIMITS,
   SOCKET_ROOMS,
 };

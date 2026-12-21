@@ -32,7 +32,6 @@ const UserCreation = () => {
   const [uniqueUserIdGenerator, setUniqueUserIdGenerator] = useState("");
   const [userHistory, setUserHistory] = useState([]);
   const [openAdvancePerm, setOpenAdvancePerm] = useState(false);
-  const [getProductWisePermission, setGetProductWisePermission]=useState([])
 
   const [formData, setFormData] = useState({
     uniqueUserId: "",
@@ -365,7 +364,6 @@ const UserCreation = () => {
         );
 
         setUniqueUserIdGenerator(data?.generateUniqueId);
-        setGetProductWisePermission(data?.master_data_db?.productPermissions)
         setShowForm(true);
       } catch (err) {
         console.log("internal error", err);
@@ -592,9 +590,24 @@ const UserCreation = () => {
                 <button
                   type="button"
                   className={styles.advPermLink}
+                  disabled={!searchByUserId}
+                  title={
+                    searchByUserId
+                      ? "Configure product and region permissions"
+                      : "Save user first to configure region permissions"
+                  }
+                  style={
+                    !searchByUserId
+                      ? { opacity: 0.55, cursor: "not-allowed" }
+                      : undefined
+                  }
                   onClick={() => setOpenAdvancePerm(true)}
                 >
-                  <span>Advanced Permissions</span>
+                  <span>
+                    {searchByUserId
+                      ? "Advanced Permissions"
+                      : "Advanced Permissions (Save user first)"}
+                  </span>
                   <IoOpenOutline />
                 </button>
               </div>
@@ -975,8 +988,7 @@ const UserCreation = () => {
         openModal={openAdvancePerm}
         selectAssignProduct={selectedAssignProducts}
         onSetPermissionData={handlePassPermissionData}
-        onGetProductWisePermission={getProductWisePermission}
-        userId={searchByUserId || (typeof uniqueUserIdGenerator === "string" ? uniqueUserIdGenerator : "")}
+        userId={searchByUserId || ""}
         onClose={() => setOpenAdvancePerm(false)}
       />
 

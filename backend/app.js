@@ -35,6 +35,8 @@ const remainderRoutes = require("./routes/remainderRoutes.js")
 const paymentHistoryRoutes = require("./routes/PaymentHistoryRoutes.js")
 const reportRoutes = require("./routes/reportRoutes.js")
 const messageRoutes = require("./routes/messageRoutes.js")
+const regionPermissionRoutes = require("./routes/regionPermission.routes.js")
+const geographyRoutes = require("./routes/geography.routes.js")
 
 const { initializeSocket } = require("./socketio/socketio.js")
 const { startRemainder } = require("./controllers/remainderController.js")
@@ -87,6 +89,8 @@ app.use("/remainders", remainderRoutes)
 app.use("/payment", paymentHistoryRoutes)
 app.use("/report", reportRoutes)
 app.use("/msg", messageRoutes)
+app.use("/api/permissions", regionPermissionRoutes)
+app.use("/api/geography", geographyRoutes)
 // app.use(express.static('uploadExcel'))  
 
 // Keep the SPA fallback after all API routes so API requests do not receive index.html.

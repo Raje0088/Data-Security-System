@@ -1,33 +1,55 @@
-const { verifyAccessToken } = require("../utils/Authenthecation")
+const { verifyAccessToken } = require("../utils/Authenthecation");
+const { HTTP_STATUS, ERROR_CODES } = require("../config/constants");
+const { MESSAGES } = require("../config/messages");
+const { AppError } = require("../utils/AppError");
 
 const authMiddleware = (req, res, next) => {
-    try {
-        const authHeaders = req.headers.authorization;
-        if (!authHeaders) {
-            return res.status(401).json({ message: "No access token provided" })
-        }
-
-        const token = authHeaders.split(" ")[1]
-
-        // console.log("token",token)
-        const decodeToken = verifyAccessToken(token)
-        console.log("decode",decodeToken)
-        if (!decodeToken) return res.status(401).json({ message: "Invalid or expired access token" })
-
-
-        // 3. Attach user info to request 
-        req.user = {
-            userId: decodeToken.userId,
-            roleType: decodeToken.roleType,
-            userName:decodeToken.userName,
-            permission: decodeToken.permission,
-            // masterData: decodeToken.masterData
-        }
-          next();
-    } catch (err) {
-        console.log("internal error", err)
-        res.status(500).json({ message: "internal error", err: err.message })
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      return next(
+        new AppError(
+          MESSAGES.AUTH.NO_TOKEN,
+          HTTP_STATUS.UNAUTHORIZED,
+          ERROR_CODES.UNAUTHORIZED
+        )
+      );
     }
-}
 
-module.exports = {authMiddleware}
+    const token = authHeader.split(" ")[1];
+    if (!token) {
+      return next(
+        new AppError(
+          MESSAGES.AUTH.NO_TOKEN,
+          HTTP_STATUS.UNAUTHORIZED,
+          ERROR_CODES.UNAUTHORIZED
+        )
+      );
+    }
+
+    const decoded = verifyAccessToken(token);
+    if (!decoded) {
+      return next(
+        new AppError(
+          MESSAGES.AUTH.INVALID_TOKEN,
+          HTTP_STATUS.UNAUTHORIZED,
+          ERROR_CODES.INVALID_TOKEN
+        )
+      );
+    }
+
+    req.user = {
+      userId: decoded.userId,
+      roleType: decoded.roleType,
+      userName: decoded.userName,
+      permission: decoded.permission,
+    };
+
+    return next();
+  } catch (err) {
+    // Forward TokenExpiredError / JsonWebTokenError to centralized errorHandler (returns 401 with clear message)
+    return next(err);
+  }
+};
+
+module.exports = { authMiddleware };

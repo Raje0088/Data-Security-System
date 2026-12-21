@@ -25,6 +25,15 @@ import { AuthContext } from "../../context-api/AuthContext";
 import MessagePortal from "../../UI/MessagePortal";
 import AdvancePermissionModal from "../../UI/AdvancePermissionModal";
 import ViewProductRegionsModal from "../../UI/ViewProductRegionsModal";
+import {
+  checkUserIdExistsApi,
+  createUserApi,
+  deactivateUserApi,
+  getUserByIdApi,
+  listActiveUsersApi,
+  updateUserApi,
+} from "../../api/userApi";
+import apiClient from "../../api/apiClient";
 
 const UserCreation = () => {
   const [uniqueUserIdGenerator, setUniqueUserIdGenerator] = useState("");
@@ -55,6 +64,15 @@ const UserCreation = () => {
   const [selectRolename, setSelectRolename] = useState(null); //
   const { userLoginId } = useContext(AuthContext);
   const [msg, setMsg] = useState(null);
+  const [confirmDeactivate, setConfirmDeactivate] = useState(false);
+  const showMessage = (text, type = "info") => setMsg({ text, type });
+
+  const isCurrentSuperadmin =
+    String(userLoginId?.roleType || "").toLowerCase() === "superadmin";
+  const canManageUsers =
+    isCurrentSuperadmin || Boolean(userLoginId?.permission?.create_P);
+  const canDeactivateUsers =
+    isCurrentSuperadmin || Boolean(userLoginId?.permission?.delete_P);
   const [refresh, setRefresh] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [divsionOptions, setDivsionOptions] = useState([]);
@@ -76,14 +94,11 @@ const UserCreation = () => {
     if (!formData.userIdText) return setUserIdStatus(null);
     const fetchUserIdExist = async () => {
       try {
-        const result = await axios.get(`${base_url}/users/checked-userId`, {
-          params: {
-            userId: formData.userIdText,
-            uniqueUserIdGenerator: uniqueUserIdGenerator,
-          },
-        });
-        console.log("UserId Exist", result.data.exists);
-        setUserIdStatus(result.data.exists);
+        const exists = await checkUserIdExistsApi(
+          formData.userIdText,
+          uniqueUserIdGenerator
+        );
+        setUserIdStatus(exists);
       } catch (err) {
         console.log("internal error", err);
       }
@@ -150,9 +165,8 @@ const UserCreation = () => {
   useEffect(() => {
     const fetchAllUser = async () => {
       try {
-        const result = await axios.get(`${base_url}/users/search-all-user`);
-        console.log("fetchUser", result.data.result);
-        setUserDataList(result.data.result);
+        const users = await listActiveUsersApi();
+        setUserDataList(users);
       } catch (err) {
         console.log("Error search", err);
       }
@@ -253,72 +267,64 @@ const UserCreation = () => {
     if (!formData.uniqueUserId || !formData.userIdText)
       return setMsg("Unique User Id and User Id  must required");
     if (formData.userIdText && userIdStatus === true)
-      return setMsg("User Id already Exist");
-    if (formData.passwordText === "") return setMsg("Password must required");
+      return showMessage("User Id already exists", "warning");
+    if (formData.passwordText === "")
+      return showMessage("Password is required", "warning");
     if (formData.passwordText !== formData.confirmPasswordText)
-      return setMsg("ConfirmPassword not matched");
+      return showMessage("Confirm password does not match", "warning");
     try {
-      const result = await axios.post(
-        `${base_url}/users/createUser`,
-        {
-          ...formData,
-          permissionData: permissionFormData,
-          createdById: userLoginId?.userId,
-        },
-        {
-          headers: { "Content-Type": "application/json" },
-        }
-      );
-      console.log("resultl", result.data.user.generateUniqueId);
-      setMsg(result.data.message);
+      const result = await createUserApi({
+        ...formData,
+        permissionData: permissionFormData,
+        createdById: userLoginId?.userId,
+      });
+      showMessage(result.message || "User created successfully", "success");
       setRefresh((prev) => !prev);
       setShowForm(true);
-      setSearchByUserId(result?.data?.user?.generateUniqueId);
+      setSearchByUserId(result?.data?.generateUniqueId || "");
     } catch (err) {
-      console.log("internal error", err);
-      setMsg(err.response.data.message);
+      showMessage(
+        err.response?.data?.message || "Failed to create user",
+        "error"
+      );
     }
   };
 
   const handleUpdateUserData = async () => {
-    if (formData.passwordText !== formData.confirmPasswordText) {
-      return setMsg("Password must matched");
+    if (!searchByUserId) {
+      return showMessage("Please select a user to update", "warning");
     }
-    if (formData.passwordText === "") return setMsg("Password must required");
+    if (
+      (formData.passwordText || formData.confirmPasswordText) &&
+      formData.passwordText !== formData.confirmPasswordText
+    ) {
+      return showMessage("Passwords do not match", "warning");
+    }
     if (formData.userIdText && userIdStatus === true)
-      return setMsg("User Id already Exist");
+      return showMessage("User Id already exists", "warning");
     try {
-      const result = await axios.put(
-        `${base_url}/users/updateUser/${searchByUserId}`,
-        {
-          ...formData,
-          permissionData: permissionFormData,
-          updatedById: userLoginId?.userId,
-        },
-        {
-          headers: { "Content-Type": "application/json" },
-        }
-      );
-      console.log("User Updatd Successfully", result);
-      setMsg(result.data.message);
+      const result = await updateUserApi(searchByUserId, {
+        ...formData,
+        permissionData: permissionFormData,
+        updatedById: userLoginId?.userId,
+      });
+      showMessage(result.message || "User updated successfully", "success");
       setRefresh((prev) => !prev);
-      setSearchByUserId(result?.data?.user?.generateUniqueId);
+      setSearchByUserId(result?.data?.generateUniqueId || searchByUserId);
     } catch (err) {
-      console.log("User not updated", err);
-      setMsg(err.response.data.message);
+      showMessage(
+        err.response?.data?.message || "Failed to update user",
+        "error"
+      );
     }
   };
-  console.log("divisionIds", divisionIdxs);
   //FILTERING BY SEARCH ID
   useEffect(() => {
     if (!searchByUserId) return;
     const fetchSearchUser = async () => {
       try {
-        const result = await axios.get(
-          `${base_url}/users/search-by-user/${searchByUserId}`
-        );
-        console.log("user", result.data.result);
-        const data = result?.data?.result;
+        const data = await getUserByIdApi(searchByUserId);
+        if (!data) return;
 
         setFormData((prev) => ({
           ...prev,
@@ -350,13 +356,13 @@ const UserCreation = () => {
         );
         setSelectRolename(selectedRole);
 
-        setSelectedDivisions(
-          data?.division
-            .filter((item) => item.value && item.label) // only valid objects
-            .map((item) => ({ value: item.value, label: item.label }))
-        );
+        const validDivisions = (data?.division || [])
+          .filter((item) => item.value && item.label) // only valid objects
+          .map((item) => ({ value: item.value, label: item.label }));
+        setSelectedDivisions(validDivisions);
+        setDivisionIdxs(validDivisions.map((item) => item.value));
         setSelectedAssignProducts(
-          data?.assignProduct
+          (data?.assignProduct || [])
             .filter((item) => item.value && item.label) // only valid objects
             .map((item) => ({ value: item.value, label: item.label }))
         );
@@ -370,30 +376,41 @@ const UserCreation = () => {
     fetchSearchUser();
   }, [searchByUserId]);
 
-  const handleDeleteUserData = async () => {
+  const handleDeleteUserData = () => {
+    if (!searchByUserId) {
+      return showMessage("Please select a user to deactivate", "warning");
+    }
+    setConfirmDeactivate(true);
+  };
+
+  const confirmDeactivateUser = async () => {
     try {
-      const isConfirm = window.confirm("Are you sure to Deactive user");
-      if (!isConfirm) return;
-      const result = await axios.delete(
-        `${base_url}/users/delete-user/${searchByUserId}`
-      );
-      setMsg(result.data.message);
+      const result = await deactivateUserApi(searchByUserId);
+      setConfirmDeactivate(false);
+      showMessage(result.message || "User deactivated successfully", "success");
       setRefresh((prev) => !prev);
-      setSearchByUserId(null);
+      setSearchByUserId("");
+      setIsModifing(false);
     } catch (err) {
-      console.log("User not delete", err);
+      setConfirmDeactivate(false);
+      showMessage(
+        err.response?.data?.message || "Failed to deactivate user",
+        "error"
+      );
     }
   };
 
   const handleSearchUser = async () => {
     try {
-      const result = await axios.get(`${base_url}/users/filter-user`, {
+      const result = await apiClient.get("/users/filter-user", {
         params: { ...formData },
       });
-      console.log("filters", result);
-      setUserDataList(result.data.result);
+      setUserDataList(result.data?.data || []);
     } catch (err) {
-      console.log("internal error", err);
+      showMessage(
+        err.response?.data?.message || "Failed to filter users",
+        "error"
+      );
     }
   };
 
@@ -422,6 +439,7 @@ const UserCreation = () => {
     setSelectRolename([]);
     setSelectedAssignProducts([]);
     setSelectedDivisions([]);
+    setDivisionIdxs([]);
     setUniqueUserIdGenerator([]);
     setSearchByUserId("");
     setShowForm(false);
@@ -511,6 +529,7 @@ const UserCreation = () => {
                   options={divsionOptions}
                   value={selectedDivisions}
                   isMulti={true}
+                  showSelectAll={true}
                   onChange={handleChangeDivisionSelectOption}
                 />
               </div>
@@ -521,6 +540,7 @@ const UserCreation = () => {
                   options={assignProductOptions}
                   value={selectedAssignProducts}
                   isMulti={true}
+                  showSelectAll={true}
                   onChange={handleChangeAssignProduct}
                 />
               </div>
@@ -714,14 +734,19 @@ const UserCreation = () => {
         </div>
 
         <div className={styles.actionFooter}>
-          <button
-            type="button"
-            className={styles.dangerBtn}
-            onClick={handleDeleteUserData}
-          >
-            <IoTrashOutline />
-            Delete
-          </button>
+          {canDeactivateUsers ? (
+            <button
+              type="button"
+              className={styles.dangerBtn}
+              disabled={!searchByUserId}
+              onClick={handleDeleteUserData}
+            >
+              <IoTrashOutline />
+              Deactivate
+            </button>
+          ) : (
+            <div />
+          )}
 
           <div className={styles.rightActions}>
             {showForm && (
@@ -743,23 +768,27 @@ const UserCreation = () => {
               <IoDocumentTextOutline />
               New
             </button>
-            <button
-              type="button"
-              className={styles.outlineBtn}
-              onClick={() => handleUpdateUserData(searchByUserId)}
-            >
-              <IoCreateOutline />
-              Update
-            </button>
-            <button
-              type="button"
-              className={styles.primaryBtn}
-              disabled={isModifing}
-              onClick={handleSaveUser}
-            >
-              <IoPersonAddOutline />
-              Add User
-            </button>
+            {canManageUsers && (
+              <>
+                <button
+                  type="button"
+                  className={styles.outlineBtn}
+                  onClick={() => handleUpdateUserData(searchByUserId)}
+                >
+                  <IoCreateOutline />
+                  Update
+                </button>
+                <button
+                  type="button"
+                  className={styles.primaryBtn}
+                  disabled={isModifing}
+                  onClick={handleSaveUser}
+                >
+                  <IoPersonAddOutline />
+                  Add User
+                </button>
+              </>
+            )}
           </div>
         </div>
       </section>
@@ -966,7 +995,66 @@ const UserCreation = () => {
         onClose={() => setViewRegionsUser(null)}
       />
 
-      {msg && <MessagePortal message1={msg} onClose={() => setMsg(null)} />}
+      {confirmDeactivate && (
+        <div
+          className={styles.modalOverlay}
+          onClick={() => setConfirmDeactivate(false)}
+        >
+          <div
+            className={styles.modalCard}
+            style={{ maxWidth: "440px" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className={styles.modalHeader}>
+              <h4>Deactivate User</h4>
+              <button
+                type="button"
+                className={styles.closeBtn}
+                onClick={() => setConfirmDeactivate(false)}
+              >
+                <IoCloseOutline />
+              </button>
+            </div>
+            <div className={styles.modalBody}>
+              <p style={{ margin: "0 0 16px", fontSize: "14px" }}>
+                Are you sure you want to deactivate user{" "}
+                <strong>{searchByUserId}</strong>? Their active session will be
+                logged out, and their data will be preserved.
+              </p>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "flex-end",
+                  gap: "10px",
+                }}
+              >
+                <button
+                  type="button"
+                  className={styles.outlineBtn}
+                  onClick={() => setConfirmDeactivate(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className={styles.dangerBtn}
+                  onClick={confirmDeactivateUser}
+                >
+                  Deactivate
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {msg && (
+        <MessagePortal
+          message1={msg.text}
+          type={msg.type}
+          onClose={() => setMsg(null)}
+        />
+      )}
     </div>
   );
 };

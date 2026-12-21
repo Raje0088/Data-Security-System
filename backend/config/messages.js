@@ -43,6 +43,24 @@ const MESSAGES = Object.freeze({
     REDIS_READY: "Redis ready for operations",
     REDIS_CONNECTION_FAILED: "Redis connection failed",
   },
+  USER: {
+    CREATED: "User created successfully",
+    UPDATED: "User updated successfully",
+    DEACTIVATED: "User deactivated successfully",
+    FETCHED: "Users fetched successfully",
+    FOUND: "User found",
+    NOT_FOUND: "User not found",
+    EMAIL_INVALID: "Please provide a valid email address",
+    MOBILE_INVALID: "Mobile number must be exactly 10 digits",
+    USER_ID_REQUIRED: "User ID is required",
+    PASSWORD_REQUIRED: "Password is required",
+    EMAIL_EXISTS: "Email already exists. Please use another email",
+    MOBILE_EXISTS: "Mobile number already exists. Please use another number",
+    CANNOT_DEACTIVATE_SUPERADMIN: "Superadmin account cannot be deactivated",
+    CANNOT_DEACTIVATE_SELF: "You cannot deactivate your own account",
+    CREATE_PERMISSION_REQUIRED: "You do not have permission to manage users",
+    DELETE_PERMISSION_REQUIRED: "You do not have permission to deactivate users",
+  },
 });
 
 module.exports = {

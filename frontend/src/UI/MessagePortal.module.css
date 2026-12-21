@@ -1,49 +1,119 @@
-.overlay{
-    position:fixed;
-    top:0;
-    left:0;
-    bottom:0;
-    right:0;
-    background-color: rgba(0,0,0,0.4);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    z-index: 999;
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(26, 31, 46, 0.45);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--erp-space-4);
+  z-index: 2000;
+  font-family: var(--erp-font);
 }
-.messageBox{
-    background: rgb(255, 255, 255);
-    padding:20px;
-    border-radius: 10px;
-    text-align: center;
-    text-wrap: wrap;
-    width: 40%;
-    height: auto;
-    position: relative;
-    max-height: 500px;
-    overflow: auto;
+
+.messageBox {
+  width: 100%;
+  max-width: 440px;
+  background: var(--erp-surface);
+  border: 1px solid var(--erp-border);
+  border-radius: var(--erp-radius);
+  box-shadow: var(--erp-shadow);
+  overflow: hidden;
 }
-.success {
-  border: 2px solid green;
-  color:green;
-  font-weight: 700;
-  
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--erp-space-3);
+  padding: var(--erp-space-5);
 }
-.error {
-    border: 2px solid red;
-    font-weight: 700;
-    color:red;
+
+.iconBadge {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--erp-radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  flex-shrink: 0;
 }
-.btn{
-    position: absolute;
-    bottom: 10px;
-    right:10px;
-    width: 100%;
-    text-align: end;
+
+.textGroup {
+  flex: 1;
+  min-width: 0;
 }
-.btn button{
-    background-color:red;
-    color: white;
-    font-size: 12px;
-    border-radius: 0px;
-    width: 40px;
+
+.title {
+  margin: 0 0 var(--erp-space-1);
+  font-size: 1rem;
+  font-weight: var(--erp-semibold);
+  color: var(--erp-heading);
+}
+
+.message {
+  margin: 0;
+  font-size: var(--erp-body);
+  color: var(--erp-text);
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+.subMessage {
+  margin: var(--erp-space-1) 0 0;
+  font-size: var(--erp-caption);
+  color: var(--erp-muted);
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--erp-space-3) var(--erp-space-5);
+  border-top: 1px solid var(--erp-border);
+  background: var(--erp-inset);
+}
+
+.closeBtn {
+  min-height: var(--erp-control);
+  padding: 0 var(--erp-space-5);
+  border: none;
+  border-radius: var(--erp-radius-sm);
+  background: var(--erp-primary);
+  color: var(--erp-on-primary);
+  font-size: var(--erp-button);
+  font-weight: var(--erp-semibold);
+  font-family: var(--erp-font);
+  cursor: pointer;
+  transition: background-color var(--erp-fast);
+}
+
+.closeBtn:hover {
+  background: var(--erp-primary-hover);
+}
+
+/* Type variants */
+.success .iconBadge {
+  background: var(--erp-success-bg);
+  color: var(--erp-success);
+}
+
+.error .iconBadge {
+  background: var(--erp-danger-bg);
+  color: var(--erp-danger);
+}
+
+.error .closeBtn {
+  background: var(--erp-danger);
+}
+
+.warning .iconBadge {
+  background: var(--erp-warning-bg);
+  color: var(--erp-warning);
+}
+
+.info .iconBadge {
+  background: var(--erp-inset);
+  color: var(--erp-heading);
 }

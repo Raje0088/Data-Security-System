@@ -1,7 +1,5 @@
-import React, { useState, useEffect, useRef } from "react";
-import { IoIosArrowDown } from "react-icons/io";
-import { IoIosArrowUp } from "react-icons/io";
-// import "./CustomSelect.css";
+import React, { useState, useEffect, useRef, useMemo } from "react";
+import { IoIosArrowDown, IoIosArrowUp } from "react-icons/io";
 import styles from "./CustomSelect.module.css";
 
 const CustomSelect = ({
@@ -10,65 +8,53 @@ const CustomSelect = ({
   onChange,
   value = [],
   isMulti = true,
+  showSelectAll = false,
+  disabled = false,
 }) => {
-  const [selectedOptions, setSelectedOptions] = useState([]);
   const [isOpen, setIsOpen] = useState(false);
   const [openUpward, setOpenUpward] = useState(false);
-  const handleOutsideClose = useRef(null);
+  const wrapperRef = useRef(null);
+
+  // Normalize controlled value to an array of option objects
+  const selectedOptions = useMemo(() => {
+    if (Array.isArray(value)) return value;
+    return value ? [value] : [];
+  }, [value]);
+
+  const selectedValuesSet = useMemo(
+    () => new Set(selectedOptions.map((item) => item.value)),
+    [selectedOptions]
+  );
+
+  const allSelected =
+    isMulti &&
+    options.length > 0 &&
+    options.every((opt) => selectedValuesSet.has(opt.value));
+
   useEffect(() => {
-    const handleClose = (e) => {
-      if (
-        handleOutsideClose.current &&
-        !handleOutsideClose.current.contains(e.target)
-      ) {
+    const handleOutsideClick = (e) => {
+      if (wrapperRef.current && !wrapperRef.current.contains(e.target)) {
         setIsOpen(false);
       }
     };
-    document.addEventListener("mousedown", handleClose);
-
-    return () => {
-      document.removeEventListener("mousedown", handleClose);
-    };
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
   }, []);
 
-  useEffect(() => {
-    const normalized = Array.isArray(value) ? value : value ? [value] : [];
-
-    if (JSON.stringify(normalized) !== JSON.stringify(selectedOptions)) {
-      setSelectedOptions(normalized);
-    }
-  }, [value, isMulti]);
-  // useEffect(() => {
-  //   if (JSON.stringify(value) !== JSON.stringify(selectedOptions)) {
-  //     setSelectedOptions(value || (isMulti ? [] : null));
-  //   }
-  // }, [value, isMulti]);
-
-  function toggleDropdown() {
-    setIsOpen(!isOpen);
-
-    if (!isOpen && handleOutsideClose.current) {
-      const rect = handleOutsideClose.current.getBoundingClientRect();
+  const toggleDropdown = () => {
+    if (disabled) return;
+    if (!isOpen && wrapperRef.current) {
+      const rect = wrapperRef.current.getBoundingClientRect();
       const spaceBelow = window.innerHeight - rect.bottom;
-      const dropdownHeight = 200;
-      setOpenUpward(spaceBelow < dropdownHeight);
+      setOpenUpward(spaceBelow < 220);
     }
-  }
+    setIsOpen((prev) => !prev);
+  };
 
-  const handleCheckboxChange = (option) => {
-    let isSelected;
-
-    if (isMulti) {
-      isSelected =
-        Array.isArray(selectedOptions) &&
-        selectedOptions.some((item) => item.value === option.value);
-    } else {
-      isSelected =
-        Array.isArray(selectedOptions) &&
-        selectedOptions[0]?.value === option.value;
-    }
-
+  const handleOptionClick = (option) => {
+    const isSelected = selectedValuesSet.has(option.value);
     let updated;
+
     if (isMulti) {
       updated = isSelected
         ? selectedOptions.filter((item) => item.value !== option.value)
@@ -78,140 +64,102 @@ const CustomSelect = ({
       setIsOpen(false);
     }
 
-    setSelectedOptions(updated);
     if (onChange) onChange(updated);
   };
 
-  const isOptionSelected = (option) => {
-    if (isMulti) {
-      return (
-        Array.isArray(selectedOptions) &&
-        selectedOptions.some((item) => item.value === option.value)
-      );
-    } else {
-      return (
-        Array.isArray(selectedOptions) &&
-        selectedOptions[0]?.value === option.value
-      );
-    }
+  const handleSelectAll = () => {
+    if (!isMulti || options.length === 0) return;
+    const updated = allSelected ? [] : [...options];
+    if (onChange) onChange(updated);
   };
 
-  return (
-    <div className={styles.main} ref={handleOutsideClose}>
-      <div className={styles["dropdown-header"]} onClick={toggleDropdown}>
-        <div className={styles["dropdown-select"]}>
-          {isMulti
-            ? selectedOptions.length > 0
-              ? `${selectedOptions.length} Option Selected`
-              : `-- ${placeholder} --`
-            : selectedOptions[0]?.label
-            ? selectedOptions[0].label
-            : `-- ${placeholder} --`}
-        </div>
+  const displayText = (() => {
+    if (selectedOptions.length === 0) return placeholder;
+    if (!isMulti) return selectedOptions[0]?.label || placeholder;
+    if (selectedOptions.length === 1) {
+      return selectedOptions[0]?.label || "1 selected";
+    }
+    if (allSelected && options.length > 1) {
+      return `All Selected (${options.length})`;
+    }
+    return `${selectedOptions.length} Options Selected`;
+  })();
 
-        <div className={styles["dropdown-icon"]}>
-          {isOpen ? <IoIosArrowUp /> : <IoIosArrowDown />}
-        </div>
-      </div>
-      {isOpen && (
-        <div
-          className={`${styles["dropdown-list"]} ${
-            openUpward ? styles["upward"] : ""
+  return (
+    <div className={styles.main} ref={wrapperRef}>
+      <button
+        type="button"
+        disabled={disabled}
+        className={`${styles.header} ${isOpen ? styles.headerOpen : ""} ${
+          disabled ? styles.headerDisabled : ""
+        }`}
+        onClick={toggleDropdown}
+        aria-expanded={isOpen}
+      >
+        <span
+          className={`${styles.valueText} ${
+            selectedOptions.length === 0 ? styles.placeholder : ""
           }`}
         >
-          {options.map((option, index) => (
+          {displayText}
+        </span>
+        <span className={styles.icon}>
+          {isOpen ? <IoIosArrowUp /> : <IoIosArrowDown />}
+        </span>
+      </button>
+
+      {isOpen && (
+        <div
+          className={`${styles.dropdown} ${openUpward ? styles.upward : ""}`}
+        >
+          {isMulti && showSelectAll && options.length > 0 && (
             <div
-              key={option.value || index}
-              className={styles["dropdown-content"]}
-              style={{
-                backgroundColor: isOptionSelected(option)
-                  ? "#b4ecff"
-                  : "transparent",
-              }}
-              onClick={() => handleCheckboxChange(option)} // ✅ whole div clickable
+              className={`${styles.option} ${styles.selectAllOption} ${
+                allSelected ? styles.optionSelected : ""
+              }`}
+              onClick={handleSelectAll}
             >
-              <div className={styles.checkboxdiv}>
-                <input
-                  type="checkbox"
-                  checked={isOptionSelected(option)}
-                  readOnly // ✅ prevents double toggle
-                />
-                <span>{option.label || option.value}</span>
-              </div>
+              <input
+                type="checkbox"
+                className={styles.checkbox}
+                checked={allSelected}
+                readOnly
+              />
+              <span>{allSelected ? "Deselect All" : "Select All"}</span>
             </div>
-          ))}
+          )}
+
+          {options.length === 0 ? (
+            <div className={styles.empty}>No options available</div>
+          ) : (
+            options.map((option, index) => {
+              const isSelected = selectedValuesSet.has(option.value);
+              return (
+                <div
+                  key={option.value ?? index}
+                  className={`${styles.option} ${
+                    isSelected ? styles.optionSelected : ""
+                  }`}
+                  onClick={() => handleOptionClick(option)}
+                >
+                  {isMulti && (
+                    <input
+                      type="checkbox"
+                      className={styles.checkbox}
+                      checked={isSelected}
+                      readOnly
+                    />
+                  )}
+                  <span className={styles.optionLabel}>
+                    {option.label || option.value}
+                  </span>
+                </div>
+              );
+            })
+          )}
         </div>
       )}
     </div>
-
-    /* {options.map((option, index) => (
-            <span key={index} onClick={() => handleCheckboxChange(option)}>
-              <div
-                className={styles["dropdown-content"]}
-                key={option.value || index}
-                style={{
-                  backgroundColor: isOptionSelected(option)
-                    ? "#b4ecff"
-                    : "transparent",
-                }}
-              >
-                {isMulti && (
-                  <input
-                    type="checkbox"
-                    checked={isOptionSelected(option)}
-                    onChange={() => handleCheckboxChange(option)}
-                    // onClick={(e) => e.stopPropagation()}
-                  />
-                )}
-                &nbsp;&nbsp;{option.label || option.value}
-              </div>
-            </span>
-          ))} */
-
-    // <div className="dropdown-container" ref={handleOutsideClose}>
-    //   <div className="dropdown-header" onClick={toggleDropdown}>
-    //     <div className="dropdown-select">
-    //       {isMulti
-    //         ? selectedOptions.length > 0
-    //           ? `${selectedOptions.length} Option Selected`
-    //           : `-- ${placeholder} --`
-    //         : selectedOptions && selectedOptions.label
-    //         ? selectedOptions.label
-    //         : `-- ${placeholder} --`}
-    //     </div>
-
-    //     <div className="dropdown-icon">
-    //       {isOpen ? <IoIosArrowUp /> : <IoIosArrowDown />}
-    //     </div>
-    //   </div>
-    //   {isOpen && (
-    //     <div className={`dropdown-list ${openUpward ? "upward" : ""}`} >
-    //       {options.map((option, index) => (
-    //         <span key={index} onClick={() => handleCheckboxChange(option)}>
-    //           <div
-    //             className="dropdown-content"
-    //             key={option.value || index}
-    //             style={{
-    //               backgroundColor: isOptionSelected(option)
-    //                 ? "#A3D39C"
-    //                 : "transparent",
-    //             }}
-    //           >
-    //             {isMulti && (
-    //               <input
-    //                 type="checkbox"
-    //                 checked={isOptionSelected(option)}
-    //                 onChange={() => handleCheckboxChange(option)}
-    //                 // onClick={(e) => e.stopPropagation()}
-    //               />
-    //             )}
-    //             &nbsp;&nbsp;{option.label || option.value}
-    //           </div>
-    //         </span>
-    //       ))}
-    //     </div>
-    //   )}
-    // </div>
   );
 };
 

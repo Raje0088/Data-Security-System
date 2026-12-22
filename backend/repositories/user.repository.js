@@ -1,6 +1,7 @@
 const { UserModel, userHistorModel } = require("../models/user");
+const { USER_STATUS } = require("../config/constants");
 
-const SAFE_PROJECTION = { password: 0, refreshToken: 0, __v: 0 };
+const SAFE_PROJECTION = { password: 0, refreshToken: 0, __v: 0, master_data_db: 0 };
 
 async function createUser(data) {
   return UserModel.create(data);
@@ -16,14 +17,18 @@ async function updateByUniqueId(generateUniqueId, updateFields) {
     .lean();
 }
 
-async function deactivateByUniqueId(generateUniqueId, updatedBy) {
+async function deactivateByUniqueId(generateUniqueId, actorId) {
+  const nowUtc = new Date();
   return UserModel.findOneAndUpdate(
     { generateUniqueId },
     {
       $set: {
+        status: USER_STATUS.DEACTIVE,
         isActive: "Deactive",
         refreshToken: null,
-        updatedBy,
+        updatedBy: actorId,
+        deactivatedBy: actorId,
+        deactivatedAt: nowUtc,
       },
     },
     { new: true }
@@ -39,13 +44,18 @@ async function findByUniqueId(generateUniqueId) {
 }
 
 async function findActiveUsers() {
-  return UserModel.find({ isActive: "Active" })
+  return UserModel.find({
+    $or: [{ status: USER_STATUS.ACTIVE }, { status: { $exists: false }, isActive: "Active" }],
+  })
     .select(SAFE_PROJECTION)
     .lean();
 }
 
 async function findFilteredActiveUsers(filters = {}) {
-  return UserModel.find({ ...filters, isActive: "Active" })
+  return UserModel.find({
+    ...filters,
+    $or: [{ status: USER_STATUS.ACTIVE }, { status: { $exists: false }, isActive: "Active" }],
+  })
     .select(SAFE_PROJECTION)
     .lean();
 }

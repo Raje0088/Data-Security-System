@@ -1,5 +1,6 @@
 const { UserModel } = require("../models/user")
 const { loginRecordModel } = require("../models/LoginRecordModel")
+const { USER_STATUS } = require("../config/constants")
 const bcrypt = require('bcryptjs');
 const requestIp = require('request-ip')
 const geoip = require('geoip-lite');
@@ -47,12 +48,27 @@ const { generateAccessToken, generateRefreshToken, verifyAccessToken } = require
 const userLogin = async (req, res) => {
     try {
         const date = new Date().toISOString().split("T")[0]
-        const { userId, password } = req.body;
+        const { userId, password } = req.body || {};
+        if (!userId || !password) {
+            return res.status(400).json({ message: "User ID and password are required" });
+        }
+
         const result = await UserModel.findOne({ userID: userId });
-        if (!result) return res.status(500).json({ message: "User Id not Found" });
+        if (!result) return res.status(404).json({ message: "User Id not Found" });
+
+        // Block deactivated users from logging in (status: 0 = Deactive)
+        if (result.status === USER_STATUS.DEACTIVE || result.isActive === "Deactive") {
+            return res.status(403).json({ message: "Account is deactivated. Please contact Superadmin." });
+        }
+
+        // Check password BEFORE creating login record or issuing tokens
+        const matchPassword = await bcrypt.compare(password, result.password);
+        if (!matchPassword) {
+            return res.status(401).json({ message: "Password not Match" });
+        }
 
         // Get LAN/internal IP of the client
-        let ip = req.ip || req.headers['x-forwarded-for'] || req.connection.remoteAddress;
+        let ip = req.ip || req.headers['x-forwarded-for'] || req.connection?.remoteAddress || "";
 
         // Remove IPv6 prefix if present (::ffff:)
         if (ip.startsWith("::ffff:")) ip = ip.split("::ffff:")[1];
@@ -61,7 +77,7 @@ const userLogin = async (req, res) => {
         const geo = geoip.lookup(ip) || { city: "Local Network", ll: [0, 0] };
         const data = { city: geo.city, lat: geo.ll[0], lon: geo.ll[1] };
         // Record login
-        const record = await loginRecordModel.create({
+        await loginRecordModel.create({
             userId_db: userId,
             loginTime_db: new Date().toLocaleTimeString("en-GB"),
             date_db: date,
@@ -73,21 +89,11 @@ const userLogin = async (req, res) => {
             session_db: true
         });
 
-        // console.log("login records======================", record, result);
-
-        // Check password
-        const matchPassword = await bcrypt.compare(password, result.password);
-
         const accessToken = generateAccessToken(result)
         const refreshToken = generateRefreshToken()
-        if (!matchPassword) {
-            return res.status(500).json({ message: "Password not Match" });
-        }
 
         result.refreshToken = refreshToken
         await result.save()
-
-        // console.log("yo", accessToken, refreshToken)
 
         res.cookie("refreshToken", refreshToken, {
             httpOnly: true,
@@ -96,7 +102,7 @@ const userLogin = async (req, res) => {
             path: "/",           // ❗ important
             maxAge: 30 * 24 * 60 * 60 * 1000,
         })
-        res.status(200).json({ message: "!Password Match. Login Successful ", accessToken ,masterData:result.master_data_db});
+        res.status(200).json({ message: "Login Successful", accessToken });
 
     } catch (err) {
         console.log("internal error", err);
@@ -162,10 +168,17 @@ const refresh = async (req, res) => {
         if (!token) return res.status(500).json({ message: "No refresh token found" })
 
         const user = await UserModel.findOne({ refreshToken: token })
-     if (!user) {
-      res.clearCookie("refreshToken");
-      return res.status(401).json({ message: "Invalid refresh token" });
-    }
+        if (!user) {
+          res.clearCookie("refreshToken");
+          return res.status(401).json({ message: "Invalid refresh token" });
+        }
+
+        if (user.status === USER_STATUS.DEACTIVE || user.isActive === "Deactive") {
+          user.refreshToken = null;
+          await user.save();
+          res.clearCookie("refreshToken");
+          return res.status(403).json({ message: "Account is deactivated" });
+        }
 
         const newAccessToken = generateAccessToken(user)
         const newRefreshToken = generateRefreshToken();

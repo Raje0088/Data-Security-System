@@ -4,17 +4,25 @@ dotenv.config()
 const crypto = require("crypto")
 
 const generateAccessToken = (userData) => {
+    const permissions =
+        userData.permissions instanceof Map
+            ? Object.fromEntries(userData.permissions.entries())
+            : userData.permissions && typeof userData.permissions === "object"
+            ? userData.permissions
+            : {};
+
     return jwt.sign({
         userId: userData.generateUniqueId,
-        userName:userData.name,
+        userName: userData.name,
         roleType: userData.roleType,
+        permissions,
+        // Backward-compatible legacy permission object
         permission: {
-            create_P: userData.create_P,
-            uploadFile_P: userData.uploadFile_P,
-            download_P: userData.download_P,
-            delete_P :userData.delete_P
+            create_P: Boolean(permissions.createUser ?? userData.create_P),
+            uploadFile_P: Boolean(permissions.uploadFile ?? userData.uploadFile_P),
+            download_P: Boolean(permissions.download ?? userData.download_P),
+            delete_P: Boolean(permissions.deleteUser ?? userData.delete_P),
         },
-        // masterData: userData.master_data_db
     },
         process.env.SECRET_ACCESS_TOKEN,
         { expiresIn: "15m" },

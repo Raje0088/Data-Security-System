@@ -1,4 +1,5 @@
 const { AppError } = require("../utils/AppError");
+const { GLOBAL_PERMISSIONS, USER_STATUS } = require("../config/constants");
 const { MESSAGES } = require("../config/messages");
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -20,7 +21,49 @@ function validateMobile(mobile) {
   return value;
 }
 
+function mapPermissionsToPlain(raw) {
+  if (!raw) return {};
+  if (raw instanceof Map) return Object.fromEntries(raw.entries());
+  return { ...raw };
+}
+
+/**
+ * Builds the flexible `permissions` map from either the new `permissions` object
+ * or legacy `*_P` boolean flags so existing frontend callers continue working.
+ */
+function buildPermissionsMap(body = {}) {
+  const incoming =
+    body.permissions && typeof body.permissions === "object"
+      ? body.permissions
+      : {};
+
+  return {
+    [GLOBAL_PERMISSIONS.CREATE_USER]: Boolean(
+      incoming.createUser ?? body.create_P
+    ),
+    [GLOBAL_PERMISSIONS.UPDATE_USER]: Boolean(
+      incoming.updateUser ?? body.update_P
+    ),
+    [GLOBAL_PERMISSIONS.DELETE_USER]: Boolean(
+      incoming.deleteUser ?? body.delete_P
+    ),
+    [GLOBAL_PERMISSIONS.EDIT_USER]: Boolean(
+      incoming.editUser ?? body.edit_P
+    ),
+    [GLOBAL_PERMISSIONS.VIEW_USER]: Boolean(
+      incoming.viewUser ?? body.view_P
+    ),
+    [GLOBAL_PERMISSIONS.UPLOAD_FILE]: Boolean(
+      incoming.uploadFile ?? body.uploadFile_P
+    ),
+    [GLOBAL_PERMISSIONS.DOWNLOAD]: Boolean(
+      incoming.download ?? body.download_P
+    ),
+  };
+}
+
 function pickCommonFields(body = {}) {
+  const permissions = buildPermissionsMap(body);
   return {
     roleName: body.roleName ? String(body.roleName).trim() : "",
     name: body.name ? String(body.name).trim() : "",
@@ -28,13 +71,15 @@ function pickCommonFields(body = {}) {
     email: validateEmail(body.email),
     division: Array.isArray(body.division) ? body.division : [],
     assignProduct: Array.isArray(body.assignProduct) ? body.assignProduct : [],
-    create_P: Boolean(body.create_P),
-    update_P: Boolean(body.update_P),
-    delete_P: Boolean(body.delete_P),
-    edit_P: Boolean(body.edit_P),
-    view_P: Boolean(body.view_P),
-    uploadFile_P: Boolean(body.uploadFile_P),
-    download_P: Boolean(body.download_P),
+    permissions,
+    // Keep legacy booleans in sync temporarily for untouched pages
+    create_P: permissions[GLOBAL_PERMISSIONS.CREATE_USER],
+    update_P: permissions[GLOBAL_PERMISSIONS.UPDATE_USER],
+    delete_P: permissions[GLOBAL_PERMISSIONS.DELETE_USER],
+    edit_P: permissions[GLOBAL_PERMISSIONS.EDIT_USER],
+    view_P: permissions[GLOBAL_PERMISSIONS.VIEW_USER],
+    uploadFile_P: permissions[GLOBAL_PERMISSIONS.UPLOAD_FILE],
+    download_P: permissions[GLOBAL_PERMISSIONS.DOWNLOAD],
     userID: body.userIdText ? String(body.userIdText).trim() : "",
   };
 }
@@ -69,7 +114,7 @@ function parseUpdateUserDTO(body = {}) {
 }
 
 /**
- * Strips sensitive fields (password, refreshToken, __v) before returning any user to clients.
+ * Strips sensitive fields (password, refreshToken, __v) and normalizes status & permissions.
  */
 function toUserResponseDTO(doc) {
   if (!doc) return null;
@@ -78,13 +123,30 @@ function toUserResponseDTO(doc) {
     password: _password,
     refreshToken: _refreshToken,
     __v: _v,
+    master_data_db: _legacyMaster,
     ...safeUser
   } = obj;
-  return safeUser;
+
+  const permissions = mapPermissionsToPlain(safeUser.permissions);
+  const status =
+    typeof safeUser.status === "number"
+      ? safeUser.status
+      : safeUser.isActive === "Deactive"
+      ? USER_STATUS.DEACTIVE
+      : USER_STATUS.ACTIVE;
+
+  return {
+    ...safeUser,
+    status,
+    permissions,
+    deactivatedBy: safeUser.deactivatedBy || null,
+    deactivatedAt: safeUser.deactivatedAt || null,
+  };
 }
 
 module.exports = {
   parseCreateUserDTO,
   parseUpdateUserDTO,
   toUserResponseDTO,
+  mapPermissionsToPlain,
 };

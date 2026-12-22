@@ -37,8 +37,17 @@ const UserSchema = new mongoose.Schema({
     email: String,
     assignProduct: { type: Array },
     generateUniqueId: { type: String, unique: true },
-    createdBy: String,
-    updatedBy: String,
+    createdBy: { type: String, default: null },
+    updatedBy: { type: String, default: null },
+    deactivatedBy: { type: String, default: null },
+    deactivatedAt: { type: Date, default: null },
+    // Flexible global module permissions (zero migration needed when adding new keys)
+    permissions: {
+        type: Map,
+        of: Boolean,
+        default: {},
+    },
+    // Legacy permission flags kept temporarily for backward compatibility
     create_P: { type: Boolean, default: false },
     update_P: { type: Boolean, default: false },
     delete_P: { type: Boolean, default: false },
@@ -48,15 +57,10 @@ const UserSchema = new mongoose.Schema({
     download_P: { type: Boolean, default: false },
     userID: String,
     password: String,
+    // 1 = Active, 0 = Deactive (UTC timestamps handled automatically by Mongoose)
+    status: { type: Number, enum: [0, 1], default: 1, index: true },
     isActive: { type: String, enum: ["Active", "Deactive"], default: "Active" },
-    master_data_db: {
-        excelId: {
-            title: String,
-            excelId: String,
-        },
-        productPermissions: [productSchema],
-    },
-      refreshToken: String,
+    refreshToken: String,
 }, { timestamps: true });
 
 const userHistorSchema = new mongoose.Schema({

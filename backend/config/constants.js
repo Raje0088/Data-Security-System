@@ -35,6 +35,23 @@ const ROLES = Object.freeze({
   EXECUTIVE: "executive",
 });
 
+// User account status (1 = Active, 0 = Deactive)
+const USER_STATUS = Object.freeze({
+  ACTIVE: 1,
+  DEACTIVE: 0,
+});
+
+// Flexible global module permissions stored in UserModel.permissions (Map<string, boolean>)
+const GLOBAL_PERMISSIONS = Object.freeze({
+  CREATE_USER: "createUser",
+  UPDATE_USER: "updateUser",
+  DELETE_USER: "deleteUser",
+  VIEW_USER: "viewUser",
+  EDIT_USER: "editUser",
+  UPLOAD_FILE: "uploadFile",
+  DOWNLOAD: "download",
+});
+
 // Ordered geography levels supported by countryRuleEngines
 const REGION_LEVELS = Object.freeze({
   COUNTRY: "country",
@@ -74,6 +91,8 @@ module.exports = {
   HTTP_STATUS,
   ERROR_CODES,
   ROLES,
+  USER_STATUS,
+  GLOBAL_PERMISSIONS,
   REGION_LEVELS,
   REGION_LEVEL_LIST,
   PERMISSION_ACTIONS,

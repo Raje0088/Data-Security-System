@@ -1,6 +1,6 @@
 const bcrypt = require("bcryptjs");
 const { generateUserId } = require("../utils/generateUserId");
-const { ROLES } = require("../config/constants");
+const { ROLES, USER_STATUS } = require("../config/constants");
 const { MESSAGES } = require("../config/messages");
 const { AppError } = require("../utils/AppError");
 const { toUserResponseDTO } = require("../dto/user.dto");
@@ -49,6 +49,7 @@ async function createUser(dto, actor) {
     assignProduct: dto.assignProduct,
     generateUniqueId,
     createdBy,
+    permissions: dto.permissions,
     create_P: dto.create_P,
     update_P: dto.update_P,
     delete_P: dto.delete_P,
@@ -58,6 +59,7 @@ async function createUser(dto, actor) {
     download_P: dto.download_P,
     userID: dto.userID,
     password: hashedPassword,
+    status: USER_STATUS.ACTIVE,
     isActive: "Active",
   });
 
@@ -87,6 +89,7 @@ async function updateUser(id, dto, actor) {
     division: dto.division,
     assignProduct: dto.assignProduct,
     updatedBy: actor?.userId || dto.updatedById || "system",
+    permissions: dto.permissions,
     create_P: dto.create_P,
     update_P: dto.update_P,
     delete_P: dto.delete_P,

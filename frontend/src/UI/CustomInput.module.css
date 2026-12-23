@@ -3,22 +3,40 @@
   text-align: left;
   display: flex;
   flex-direction: column;
-  gap:2px;
+  gap: 5px;
+  min-width: 0;
 }
-.inputbox label{
-    font-size: 13px;
-    font-weight: 600;
+
+.inputbox label {
+  font-size: var(--erp-label);
+  font-weight: var(--erp-semibold);
+  color: var(--erp-heading);
+  font-family: var(--erp-font);
+  white-space: nowrap;
 }
+
 .inputbox input {
   width: 100%;
-  padding: 2px 10px;
+  height: var(--erp-control);
+  min-height: var(--erp-control);
+  padding: var(--erp-space-2) var(--erp-space-3);
   box-sizing: border-box;
-  /* border-radius: 5px; */
-  border: 1px solid black;
-  font-size: 14px;
-}
-.inputbox input:focus {
+  border: 1px solid var(--erp-control-border);
+  border-radius: var(--erp-radius-sm);
+  background: var(--erp-surface);
+  color: var(--erp-text);
+  font-size: var(--erp-body);
+  font-family: var(--erp-font);
   outline: none;
-  border-color: #9900ff;
-  box-shadow: 0 0 3px rgba(0, 123, 255, 0.5);
+  transition: border-color var(--erp-fast), box-shadow var(--erp-fast);
+}
+
+.inputbox input:focus {
+  border-color: var(--erp-brand);
+  box-shadow: 0 0 0 2px var(--erp-tint);
+}
+
+.inputbox input[readonly] {
+  background: var(--erp-inset);
+  color: var(--erp-text);
 }

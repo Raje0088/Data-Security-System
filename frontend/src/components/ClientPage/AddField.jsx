@@ -10,7 +10,7 @@ const AddField = ({
   onChange,
   initialFields = [],
   userProduct,
-  clientObj
+  clientObj,
 }) => {
   const [fields, setFields] = useState(
     Array.isArray(initialFields) && initialFields.length > 0
@@ -42,6 +42,9 @@ const AddField = ({
     const updated = [...fields];
     updated.splice(index, 1);
     setFields(updated);
+    if (onChange) {
+      onChange(updated);
+    }
   };
 
   const generateLabel = (baseLabel = "", index) => {
@@ -64,68 +67,62 @@ const AddField = ({
       return `${baseLabel} ${index + 1}`;
     }
   };
+
   return (
     <span className="plus-main">
       {fields.map((field, index) => (
-        <div className={`${fieldType === "number" ? "sections" : ""} `}>
-          <span
-            className={`${
-              fields.length > 2 ? "add-input-resize" : "add-input-resize"
-            }`}
-            key={index}
-          >
+        <div key={index} className="add-field-item">
+          <div className="add-input-resize">
             <span className="plus">
               <label>{field.label}</label>
               {index === fields.length - 1 && fields.length < 3 && (
                 <LuCirclePlus
-                  style={{ fontSize: "17px", cursor: "pointer" }}
-                  onClick={() => {
-                    handleAddInput();
-                  }}
+                  className="add-icon"
+                  title="Add field"
+                  onClick={handleAddInput}
                 />
               )}
             </span>
             <span className="content-div">
               <span className="add-input-inner">
-                {initialLabel !== "Address 1" ? (
-                  <>
+                <span
+                  className={`input-control-wrap ${
+                    fields.length !== 1 && index !== 0 ? "has-remove" : ""
+                  }`}
+                >
+                  {initialLabel !== "Address 1" ? (
                     <input
                       type={fieldType}
                       value={field.value}
                       onChange={(e) => handleChange(index, e.target.value)}
                     />
-                  </>
-                ) : (
-                  <textarea
-                    value={field.value}
-                    onChange={(e) => handleChange(index, e.target.value)}
-                    className="text-area"
-                  ></textarea>
-                )}
-                {fields.length !== 1 && index !== 0 && (
-                  <TiDeleteOutline
-                    style={{ fontSize: "20px", cursor: "pointer" }}
-                    onClick={() => handleRemoveInput(index)}
+                  ) : (
+                    <textarea
+                      value={field.value}
+                      onChange={(e) => handleChange(index, e.target.value)}
+                      className="text-area"
+                    ></textarea>
+                  )}
+                  {fields.length !== 1 && index !== 0 && (
+                    <TiDeleteOutline
+                      className="remove-icon"
+                      title="Remove field"
+                      onClick={() => handleRemoveInput(index)}
+                    />
+                  )}
+                </span>
+                {fieldType === "number" && (
+                  <WhatApp
+                    userProduct={userProduct}
+                    clientObj={{
+                      ...clientObj,
+                      clientNumber: fields[index]?.value,
+                    }}
                   />
                 )}
               </span>
             </span>
-          </span>
-          {fieldType === "number" && (
-            <div
-              style={{
-                width: "100%",
-                height: "100%",
-                display: "flex",
-                alignItems: "flex-end",
-                justifyContent: "flex-end",
-                gap: "5px",
-              }}
-            >
-              {/* <WhatApp /> */}
-              <WhatApp userProduct={userProduct} clientObj={{...clientObj,clientNumber:fields[index]?.value}} />
-            </div>
-          )}
+          </div>
         </div>
       ))}
     </span>

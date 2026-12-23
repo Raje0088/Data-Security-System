@@ -1256,9 +1256,20 @@ const ClientPage = () => {
               <h2>
                 <strong>Client</strong> Details
               </h2>
-              {checkHotClient && (
-                <FaUserClock title="Hot Client" className={styles.hoticon} />
-              )}
+              <span
+                title={
+                  checkHotClient || clientDetails.label === "Hot"
+                    ? "Hot Client"
+                    : "Standard Client"
+                }
+                className={`${styles.hotRingWrap} ${
+                  checkHotClient || clientDetails.label === "Hot"
+                    ? styles.hotRingHot
+                    : styles.hotRingNormal
+                }`}
+              >
+                <FaUserClock className={styles.hoticon} />
+              </span>
             </div>
             <div className={styles.db}>
               <div
@@ -1266,6 +1277,7 @@ const ClientPage = () => {
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "space-around",
+                  gap: "10px",
                 }}
               >
                 {databaseStatus === "raw_db" ? (
@@ -1374,21 +1386,23 @@ const ClientPage = () => {
 
           <div className={styles.formlayout}>
             <div className={styles.heading2}>
-              <h4>Basic </h4>
+              <h4>Basic Information</h4>
             </div>
-            <div className={styles["basic-form-name"]}>
-              <CustomInput
-                type={"text"}
-                label={"Client Name"}
-                name={"clientName"}
-                id={"clientName"}
-                value={clientDetails.clientName}
-                onChange={(e) => {
-                  handleSearchInput("clientName", e.target.value);
-                }}
-                placeholder={"Enter Client Name"}
-                required={false}
-              />
+            <div className={styles["top-basic-row"]}>
+              <div className={styles["basic-form-name"]}>
+                <CustomInput
+                  type={"text"}
+                  label={"Client Name *"}
+                  name={"clientName"}
+                  id={"clientName"}
+                  value={clientDetails.clientName}
+                  onChange={(e) => {
+                    handleSearchInput("clientName", e.target.value);
+                  }}
+                  placeholder={"Enter Client Name"}
+                  required={false}
+                />
+              </div>
             </div>
             <div className={styles["addfield-div"]}>
               <div className={styles.addfield}>
@@ -1540,42 +1554,49 @@ const ClientPage = () => {
                 required={false}
               />{" "}
             </div>
+          </div>
 
+          <div className={styles.formlayout}>
             {/* //=========================FEEDBACK================================ */}
 
             <div className={styles.feedback}>
-              <div className={styles.scheduleTab}>
-                <p
-                  onClick={() => {
-                    setStageTab("Planner");
-                  }}
-                  className={stageTab === "Planner" ? styles.scheduleTab1 : ""}
-                >
-                  Planner
-                </p>
-                <p
-                  onClick={() => {
-                    setStageTab("Completion");
-                  }}
-                  className={
-                    stageTab === "Completion" ? styles.scheduleTab1 : ""
-                  }
-                >
-                  Completion
-                </p>
+              <div className={styles["feedback-title-group"]}>
+                <h4>Visit &amp; Follow-up</h4>
+                <div className={styles.scheduleTab}>
+                  <p
+                    onClick={() => {
+                      setStageTab("Planner");
+                    }}
+                    className={stageTab === "Planner" ? styles.scheduleTab1 : ""}
+                  >
+                    Planner
+                  </p>
+                  <p
+                    onClick={() => {
+                      setStageTab("Completion");
+                    }}
+                    className={
+                      stageTab === "Completion" ? styles.scheduleTab1 : ""
+                    }
+                  >
+                    Completion
+                  </p>
+                </div>
               </div>
-              <div className={styles["feedback-heading"]}>
-                <h4>Feedback </h4>
-                <FaFileSignature
-                  style={{
-                    fontSize: "30px",
-                    color: feedback ? "#138808" : "red",
-                    padding: "2px",
-                  }}
-                />
-              </div>
-              <div className={styles["feedback-btndiv"]}>
-                <button onClick={handleNewVisit}>New Visit</button>
+              <div className={styles["feedback-actions"]}>
+                <div className={styles["feedback-heading"]}>
+                  <h4>Feedback </h4>
+                  <FaFileSignature
+                    style={{
+                      fontSize: "24px",
+                      color: feedback ? "#138808" : "red",
+                      padding: "2px",
+                    }}
+                  />
+                </div>
+                <div className={styles["feedback-btndiv"]}>
+                  <button onClick={handleNewVisit}>+ New Visit</button>
+                </div>
               </div>
             </div>
 
@@ -1599,42 +1620,49 @@ const ClientPage = () => {
               </div>
 
               <div className={styles.quo}>
-                <span>
-                  <label>Quotation Share</label>
-                  <label htmlFor="yes">Y-</label>
-                  <input
-                    type="radio"
-                    name="quotation"
-                    id="yes"
-                    value="yes"
-                    checked={quotationYesNo === true}
-                    onChange={() => {
-                      setQuotationYesNo(true);
-                    }}
-                  />
-                  <label htmlFor="no">N-</label>
-                  <input
-                    type="radio"
-                    name="quotation"
-                    id="no"
-                    value="no"
-                    checked={quotationYesNo === false}
-                    onChange={() => {
-                      setQuotationYesNo(false);
-                      handleSearchInput("quotationShare", "");
-                    }}
-                  />
-                </span>
+                <label>Quotation Share %</label>
+                <div className={styles.quoRow}>
+                  <span>
+                    <label htmlFor="yes" className={styles.radioLabel}>
+                      <input
+                        type="radio"
+                        name="quotation"
+                        id="yes"
+                        value="yes"
+                        checked={quotationYesNo === true}
+                        onChange={() => {
+                          setQuotationYesNo(true);
+                        }}
+                      />
+                      Y
+                    </label>
+                    <label htmlFor="no" className={styles.radioLabel}>
+                      <input
+                        type="radio"
+                        name="quotation"
+                        id="no"
+                        value="no"
+                        checked={quotationYesNo === false}
+                        onChange={() => {
+                          setQuotationYesNo(false);
+                          handleSearchInput("quotationShare", "");
+                        }}
+                      />
+                      N
+                    </label>
+                  </span>
 
-                {quotationYesNo && (
-                  <input
-                    type="text"
-                    value={clientDetails.quotationShare}
-                    onChange={(e) => {
-                      handleSearchInput("quotationShare", e.target.value);
-                    }}
-                  />
-                )}
+                  {quotationYesNo && (
+                    <input
+                      type="text"
+                      placeholder="%"
+                      value={clientDetails.quotationShare}
+                      onChange={(e) => {
+                        handleSearchInput("quotationShare", e.target.value);
+                      }}
+                    />
+                  )}
+                </div>
               </div>
               <div>
                 <label htmlFor="">Stage</label>
@@ -1822,7 +1850,7 @@ const ClientPage = () => {
                 </select>
               </div>
               <div>
-                <label htmlFor="">ShopType</label>
+                <label htmlFor="">Shop Type</label>
                 <select
                   name=""
                   id=""
@@ -1837,19 +1865,16 @@ const ClientPage = () => {
                   <option value="Fitter">Fitter</option>
                 </select>
               </div>
-            </div>
-            <div
-              style={{ display: stageTab === "Planner" ? "" : "none" }}
-              className={styles.remarkdiv}
-            >
-              <label htmlFor="">Remark</label>
-              <textarea
-                className={styles["remarks-field"]}
-                value={clientDetails.remarks}
-                onChange={(e) => {
-                  handleSearchInput("remarks", e.target.value);
-                }}
-              ></textarea>
+              <div className={styles.remarkdiv}>
+                <label htmlFor="">Remark</label>
+                <textarea
+                  className={styles["remarks-field"]}
+                  value={clientDetails.remarks}
+                  onChange={(e) => {
+                    handleSearchInput("remarks", e.target.value);
+                  }}
+                ></textarea>
+              </div>
             </div>
             {/* =================================== COMPLETION  ========================================================   */}
             <div
@@ -1944,25 +1969,22 @@ const ClientPage = () => {
                   onTimeChange={handleNewTimeChange}
                 />
               </div>
-            </div>
-            <div
-              style={{ display: stageTab === "Completion" ? "" : "none" }}
-              className={styles.remarkdiv}
-            >
-              <label htmlFor="">Remark</label>
-              <textarea
-                className={styles["remarks-field"]}
-                value={clientDetails.completion.newRemark}
-                onChange={(e) => {
-                  setClientDetails((prev) => ({
-                    ...prev,
-                    completion: {
-                      ...prev.completion,
-                      newRemark: e.target.value,
-                    },
-                  }));
-                }}
-              ></textarea>
+              <div className={`${styles.remarkdiv} ${styles.remarkdivFull}`}>
+                <label htmlFor="">Remark</label>
+                <textarea
+                  className={styles["remarks-field"]}
+                  value={clientDetails.completion.newRemark}
+                  onChange={(e) => {
+                    setClientDetails((prev) => ({
+                      ...prev,
+                      completion: {
+                        ...prev.completion,
+                        newRemark: e.target.value,
+                      },
+                    }));
+                  }}
+                ></textarea>
+              </div>
             </div>
             <div className={styles.quickfeed}>
               <label htmlFor="shopClose">
@@ -2088,26 +2110,18 @@ const ClientPage = () => {
                   </span>
                 )}
                 <FaAngleLeft />
+                <span>Previous</span>
               </div>
-              <div
-                style={{
-                  width: "25px",
-                  height: "25px",
-                  backgroundColor: "rgb(92, 55, 55)",
-                  display: "flex",
-                  justifyContent: "center",
-                  alignItems: "center",
-                  borderRadius: "100%",
-                  fontSize: "140px",
-                }}
+              <button
+                type="button"
+                className={styles.refreshBtn}
                 onClick={() => {
                   handleSwichTo();
                 }}
               >
-                <HiOutlineRefresh
-                  style={{ fontSize: "40px", color: "white" }}
-                />
-              </div>
+                <HiOutlineRefresh />
+                <span>Refresh</span>
+              </button>
               <button
                 // disabled={!checkPermissionManagement?.create_P}
                 onClick={() => {
@@ -2115,7 +2129,7 @@ const ClientPage = () => {
                   setIsNewDataEntry(true);
                 }}
               >
-                New
+                + New
               </button>
               {isFreshEntry && (
                 <button
@@ -2140,6 +2154,7 @@ const ClientPage = () => {
               )}
 
               <button
+                className={styles.searchBtn}
                 onClick={() => {
                   handleAllSearchClientData();
                   setCheckDisplaySearchClients((prev) => !prev);
@@ -2149,6 +2164,7 @@ const ClientPage = () => {
               </button>
               {userLoginId?.permission?.delete_P && (
                 <button
+                  className={styles.deactivateBtn}
                   style={
                     isLock === true ? { background: "gray", opacity: 0.5 } : {}
                   }
@@ -2186,6 +2202,7 @@ const ClientPage = () => {
                     currentClientCount === clientCount ? "lightgray" : "",
                 }}
               >
+                <span>Next</span>
                 <FaAngleRight />
                 {isTaskMode && (
                   <span

@@ -1,17 +1,15 @@
-.tablecontent{
-    width:100%;
-    height:auto;
-    overflow: auto;
-    scrollbar-width: thin;
-    border-collapse: collapse;
+.tablecontent {
+  width: 100%;
+  height: auto;
+  overflow: auto;
+  scrollbar-width: thin;
 }
 
-.tablecontent table tr th{
-    font-size: 14px;
-    border: 1px solid;
-    /* background-color: red; */
-    padding:5px;
+.tablecontent table tr th {
+  font-size: var(--erp-caption);
+  padding: 10px 12px;
 }
-.tablecontent table tr td{
-    font-size: 14px;
-} 
+
+.tablecontent table tr td {
+  font-size: var(--erp-caption);
+}

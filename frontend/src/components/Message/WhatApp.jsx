@@ -1,5 +1,5 @@
 import React, { useState, useContext } from "react";
-import { FaWhatsappSquare } from "react-icons/fa";
+import { FaWhatsapp } from "react-icons/fa";
 import styles from "./WhatApp.module.css";
 import axios from "axios";
 import { base_url } from "../../config/config";
@@ -96,12 +96,16 @@ const WhatApp = ({ userProduct, clientObj }) => {
         </div>
       )}
 
-      <FaWhatsappSquare
+      <button
+        type="button"
+        className={styles.waBtn}
+        title="Send WhatsApp Message"
         onClick={() => {
           setShowProduct((prev) => !prev);
         }}
-        className={styles.icon}
-      />
+      >
+        <FaWhatsapp className={styles.icon} />
+      </button>
     </div>
   );
 };

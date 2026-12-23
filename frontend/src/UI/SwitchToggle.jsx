@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import styles from "./SwitchToggle.module.css";
 
 const SwitchToggle = ({setVerifiedByEmploye}) => {

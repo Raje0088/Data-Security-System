@@ -1,0 +1,134 @@
+.shell {
+  display: flex;
+  flex-direction: row;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  font-family: var(--erp-font);
+  font-size: var(--erp-body);
+  color: var(--erp-text);
+  background: var(--erp-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+.nav {
+  background: var(--erp-nav);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  overflow: hidden;
+  transition: width var(--erp-slide) ease;
+  z-index: 10;
+  height: 100%;
+}
+
+.navCollapsed {
+  width: 3.5rem;
+  align-items: center;
+}
+
+.navExpanded {
+  width: 13rem;
+  align-items: flex-start;
+}
+
+.navToggleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 var(--erp-space-2);
+  flex-shrink: 0;
+  height: 3.5rem;
+  min-height: 3.5rem;
+  box-sizing: border-box;
+}
+
+.navMenuLabel {
+  font-size: var(--erp-body);
+  font-weight: var(--erp-semibold);
+  color: var(--erp-on-primary);
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  padding-left: var(--erp-space-1);
+}
+
+.navToggleBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--erp-radius-sm);
+  border: none;
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--erp-nav-text);
+  cursor: pointer;
+  font-size: 1rem;
+  flex-shrink: 0;
+  transition: background var(--erp-fast);
+}
+
+.navToggleBtn:hover {
+  background: rgba(255, 255, 255, 0.22);
+  color: var(--erp-on-primary);
+}
+
+.navItem {
+  display: flex;
+  align-items: center;
+  gap: var(--erp-space-3);
+  width: calc(100% - var(--erp-space-2));
+  min-height: 2.75rem;
+  padding: var(--erp-space-2) var(--erp-space-3);
+  background: transparent;
+  color: var(--erp-nav-text);
+  border: none;
+  cursor: pointer;
+  font-size: var(--erp-body);
+  font-family: var(--erp-font);
+  text-decoration: none;
+  transition: background var(--erp-fast);
+  white-space: nowrap;
+  flex-shrink: 0;
+  text-align: start;
+  border-radius: var(--erp-radius-sm);
+  margin: 1px var(--erp-space-1);
+  box-sizing: border-box;
+}
+
+.navItem:hover {
+  background: var(--erp-nav-hover);
+  color: var(--erp-on-primary);
+}
+
+.navItemActive {
+  background: var(--erp-nav-active) !important;
+  color: var(--erp-on-primary) !important;
+}
+
+.navItemIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--erp-icon);
+  flex-shrink: 0;
+}
+
+.navItemLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.navSpacer {
+  flex: 1;
+}
+
+.mainArea {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--erp-bg);
+}

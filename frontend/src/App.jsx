@@ -7,7 +7,7 @@ import UserPage from "./components/UserPage/UserPage.jsx";
 import Dashboard from "./components/Dashboard/Dashboard.jsx";
 import Login from "./Pages/Login.jsx";
 import SearchClient from "./Pages/SearchClient.jsx";
-import HomeNavigator from "./Pages/HomeNavigator.jsx";
+import SidebarLayout from "./Pages/SidebarLayout.jsx";
 import ViewExcel from "./Pages/ViewExcel.jsx";
 import Backup from "./Pages/Backup.jsx";
 import Receipt from "./Pages/Receipt.jsx";
@@ -26,9 +26,15 @@ function App() {
         <GlobalModalProvider>
           <SocketListner />
           <ReminderToast />
-          <HomeNavigator />
           <Routes>
-            <Route path="/client-page" element={<ClientPage />} />
+            <Route
+              path="/client-page"
+              element={
+                <SidebarLayout>
+                  <ClientPage />
+                </SidebarLayout>
+              }
+            />
             <Route
               path="/user-dashboard"
               element={<Navigate to="/dashboard" replace />}
@@ -89,7 +95,14 @@ function App() {
                 </Protected>
               }
             />
-            <Route path="/userpage" element={<UserPage />} />
+            <Route
+              path="/userpage"
+              element={
+                <SidebarLayout>
+                  <UserPage />
+                </SidebarLayout>
+              }
+            />
             <Route path="/add" element={<Addplus />} />
             <Route path="/login" element={<Login />} />
             <Route
@@ -100,10 +113,38 @@ function App() {
                 </Protected>
               }
             />
-            <Route path="/search-client" element={<SearchClient />} />
-            <Route path="/view-excel" element={<ViewExcel />} />
-            <Route path="/backup" element={<Backup />} />
-            <Route path="/receipt" element={<Receipt />} />
+            <Route
+              path="/search-client"
+              element={
+                <SidebarLayout>
+                  <SearchClient />
+                </SidebarLayout>
+              }
+            />
+            <Route
+              path="/view-excel"
+              element={
+                <SidebarLayout>
+                  <ViewExcel />
+                </SidebarLayout>
+              }
+            />
+            <Route
+              path="/backup"
+              element={
+                <SidebarLayout>
+                  <Backup />
+                </SidebarLayout>
+              }
+            />
+            <Route
+              path="/receipt"
+              element={
+                <SidebarLayout>
+                  <Receipt />
+                </SidebarLayout>
+              }
+            />
             <Route
               path="/report"
               element={

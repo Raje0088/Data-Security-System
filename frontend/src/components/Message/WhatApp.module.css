@@ -1,45 +1,84 @@
-.icon {
-  /* width:100%; */
-  /* height:100%; */
-  width: 25px;
-  height: 25px;
-  color: rgb(4, 170, 4);
-  cursor: pointer;
-}
 .main {
   position: relative;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.waBtn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: none;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #25d366 0%, #128c7e 100%);
+  color: #ffffff;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(18, 140, 126, 0.28);
+  transition: transform var(--erp-fast), box-shadow var(--erp-fast),
+    filter var(--erp-fast);
+}
+
+.waBtn:hover {
+  transform: translateY(-1px) scale(1.06);
+  box-shadow: 0 4px 12px rgba(37, 211, 102, 0.38);
+  filter: brightness(1.04);
+}
+
+.waBtn:active {
+  transform: scale(0.96);
+}
+
+.icon {
+  width: 20px;
+  height: 20px;
+  display: block;
 }
 
 .product-popup {
-  width: auto;
   position: absolute;
-  top: 0;
-  left: 120%;
-  background-color: white;
-  border: 1px solid;
-  /* padding: 10px; */
-  /* box-shadow: 1px 2px   10px rgb(183, 1, 255); */
-  /* border-radius:10px; */
-  font-size: 12px;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 150px;
+  background-color: var(--erp-surface);
+  border: 1px solid var(--erp-border);
+  border-radius: var(--erp-radius-sm);
+  box-shadow: var(--erp-shadow);
+  padding: var(--erp-space-1);
+  font-size: var(--erp-caption);
+  z-index: 120;
 }
 
-.product-popup > p,.template-popup > p {
+.product-popup > p,
+.template-popup > p {
+  margin: 0;
   cursor: pointer;
-  padding: 5px 10px;
-  text-wrap: nowrap;
+  padding: 6px 10px;
+  border-radius: var(--erp-radius-sm);
+  color: var(--erp-text);
+  white-space: nowrap;
+  transition: background-color var(--erp-fast), color var(--erp-fast);
 }
-.product-popup > p:hover {
-  background-color: rgba(78, 191, 243, 0.582);
+
+.product-popup > p:hover,
+.template-popup > p:hover {
+  background-color: var(--erp-tint);
+  color: var(--erp-brand);
 }
+
 .template-popup {
   position: absolute;
   top: 0;
-  left: 105%;
-  background-color: white;
-  border: 1px solid;
-  text-align: nowrap;
-}
-
-.template-popup > p:hover {
-  background-color: rgba(78, 191, 243, 0.582);
+  left: calc(100% + 6px);
+  min-width: 160px;
+  background-color: var(--erp-surface);
+  border: 1px solid var(--erp-border);
+  border-radius: var(--erp-radius-sm);
+  box-shadow: var(--erp-shadow);
+  padding: var(--erp-space-1);
+  white-space: nowrap;
+  z-index: 125;
 }

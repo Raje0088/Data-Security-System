@@ -1,115 +1,135 @@
-/* .plus {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.add-input-inner input {
-  width: 10%;
-}
-.plus-box {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap:2px;
-   flex: 0 0 auto;
-}
-
-
 .plus-main {
-  display: flex;
-  flex-wrap: wrap; 
-  justify-content: flex-start; 
-  gap: 10px;
+  display: contents;
+}
+
+.add-field-item {
   width: 100%;
-  box-sizing: border-box;
+  min-width: 0;
 }
-
-.plus-box {
-  width: 220px; 
-  width: 39%;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-}
-.add-input-resize{
-  width: 32%;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-}
-
-.plus {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.text-area{
-  width: 100%;
-  height: 50px;
-  padding: 0 5px;
-  resize: none;
-}
-.add-input-inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.add-input-inner input {
-  width: 100%;
-} */
-/* =================================== */
-
-
-
-.plus-main {
-  display: contents;   /* ← key line */
-}
-.sections{
-  /* background-color: red; */
-  display:grid;
-  grid-template-columns: 90% 10%;
-  align-items: center;
-  justify-content: space-between;
-} 
 
 .add-input-resize {
-  width: 100%; /* Slightly smaller for extra fields */
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
 }
 
 .plus {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
+  gap: 6px;
+  min-height: 20px;
 }
-.plus label{
-    font-size: 13px;
-    font-weight: 600;
+
+.plus label {
+  font-size: var(--erp-label);
+  font-weight: var(--erp-semibold);
+  color: var(--erp-heading);
+  white-space: nowrap;
+}
+
+.add-icon {
+  font-size: 18px;
+  color: var(--erp-brand);
+  cursor: pointer;
+  flex-shrink: 0;
+  border-radius: 50%;
+  padding: 2px;
+  transition: transform var(--erp-fast), color var(--erp-fast),
+    background-color var(--erp-fast);
+}
+
+.add-icon:hover {
+  color: var(--erp-primary-hover);
+  background-color: var(--erp-tint);
+  transform: scale(1.1);
+}
+
+.content-div {
+  width: 100%;
+  display: block;
 }
 
 .add-input-inner {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 6px;
   width: 100%;
 }
 
+.input-control-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.input-control-wrap.has-remove input,
+.input-control-wrap.has-remove .text-area {
+  padding-right: 30px;
+}
+
 .add-input-inner input {
+  flex: 1;
+  min-width: 0;
   width: 100%;
-  padding: 2px 10px;
+  height: var(--erp-control);
+  padding: var(--erp-space-2) var(--erp-space-3);
   box-sizing: border-box;
-  border: 1px solid black;
-  font-size: 14px;
-  /* border-radius: 4px;  */
+  border: 1px solid var(--erp-control-border);
+  border-radius: var(--erp-radius-sm);
+  background: var(--erp-surface);
+  color: var(--erp-text);
+  font-size: var(--erp-body);
+  font-family: var(--erp-font);
+  outline: none;
+  transition: border-color var(--erp-fast), box-shadow var(--erp-fast);
+}
+
+.add-input-inner input:focus {
+  border-color: var(--erp-brand);
+  box-shadow: 0 0 0 2px var(--erp-tint);
+}
+
+.remove-icon {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 18px;
+  color: var(--erp-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color var(--erp-fast);
+}
+
+.remove-icon:hover {
+  color: var(--erp-danger);
 }
 
 .text-area {
+  flex: 1;
+  min-width: 0;
   width: 100%;
-  padding: 3px 10px; /* Same padding logic */
-  height: 50px;
-  resize: none;
+  height: 54px;
+  min-height: 54px;
+  padding: var(--erp-space-2) var(--erp-space-3);
+  resize: vertical;
   box-sizing: border-box;
-  border: 1px solid black;
-  font-size: 14px;
-  /* border-radius: 4px; */
+  border: 1px solid var(--erp-control-border);
+  border-radius: var(--erp-radius-sm);
+  background: var(--erp-surface);
+  color: var(--erp-text);
+  font-size: var(--erp-body);
+  font-family: var(--erp-font);
+  outline: none;
+  transition: border-color var(--erp-fast), box-shadow var(--erp-fast);
+}
+
+.text-area:focus {
+  border-color: var(--erp-brand);
+  box-shadow: 0 0 0 2px var(--erp-tint);
 }

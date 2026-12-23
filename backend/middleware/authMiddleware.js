@@ -1,4 +1,4 @@
-const { verifyAccessToken } = require("../utils/Authenthecation");
+const { verifyAccessToken } = require("../utils/token");
 const { HTTP_STATUS, ERROR_CODES } = require("../config/constants");
 const { MESSAGES } = require("../config/messages");
 const { AppError } = require("../utils/AppError");

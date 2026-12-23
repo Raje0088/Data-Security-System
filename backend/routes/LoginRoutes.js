@@ -1,13 +1,12 @@
-const express = require("express")
-const router = express.Router()
-const {userLogin, userLogout ,refresh,} = require("../controllers/LoginController")
-const {authMiddleware} = require("../middleware/authMiddleware")
-const {decodeToken} = require("../utils/Authenthecation")
+const express = require("express");
+const router = express.Router();
+const { authMiddleware } = require("../middleware/authMiddleware");
+const authController = require("../controllers/auth.controller");
 
-router.post("/login",userLogin)
-router.post("/logout",userLogout)
+// Existing URL paths preserved: /auth/login, /auth/logout, /auth/refresh, /auth/decode
+router.post("/login", authController.login);
+router.post("/logout", authController.logout);
+router.post("/refresh", authController.refresh);
+router.get("/decode", authMiddleware, authController.decode);
 
-router.post("/refresh",refresh) 
-router.get("/decode", authMiddleware, decodeToken);
-
-module.exports = router 
+module.exports = router;

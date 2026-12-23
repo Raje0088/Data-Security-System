@@ -17,6 +17,13 @@ const MESSAGES = Object.freeze({
     INVALID_TOKEN: "Invalid or expired access token",
     TOKEN_EXPIRED: "Access token has expired",
     UNAUTHORIZED: "Authentication required",
+    CREDENTIALS_REQUIRED: "User ID and password are required",
+    INVALID_CREDENTIALS: "Invalid user ID or password",
+    ACCOUNT_DEACTIVATED: "Account is deactivated. Please contact Superadmin.",
+    LOGIN_SUCCESS: "Login successful",
+    LOGOUT_SUCCESS: "Logout successful",
+    NO_REFRESH_TOKEN: "No refresh token provided",
+    INVALID_REFRESH_TOKEN: "Invalid or expired refresh token",
   },
   PERMISSION: {
     USER_ID_MISSING: "User ID is missing",

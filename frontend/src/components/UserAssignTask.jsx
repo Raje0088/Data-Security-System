@@ -1,187 +1,174 @@
-import React, { useEffect, useState, useContext } from "react";
+import React, { useEffect, useState } from "react";
 import styles from "./UserAssignTask.module.css";
-import axios from "axios";
-import { base_url } from "../config/config";
-import { AuthContext } from "../context-api/AuthContext";
+import apiClient from "../api/apiClient";
+import { getUserByIdApi } from "../api/userApi";
+import MessagePortal from "../UI/MessagePortal";
 import {
   IoTimeOutline,
   IoSaveOutline,
   IoCloseOutline,
 } from "react-icons/io5";
 
-const INITIAL_TASKS = [
-  { title: "New Calls", num: "" },
-  { title: "New Data", num: "" },
-  { title: "Leads", num: "" },
-  { title: "Demo", num: "" },
-  { title: "Installation", num: "" },
-  { title: "Training", num: "" },
-  { title: "Target", num: "" },
-  { title: "Recovery", num: "" },
-  { title: "Support", num: "" },
-  { title: "Follow Up", num: "" },
-  { title: "Product", num: "" },
+const TASK_TITLES = [
+  "New Calls",
+  "New Data",
+  "Leads",
+  "Demo",
+  "Installation",
+  "Training",
+  "Target",
+  "Recovery",
+  "Support",
+  "Follow Up",
+  "Product",
 ];
 
-const INITIAL_REQUESTS = [
-  { title: "New Calls", num: "", text: "" },
-  { title: "New data", num: "", text: "" },
-  { title: "Leads", num: "", text: "" },
-  { title: "Demo", num: "", text: "" },
-  { title: "Follow Up", num: "", text: "" },
-  { title: "Target", num: "", text: "" },
-  { title: "Training", num: "", text: "" },
-  { title: "Installation", num: "", text: "" },
-  { title: "Recovery", num: "", text: "" },
-  { title: "Support", num: "", text: "" },
-  { title: "Product", num: "", text: "" },
-];
+const buildDefaultTasks = (existing = {}) => {
+  const tasks = {};
+  TASK_TITLES.forEach((title) => {
+    tasks[title] = Number(existing[title]) || 0;
+  });
+  return tasks;
+};
+
+const sanitizeNonNegative = (raw) => {
+  if (raw === "" || raw === null || raw === undefined) return "";
+  const num = Number(raw);
+  if (Number.isNaN(num) || num < 0) return 0;
+  return num;
+};
 
 const UserAssignTask = ({ executiveId }) => {
-  const { userLoginId } = useContext(AuthContext);
   const [userHistory, setUserHistory] = useState([]);
-  const [addTask, setAddTask] = useState(INITIAL_TASKS);
-  const [addRequest, setAddRequest] = useState(INITIAL_REQUESTS);
-  const [userAssignProduct, setUserAssignProduct] = useState([]);
-  const [taskProductMatrix, setTaskProductMatrix] = useState({});
+  const [selectedHistoryIdx, setSelectedHistoryIdx] = useState(null);
+  const [productTargets, setProductTargets] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState(null);
 
   useEffect(() => {
     if (!executiveId) return;
+    let active = true;
 
     const fetchUserTaskData = async () => {
       setLoading(true);
       try {
-        const initialResult = await axios.get(
-          `${base_url}/users/search-by-user/${executiveId}`
-        );
-        const user = initialResult.data.result;
+        const [user, formRes] = await Promise.all([
+          getUserByIdApi(executiveId),
+          apiClient.get(`/users/get-userForm/${executiveId}`),
+        ]);
+        if (!active) return;
 
-        const result = await axios.get(
-          `${base_url}/users/get-userForm/${executiveId}`
-        );
-        const data = result.data.result;
+        const savedTargets = formRes.data?.data?.productTargets || [];
+        const assignedProducts = user?.assignProduct || [];
 
-        if (Array.isArray(data?.task_product_matrix_db)) {
-          const transformed = {};
-          data.task_product_matrix_db.forEach((task) => {
-            transformed[task.taskTitle] = {};
-            task.products.forEach((p) => {
-              transformed[task.taskTitle][p.productTitle] = p.num || 0;
-            });
-          });
-          setTaskProductMatrix(transformed);
-        } else {
-          setTaskProductMatrix({});
-        }
-
-        setAddTask((prev) =>
-          prev.map((task, index) => {
-            const apiTask = data?.assign_task?.[index];
-            return {
-              ...task,
-              num: apiTask && apiTask.num !== "" ? apiTask.num : 0,
-            };
-          })
-        );
-
-        setAddRequest((prev) =>
-          prev.map((task, index) => {
-            const req = data?.request_task?.[index];
-            return {
-              ...task,
-              text: req && req.text !== "" ? req.text : 0,
-              num: req && req.num !== "" ? req.num : 0,
-            };
-          })
-        );
-
-        if (!data?.product_task) {
-          const initProd = (user?.assignProduct || []).map((item) => ({
+        // Merge saved targets with all currently assigned products
+        const savedByTitle = new Map(savedTargets.map((p) => [p.title, p]));
+        const merged = assignedProducts.map((item) => {
+          const existing = savedByTitle.get(item.label);
+          return {
             title: item.label,
-            min: 0,
-            max: 0,
-          }));
-          setUserAssignProduct(initProd);
-        } else {
-          setUserAssignProduct(
-            data.product_task.map((item) => ({
-              ...item,
-              min: item.min || 0,
-              max: item.max || 0,
-            }))
-          );
-        }
+            min: existing ? Number(existing.min) || 0 : 0,
+            max: existing ? Number(existing.max) || 0 : 0,
+            tasks: buildDefaultTasks(existing?.tasks),
+          };
+        });
+
+        setProductTargets(merged);
       } catch (err) {
-        console.log("internal error", err);
+        if (!active) return;
+        setMsg({
+          text:
+            err.response?.data?.message || "Failed to load extra task setup.",
+          type: "error",
+        });
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
 
     fetchUserTaskData();
+    return () => {
+      active = false;
+    };
   }, [executiveId]);
 
-  useEffect(() => {
-    if (userAssignProduct.length > 0 && addTask.length > 0) {
-      setTaskProductMatrix((prev) => {
-        if (Object.keys(prev).length > 0) return prev;
-        const matrix = {};
-        addTask.forEach((task) => {
-          matrix[task.title] = {};
-          userAssignProduct.forEach((prod) => {
-            matrix[task.title][prod.title] = 0;
-          });
-        });
-        return matrix;
-      });
-    }
-  }, [userAssignProduct, addTask]);
-
-  const handleMatrixChange = (taskTitle, productTitle, value) => {
-    setTaskProductMatrix((prev) => ({
-      ...prev,
-      [taskTitle]: {
-        ...prev[taskTitle],
-        [productTitle]: Math.max(0, Number(value)),
-      },
-    }));
-  };
-
-  const handleProductTitleChange = (index, field, value) => {
-    setUserAssignProduct((prev) =>
-      prev.map((item, idx) => (idx === index ? { ...item, [field]: value } : item))
+  const handleTaskChange = (prodIdx, taskTitle, rawValue) => {
+    const val = sanitizeNonNegative(rawValue);
+    setProductTargets((prev) =>
+      prev.map((prod, idx) =>
+        idx === prodIdx
+          ? { ...prod, tasks: { ...prod.tasks, [taskTitle]: val } }
+          : prod
+      )
     );
   };
 
-  const handleSaveUser = async () => {
+  const handleRangeChange = (prodIdx, field, rawValue) => {
+    const val = sanitizeNonNegative(rawValue);
+    setProductTargets((prev) =>
+      prev.map((prod, idx) =>
+        idx === prodIdx ? { ...prod, [field]: val } : prod
+      )
+    );
+  };
+
+  const handleSave = async () => {
+    setSaving(true);
     try {
-      await axios.post(`${base_url}/users/user-task-form`, {
-        assignTask: addTask,
-        requestTask: addRequest,
-        productTask: userAssignProduct,
-        assignById: userLoginId?.userId,
-        assignToId: executiveId,
-        deadline: "",
-        date: "",
-        taskProductMatrix,
-        selectedExcel: { title: "", excelId: "" },
+      const normalized = productTargets.map((p) => {
+        const tasks = {};
+        TASK_TITLES.forEach((title) => {
+          tasks[title] = Math.max(0, Number(p.tasks?.[title]) || 0);
+        });
+        return {
+          title: p.title,
+          min: Math.max(0, Number(p.min) || 0),
+          max: Math.max(0, Number(p.max) || 0),
+          tasks,
+        };
       });
-      alert("User data saved successfully!");
+
+      const res = await apiClient.post("/users/user-task-form", {
+        assignToId: executiveId,
+        taskType: "extra_task",
+        productTargets: normalized,
+      });
+
+      setMsg({
+        text: res.data?.message || "Extra task saved successfully.",
+        type: "success",
+      });
     } catch (err) {
-      console.error("Error saving user data", err);
-      alert("Error saving user data. Please try again.");
+      setMsg({
+        text:
+          err.response?.data?.message ||
+          "Error saving extra task. Please try again.",
+        type: "error",
+      });
+    } finally {
+      setSaving(false);
     }
   };
 
-  const handleOpenUserHistory = async () => {
+  const handleOpenHistory = async () => {
     try {
-      const result = await axios.get(
-        `${base_url}/users/get-userForm-history/${executiveId}`
+      const res = await apiClient.get(
+        `/users/get-userForm-history/${executiveId}`,
+        { params: { limit: 5 } }
       );
-      setUserHistory(result.data.result || []);
+      const list = Array.isArray(res.data?.data) ? res.data.data : [];
+      if (list.length === 0) {
+        setMsg({ text: "No history records found yet.", type: "info" });
+        return;
+      }
+      setUserHistory(list);
+      setSelectedHistoryIdx(0);
     } catch (err) {
-      console.log("internal error", err);
+      setMsg({
+        text: err.response?.data?.message || "Failed to load history.",
+        type: "error",
+      });
     }
   };
 
@@ -194,6 +181,9 @@ const UserAssignTask = ({ executiveId }) => {
     );
   }
 
+  const activeRecord =
+    selectedHistoryIdx !== null ? userHistory[selectedHistoryIdx] : null;
+
   return (
     <div className={styles.container}>
       <section className={styles.sectionCard}>
@@ -205,29 +195,31 @@ const UserAssignTask = ({ executiveId }) => {
             <thead>
               <tr>
                 <th>Task \ Product</th>
-                {userAssignProduct.map((prod, i) => (
-                  <th key={prod.title || i}>{prod.title}</th>
+                {productTargets.map((prod) => (
+                  <th key={prod.title}>{prod.title}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {addTask.map((task, i) => (
-                <tr key={task.title || i}>
-                  <td className={styles.taskName}>{task.title}</td>
-                  {userAssignProduct.map((prod, j) => (
-                    <td key={prod.title || j}>
+              {TASK_TITLES.map((taskTitle) => (
+                <tr key={taskTitle}>
+                  <td className={styles.taskName}>{taskTitle}</td>
+                  {productTargets.map((prod, prodIdx) => (
+                    <td key={`${prod.title}-${taskTitle}`}>
                       <input
                         type="number"
                         min="0"
                         className={styles.numInput}
-                        value={taskProductMatrix[task.title]?.[prod.title] || 0}
+                        value={prod.tasks?.[taskTitle] ?? 0}
+                        onFocus={(e) => e.target.select()}
                         onChange={(e) =>
-                          handleMatrixChange(
-                            task.title,
-                            prod.title,
-                            e.target.value
-                          )
+                          handleTaskChange(prodIdx, taskTitle, e.target.value)
                         }
+                        onBlur={(e) => {
+                          if (e.target.value === "") {
+                            handleTaskChange(prodIdx, taskTitle, 0);
+                          }
+                        }}
                       />
                     </td>
                   ))}
@@ -252,22 +244,24 @@ const UserAssignTask = ({ executiveId }) => {
               </tr>
             </thead>
             <tbody>
-              {userAssignProduct.map((item, idx) => (
-                <tr key={item.title || idx}>
-                  <td className={styles.taskName}>{item.title}</td>
+              {productTargets.map((prod, prodIdx) => (
+                <tr key={prod.title}>
+                  <td className={styles.taskName}>{prod.title}</td>
                   <td>
                     <input
                       type="number"
                       min="0"
                       className={styles.numInput}
-                      value={item.min}
+                      value={prod.min ?? 0}
+                      onFocus={(e) => e.target.select()}
                       onChange={(e) =>
-                        handleProductTitleChange(
-                          idx,
-                          "min",
-                          Math.max(0, Number(e.target.value))
-                        )
+                        handleRangeChange(prodIdx, "min", e.target.value)
                       }
+                      onBlur={(e) => {
+                        if (e.target.value === "") {
+                          handleRangeChange(prodIdx, "min", 0);
+                        }
+                      }}
                     />
                   </td>
                   <td>
@@ -275,14 +269,16 @@ const UserAssignTask = ({ executiveId }) => {
                       type="number"
                       min="0"
                       className={styles.numInput}
-                      value={item.max}
+                      value={prod.max ?? 0}
+                      onFocus={(e) => e.target.select()}
                       onChange={(e) =>
-                        handleProductTitleChange(
-                          idx,
-                          "max",
-                          Math.max(0, Number(e.target.value))
-                        )
+                        handleRangeChange(prodIdx, "max", e.target.value)
                       }
+                      onBlur={(e) => {
+                        if (e.target.value === "") {
+                          handleRangeChange(prodIdx, "max", 0);
+                        }
+                      }}
                     />
                   </td>
                 </tr>
@@ -296,7 +292,7 @@ const UserAssignTask = ({ executiveId }) => {
         <button
           type="button"
           className={styles.historyBtn}
-          onClick={handleOpenUserHistory}
+          onClick={handleOpenHistory}
         >
           <IoTimeOutline />
           History
@@ -304,139 +300,165 @@ const UserAssignTask = ({ executiveId }) => {
         <button
           type="button"
           className={styles.saveBtn}
-          onClick={handleSaveUser}
+          disabled={saving}
+          onClick={handleSave}
         >
           <IoSaveOutline />
-          Save
+          {saving ? "Saving..." : "Save"}
         </button>
       </div>
 
       {userHistory.length > 0 && (
         <div
           className={styles.historyOverlay}
-          onClick={() => setUserHistory([])}
+          onClick={() => {
+            setUserHistory([]);
+            setSelectedHistoryIdx(null);
+          }}
         >
           <div
             className={styles.historyCard}
             onClick={(e) => e.stopPropagation()}
           >
             <div className={styles.historyHeader}>
-              <h4>
-                User Task Assign History ({userHistory.length})
-              </h4>
+              <h4>Latest Extra Task History (Top {userHistory.length})</h4>
               <button
                 type="button"
                 className={styles.closeBtn}
-                onClick={() => setUserHistory([])}
+                onClick={() => {
+                  setUserHistory([]);
+                  setSelectedHistoryIdx(null);
+                }}
               >
                 <IoCloseOutline />
               </button>
             </div>
 
             <div className={styles.historyBody}>
-              <div className={styles.tableBox}>
-                <table className={styles.table}>
-                  <thead>
-                    <tr>
-                      <th>Sr No</th>
-                      <th>Assign By</th>
-                      <th>Assign To</th>
-                      <th>Assign Task</th>
-                      <th>Request Task</th>
-                      <th>Product Task</th>
-                      <th>Created At</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {userHistory.map((item, index) => (
-                      <tr key={item._id || index}>
-                        <td>{index + 1}</td>
-                        <td>
-                          <span className={styles.chipActive}>
-                            {item.assignById_db}
-                          </span>
-                        </td>
-                        <td>
-                          <span className={styles.chipActive}>
-                            {item.assignToId_db}
-                          </span>
-                        </td>
-                        <td>
-                          {item.assign_task?.length > 0 ? (
-                            <div className={styles.chipGrid}>
-                              {item.assign_task.map((task, i) => (
-                                <span
-                                  key={i}
-                                  className={
-                                    Number(task.num) > 0
-                                      ? styles.chipActive
-                                      : styles.chip
-                                  }
-                                >
-                                  {task.title}: {task.num || 0}
-                                </span>
-                              ))}
-                            </div>
-                          ) : (
-                            "—"
-                          )}
-                        </td>
-                        <td>
-                          {item.request_task?.length > 0 ? (
-                            <div className={styles.chipGrid}>
-                              {item.request_task.map((req, i) => (
-                                <span
-                                  key={i}
-                                  className={
-                                    Number(req.num) > 0
-                                      ? styles.chipActive
-                                      : styles.chip
-                                  }
-                                >
-                                  {req.title}: {req.text || 0} ({req.num || 0})
-                                </span>
-                              ))}
-                            </div>
-                          ) : (
-                            "—"
-                          )}
-                        </td>
-                        <td>
-                          {item.product_task?.length > 0 ? (
-                            <div className={styles.chipGrid}>
-                              {item.product_task.map((p, i) => (
-                                <span key={i} className={styles.chipActive}>
-                                  {p.title}:{" "}
-                                  {Number(p.min || 0).toLocaleString()} –{" "}
-                                  {Number(p.max || 0).toLocaleString()}
-                                </span>
-                              ))}
-                            </div>
-                          ) : (
-                            "—"
-                          )}
-                        </td>
-                        <td className={styles.historyTime}>
-                          {new Date(item.createdAt).toLocaleString()}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              {/* Clickable 1..5 history selector */}
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  gap: "8px",
+                  marginBottom: "14px",
+                }}
+              >
+                {userHistory.map((item, index) => {
+                  const isSelected = selectedHistoryIdx === index;
+                  return (
+                    <button
+                      key={item.id || index}
+                      type="button"
+                      onClick={() => setSelectedHistoryIdx(index)}
+                      style={{
+                        padding: "7px 14px",
+                        borderRadius: "8px",
+                        border: isSelected
+                          ? "1px solid var(--erp-brand, #2a9d8f)"
+                          : "1px solid var(--erp-border, #e2e6ea)",
+                        background: isSelected
+                          ? "var(--erp-tint, #e8f5f3)"
+                          : "var(--erp-surface, #fff)",
+                        color: isSelected
+                          ? "var(--erp-heading, #1a1f2e)"
+                          : "var(--erp-text, #3d4350)",
+                        fontWeight: isSelected ? 600 : 500,
+                        fontSize: "13px",
+                        cursor: "pointer",
+                      }}
+                    >
+                      {index + 1}. {new Date(item.createdAt).toLocaleString()}
+                    </button>
+                  );
+                })}
               </div>
+
+              {activeRecord && (
+                <div className={styles.tableBox}>
+                  <table className={styles.table}>
+                    <thead>
+                      <tr>
+                        <th>Assign By</th>
+                        <th>Assign To</th>
+                        <th>Product</th>
+                        <th>Min – Max</th>
+                        <th>Task Targets</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(activeRecord.productTargets || []).map((p) => {
+                        const nonZeroTasks = Object.entries(p.tasks || {}).filter(
+                          ([, count]) => Number(count) > 0
+                        );
+                        return (
+                          <tr key={p.title}>
+                            <td>
+                              <span className={styles.chipActive}>
+                                {activeRecord.assignByCode ||
+                                  activeRecord.assignByName ||
+                                  "—"}
+                              </span>
+                            </td>
+                            <td>
+                              <span className={styles.chipActive}>
+                                {activeRecord.assignToCode ||
+                                  activeRecord.assignToName ||
+                                  "—"}
+                              </span>
+                            </td>
+                            <td className={styles.taskName}>{p.title}</td>
+                            <td>
+                              {Number(p.min || 0).toLocaleString()} –{" "}
+                              {Number(p.max || 0).toLocaleString()}
+                            </td>
+                            <td>
+                              {nonZeroTasks.length > 0 ? (
+                                <div className={styles.chipGrid}>
+                                  {nonZeroTasks.map(([taskName, count]) => (
+                                    <span
+                                      key={taskName}
+                                      className={styles.chipActive}
+                                    >
+                                      {taskName}: {count}
+                                    </span>
+                                  ))}
+                                </div>
+                              ) : (
+                                "All 0"
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
 
             <div className={styles.historyFooter}>
               <button
                 type="button"
                 className={styles.historyBtn}
-                onClick={() => setUserHistory([])}
+                onClick={() => {
+                  setUserHistory([]);
+                  setSelectedHistoryIdx(null);
+                }}
               >
                 Close
               </button>
             </div>
           </div>
         </div>
+      )}
+
+      {msg && (
+        <MessagePortal
+          message1={msg.text}
+          type={msg.type}
+          onClose={() => setMsg(null)}
+        />
       )}
     </div>
   );

@@ -13,10 +13,11 @@ const {
     getUserHistory,
 } = require("../controllers/userController.js");
 const {
-    saveUserForm,
-    searchUserTaskFormId,
-    getUserAssignFormHistory,
-} = require("../controllers/userTaskController.js");
+    requireSuperadminForTask,
+    saveUserExtraTask,
+    getLatestUserExtraTask,
+    getUserExtraTaskHistory,
+} = require("../controllers/userExtraTask.controller.js");
 const { authMiddleware } = require("../middleware/authMiddleware.js");
 
 // Require valid JWT for all user routes
@@ -33,9 +34,9 @@ router.get("/checked-userId", userIdExist);
 router.delete("/delete-user/:id", requireDeactivateUserPermission, deleteUser);
 router.get("/user-history/:id", getUserHistory);
 
-// ============== USER FORM ROUTES (untouched) ======================
-router.post("/user-task-form", saveUserForm);
-router.get("/get-userForm/:id", searchUserTaskFormId);
-router.get("/get-userForm-history/:id", getUserAssignFormHistory);
+// ============== USER EXTRA TASK ROUTES ======================
+router.post("/user-task-form", requireSuperadminForTask, saveUserExtraTask);
+router.get("/get-userForm/:id", getLatestUserExtraTask);
+router.get("/get-userForm-history/:id", getUserExtraTaskHistory);
 
 module.exports = router;

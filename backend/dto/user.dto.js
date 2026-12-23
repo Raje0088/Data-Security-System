@@ -132,8 +132,8 @@ function toUserResponseDTO(doc) {
     typeof safeUser.status === "number"
       ? safeUser.status
       : safeUser.isActive === "Deactive"
-      ? USER_STATUS.DEACTIVE
-      : USER_STATUS.ACTIVE;
+        ? USER_STATUS.DEACTIVE
+        : USER_STATUS.ACTIVE;
 
   return {
     ...safeUser,

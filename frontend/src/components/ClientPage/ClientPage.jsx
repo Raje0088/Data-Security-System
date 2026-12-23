@@ -14,13 +14,17 @@ import TimePickerComponent from "../../UI/TimePickerComponent";
 import CustomSelect from "../../components/CustomSelect";
 import { FaFileSignature } from "react-icons/fa6";
 import { FaUserClock } from "react-icons/fa6";
+import { FaRegClock } from "react-icons/fa6";
+import { FaRegCalendar } from "react-icons/fa6";
 import DisplaySearchClientsPortal from "./DisplaySearchClientsPortal";
 import { HiOutlineRefresh } from "react-icons/hi";
+import { LuPlus, LuMinus } from "react-icons/lu";
 import CustomInput from "../../UI/CustomInput";
 import { AuthContext } from "../../context-api/AuthContext";
 import { base_url } from "../../config/config";
 import SwitchToggle from "../../UI/SwitchToggle";
 import MessagePortal from "../../UI/MessagePortal";
+import PaymentSection from "./PaymentSection";
 
 const ClientPage = () => {
   const navigate = useNavigate();
@@ -63,7 +67,7 @@ const ClientPage = () => {
     action: "",
     database: "",
     isActive: "",
-    shopType:"",
+    shopType: "",
     tracker: {
       new_data_db: { completed: false },
       leads_db: { completed: false },
@@ -125,7 +129,7 @@ const ClientPage = () => {
   const [taskIndex, setTaskIndex] = useState(0);
   const [currentClientId, setCurrentClientId] = useState("");
   const [isTaskMode, setIsTaskMode] = useState(false);
-  const [taskId,setTaskId] = useState(null)
+  const [taskId, setTaskId] = useState(null)
   const [clientCount, setClientCount] = useState("");
   const [currentClientCount, setCurrentClientCount] = useState(1);
   const [isFreshEntry, setIsFreshEntry] = useState(true); //USE FOR TOGGLE BETWEEN SAVE /UPDATE BUTTON IT SHOW DATA EXIST IN CLIENT HISTORY DB OR NOT
@@ -162,6 +166,7 @@ const ClientPage = () => {
   ];
   const [historyPop, setHistoryPop] = useState(false);
   const [activedBackButton, setActivedBackButton] = useState(false);
+  const [isBasicOpen, setIsBasicOpen] = useState(true);
 
   //CURRENT DATE FUNCTION
   function todaysDate() {
@@ -255,7 +260,7 @@ const ClientPage = () => {
           setMsg(isUser.message);
           setIsLock(isUser.exists);
           const isConfirm = window.confirm("User Found. !Please Switch to User Page")
-          if(isConfirm){
+          if (isConfirm) {
             navigate("/userpage", {
               state: {
                 id: isUser.result.client_id,
@@ -351,7 +356,7 @@ const ClientPage = () => {
       verifiedBy: detail.verifiedBy_db,
       time: detail.time_db,
       label: detail.label_db || "",
-      shopType:detail.shopType_db,
+      shopType: detail.shopType_db,
       website: detail.website_db,
       database: detail.database_status_db,
       // isActive: detail.isActive_db,
@@ -472,7 +477,7 @@ const ClientPage = () => {
       clientDetails.pincode.trim().length === 6 &&
       clientDetails.state.trim() &&
       clientDetails.district.trim()
-       && isNewDataEntry
+      && isNewDataEntry
     ) {
       const debouncing = setTimeout(async () => {
         try {
@@ -647,7 +652,7 @@ const ClientPage = () => {
         verifiedBy: clientDetails.verifiedBy,
         tracker: clientDetails.tracker,
         label: clientDetails.label,
-        shopType:clientDetails.shopType,
+        shopType: clientDetails.shopType,
         amountDetails: clientDetails.amountDetails,
         database: "Client",
         followUpTime: getSelectedTime,
@@ -670,7 +675,7 @@ const ClientPage = () => {
       const resultHistory = await axios.post(
         `${base_url}/history/create-history`,
         {
-          ...clientDetailsObj,taskId:taskId
+          ...clientDetailsObj, taskId: taskId
         },
         {
           headers: {
@@ -709,7 +714,7 @@ const ClientPage = () => {
     if (!clientDetails.numbers[0]?.value) {
       return alert("First Mobile Field cannot be Empty");
     }
-        if (clientDetails.numbers[0]?.value.length > 0 && clientDetails.numbers[0]?.value.length !== 10) {
+    if (clientDetails.numbers[0]?.value.length > 0 && clientDetails.numbers[0]?.value.length !== 10) {
       return alert("First Mobile Field must be 10 digit");
     }
     if (clientDetails.numbers[1]?.value.length > 0 && clientDetails.numbers[1]?.value.length !== 10) {
@@ -793,7 +798,7 @@ const ClientPage = () => {
       const resultHistory = await axios.post(
         `${base_url}/history/create-history`,
         {
-          ...clientDetailsObj,taskId:taskId
+          ...clientDetailsObj, taskId: taskId
         }
       );
 
@@ -964,19 +969,19 @@ const ClientPage = () => {
         newRemark: "",
         newStage: "",
       },
-    tracker: {
-      new_data_db: { completed: false },
-      leads_db: { completed: false },
-      training_db: { completed: false },
-      followUp_db: { completed: false },
-      installation_db: { completed: false },
-      demo_db: { completed: false },
-      amc_db: { completed: false },
-      recovery_db: { completed: false },
-      target_db: { completed: false },
-      new_calls_db: { completed: false },
-      support_db: { completed: false },
-    },
+      tracker: {
+        new_data_db: { completed: false },
+        leads_db: { completed: false },
+        training_db: { completed: false },
+        followUp_db: { completed: false },
+        installation_db: { completed: false },
+        demo_db: { completed: false },
+        amc_db: { completed: false },
+        recovery_db: { completed: false },
+        target_db: { completed: false },
+        new_calls_db: { completed: false },
+        support_db: { completed: false },
+      },
       amountDetails: {
         totalAmount: "",
         paidAmount: "",
@@ -1021,7 +1026,7 @@ const ClientPage = () => {
     }));
   };
 
-    //CREATE NEW FORM FOR CLIENT DB
+  //CREATE NEW FORM FOR CLIENT DB
   const handleClientNewForm = async () => {
     try {
       const result = await axios.get(`${base_url}/raw-data/global-id`);
@@ -1262,11 +1267,10 @@ const ClientPage = () => {
                     ? "Hot Client"
                     : "Standard Client"
                 }
-                className={`${styles.hotRingWrap} ${
-                  checkHotClient || clientDetails.label === "Hot"
+                className={`${styles.hotRingWrap} ${checkHotClient || clientDetails.label === "Hot"
                     ? styles.hotRingHot
                     : styles.hotRingNormal
-                }`}
+                  }`}
               >
                 <FaUserClock className={styles.hoticon} />
               </span>
@@ -1369,190 +1373,210 @@ const ClientPage = () => {
                   )}
               </div>
               <div className={styles.followupdiv}>
-                <label htmlFor="">Follow Up Date </label>
-                {clientDetails.time && <span>{clientDetails.time}</span>}
-                <input
-                  type="date"
-                  name=""
-                  id=""
-                  value={clientDetails.followUpDate}
-                  onChange={(e) => {
-                    handleSearchInput("followUpDate", e.target.value);
-                  }}
-                />
+                <label htmlFor="">Next Follow Up</label>
+                <span>
+                  <FaRegCalendar />
+                  {clientDetails.followUpDate || "--"}
+                </span>
+                <span>
+                  <FaRegClock />
+                  {clientDetails.time && clientDetails.time !== "NA"
+                    ? clientDetails.time
+                    : "--:--"}
+                </span>
               </div>
             </div>
           </header>
 
           <div className={styles.formlayout}>
-            <div className={styles.heading2}>
+            <div
+              className={`${styles.heading2} ${!isBasicOpen ? styles.heading2Collapsed : ""
+                }`}
+            >
               <h4>Basic Information</h4>
+              <button
+                type="button"
+                className={styles.collapseBtn}
+                onClick={() => setIsBasicOpen((prev) => !prev)}
+                title={
+                  isBasicOpen
+                    ? "Collapse Basic Information"
+                    : "Expand Basic Information"
+                }
+              >
+                {isBasicOpen ? <LuMinus /> : <LuPlus />}
+              </button>
             </div>
-            <div className={styles["top-basic-row"]}>
-              <div className={styles["basic-form-name"]}>
+            <div
+              className={styles.basicBody}
+              style={{ display: isBasicOpen ? "flex" : "none" }}
+            >
+              <div className={styles["top-basic-row"]}>
+                <div className={styles["basic-form-name"]}>
+                  <CustomInput
+                    type={"text"}
+                    label={"Client Name *"}
+                    name={"clientName"}
+                    id={"clientName"}
+                    value={clientDetails.clientName}
+                    onChange={(e) => {
+                      handleSearchInput("clientName", e.target.value);
+                    }}
+                    placeholder={"Enter Client Name"}
+                    required={false}
+                  />
+                </div>
+              </div>
+              <div className={styles["addfield-div"]}>
+                <div className={styles.addfield}>
+                  <AddField
+                    fieldType={"text"}
+                    initialLabel={"Bussiness Name *"}
+                    initialFields={clientDetails.bussinessNames}
+                    onChange={(values) => {
+                      const businessNames = values;
+                      setClientDetails((prev) => ({
+                        ...prev,
+                        bussinessNames: businessNames,
+                      }));
+                    }}
+                  />
+                </div>
+                <div className={styles.addfield}>
+                  <AddField
+                    userProduct={userProductList}
+                    clientObj={{
+                      name: clientDetails?.clientName || "",
+                      clientNumber: clientDetails?.numbers || [],
+                    }}
+                    fieldType={"number"}
+                    initialLabel={"Primary Number *"}
+                    initialFields={clientDetails.numbers}
+                    onChange={(values) => {
+                      setClientDetails((prev) => ({
+                        ...prev,
+                        numbers: values,
+                      }));
+                    }}
+                  />
+                </div>
+                <div className={styles.addfield}>
+                  <AddField
+                    fieldType={"email"}
+                    initialLabel={"Email 1"}
+                    initialFields={clientDetails.emails}
+                    onChange={(values) => {
+                      setClientDetails((prev) => ({
+                        ...prev,
+                        emails: values,
+                      }));
+                    }}
+                  />
+                </div>
+                <div className={styles.addfield}>
+                  <AddField
+                    fieldType={"text"}
+                    initialLabel={"Address 1"}
+                    initialFields={clientDetails.addresses}
+                    onChange={(values) => {
+                      setClientDetails((prev) => ({
+                        ...prev,
+                        addresses: values,
+                      }));
+                    }}
+                  />
+                </div>
+              </div>
+              <div className={styles["other-fields1"]}>
+                <div className={styles["other-fields1-inner"]}>
+                  <CustomInput
+                    type={"text"}
+                    label={"Assign By"}
+                    name={"assign_by"}
+                    id={"assign_by"}
+                    value={state?.assignBy || "NA"}
+                    readOnly={true}
+                    onChange={(e) => {
+                      handleSearchInput("assignBy", e.target.value);
+                    }}
+                    required={false}
+                  />
+                  <CustomInput
+                    type={"text"}
+                    label={"Assign To"}
+                    name={"assign_to"}
+                    id={"assign_to"}
+                    value={state?.assignTo || userLoginId?.userId}
+                    readOnly={true}
+                    onChange={(e) => {
+                      handleSearchInput("assignTo", e.target.value);
+                    }}
+                    required={false}
+                  />
+                </div>
                 <CustomInput
                   type={"text"}
-                  label={"Client Name *"}
-                  name={"clientName"}
-                  id={"clientName"}
-                  value={clientDetails.clientName}
+                  label={"Website"}
+                  name={"website"}
+                  id={"website"}
+                  value={clientDetails.website}
                   onChange={(e) => {
-                    handleSearchInput("clientName", e.target.value);
+                    handleSearchInput("website", e.target.value);
                   }}
-                  placeholder={"Enter Client Name"}
+                  placeholder={"Enter Website"}
                   required={false}
                 />
               </div>
-            </div>
-            <div className={styles["addfield-div"]}>
-              <div className={styles.addfield}>
-                <AddField
-                  fieldType={"text"}
-                  initialLabel={"Bussiness Name *"}
-                  initialFields={clientDetails.bussinessNames}
-                  onChange={(values) => {
-                    const businessNames = values;
-                    setClientDetails((prev) => ({
-                      ...prev,
-                      bussinessNames: businessNames,
-                    }));
-                  }}
-                />
-              </div>
-              <div className={styles.addfield}>
-                <AddField
-                  userProduct={userProductList}
-                  clientObj={{
-                    name: clientDetails?.clientName || "",
-                    clientNumber: clientDetails?.numbers || [],
-                  }}
-                  fieldType={"number"}
-                  initialLabel={"Primary Number *"}
-                  initialFields={clientDetails.numbers}
-                  onChange={(values) => {
-                    setClientDetails((prev) => ({
-                      ...prev,
-                      numbers: values,
-                    }));
-                  }}
-                />
-              </div>
-              <div className={styles.addfield}>
-                <AddField
-                  fieldType={"email"}
-                  initialLabel={"Email 1"}
-                  initialFields={clientDetails.emails}
-                  onChange={(values) => {
-                    setClientDetails((prev) => ({
-                      ...prev,
-                      emails: values,
-                    }));
-                  }}
-                />
-              </div>
-              <div className={styles.addfield}>
-                <AddField
-                  fieldType={"text"}
-                  initialLabel={"Address 1"}
-                  initialFields={clientDetails.addresses}
-                  onChange={(values) => {
-                    setClientDetails((prev) => ({
-                      ...prev,
-                      addresses: values,
-                    }));
-                  }}
-                />
-              </div>
-            </div>
-            <div className={styles["other-fields1"]}>
-              <div className={styles["other-fields1-inner"]}>
+              <div className={styles["other-fields2"]}>
                 <CustomInput
-                  type={"text"}
-                  label={"Assign By"}
-                  name={"assign_by"}
-                  id={"assign_by"}
-                  value={state?.assignBy || "NA"}
-                  readOnly={true}
+                  type={"number"}
+                  label={"Pincode"}
+                  name={"pincode"}
+                  id={"pincode"}
+                  value={clientDetails.pincode}
                   onChange={(e) => {
-                    handleSearchInput("assignBy", e.target.value);
+                    handleSearchInput("pincode", e.target.value);
                   }}
+                  placeholder={"Enter pincode"}
                   required={false}
                 />
                 <CustomInput
                   type={"text"}
-                  label={"Assign To"}
-                  name={"assign_to"}
-                  id={"assign_to"}
-                  value={state?.assignTo || userLoginId?.userId}
-                  readOnly={true}
+                  label={"District"}
+                  name={"district"}
+                  id={"district"}
+                  value={clientDetails.district}
                   onChange={(e) => {
-                    handleSearchInput("assignTo", e.target.value);
+                    handleSearchInput("district", e.target.value);
                   }}
+                  placeholder={"Enter district"}
                   required={false}
                 />
+                <CustomInput
+                  type={"text"}
+                  label={"State"}
+                  name={"state"}
+                  id={"state"}
+                  value={clientDetails.state}
+                  onChange={(e) => {
+                    handleSearchInput("state", e.target.value);
+                  }}
+                  placeholder={"Enter state"}
+                  required={false}
+                />
+                <CustomInput
+                  type={"text"}
+                  label={"Country"}
+                  name={"country"}
+                  id={"country"}
+                  value={clientDetails.country}
+                  onChange={(e) => {
+                    handleSearchInput("country", e.target.value);
+                  }}
+                  placeholder={"Enter Country"}
+                  required={false}
+                />{" "}
               </div>
-              <CustomInput
-                type={"text"}
-                label={"Website"}
-                name={"website"}
-                id={"website"}
-                value={clientDetails.website}
-                onChange={(e) => {
-                  handleSearchInput("website", e.target.value);
-                }}
-                placeholder={"Enter Website"}
-                required={false}
-              />
-            </div>
-            <div className={styles["other-fields2"]}>
-              <CustomInput
-                type={"number"}
-                label={"Pincode"}
-                name={"pincode"}
-                id={"pincode"}
-                value={clientDetails.pincode}
-                onChange={(e) => {
-                  handleSearchInput("pincode", e.target.value);
-                }}
-                placeholder={"Enter pincode"}
-                required={false}
-              />
-              <CustomInput
-                type={"text"}
-                label={"District"}
-                name={"district"}
-                id={"district"}
-                value={clientDetails.district}
-                onChange={(e) => {
-                  handleSearchInput("district", e.target.value);
-                }}
-                placeholder={"Enter district"}
-                required={false}
-              />
-              <CustomInput
-                type={"text"}
-                label={"State"}
-                name={"state"}
-                id={"state"}
-                value={clientDetails.state}
-                onChange={(e) => {
-                  handleSearchInput("state", e.target.value);
-                }}
-                placeholder={"Enter state"}
-                required={false}
-              />
-              <CustomInput
-                type={"text"}
-                label={"Country"}
-                name={"country"}
-                id={"country"}
-                value={clientDetails.country}
-                onChange={(e) => {
-                  handleSearchInput("country", e.target.value);
-                }}
-                placeholder={"Enter Country"}
-                required={false}
-              />{" "}
             </div>
           </div>
 
@@ -1595,6 +1619,16 @@ const ClientPage = () => {
                   />
                 </div>
                 <div className={styles["feedback-btndiv"]}>
+                  <button
+                    type="button"
+                    className={styles.addPaymentBtn}
+                    onClick={() => {
+                      setStageTab("Planner");
+                      setCheckInstallation((prev) => !prev);
+                    }}
+                  >
+                    + Add Payment
+                  </button>
                   <button onClick={handleNewVisit}>+ New Visit</button>
                 </div>
               </div>
@@ -1678,95 +1712,13 @@ const ClientPage = () => {
                 />
               </div>
               {checkInstallation && (
-                <div className={styles.recovery}>
-                  <CustomInput
-                    type="number"
-                    label={"Final Cost"}
-                    value={clientDetails.amountDetails.finalCost}
-                    onChange={(e) => {
-                      hanldeAmountChange("finalCost", e.target.value);
-                    }}
-                  />
-                  <CustomInput
-                    type="number"
-                    label={"Extra Charges"}
-                    value={clientDetails.amountDetails.extraCharges}
-                    onChange={(e) => {
-                      hanldeAmountChange("extraCharges", e.target.value);
-                    }}
-                  />
-                  <CustomInput
-                    type="number"
-                    label={"Total"}
-                    value={clientDetails.amountDetails.totalAmount}
-                    onChange={(e) => {
-                      hanldeAmountChange("totalAmount", e.target.value);
-                    }}
-                  />
-                  <CustomInput
-                    type="number"
-                    label={"New Amount"}
-                    value={clientDetails.amountDetails.newAmount}
-                    onChange={(e) => {
-                      hanldeAmountChange("newAmount", e.target.value);
-                    }}
-                  />
-                  <CustomInput
-                    type="number"
-                    label={"Paid"}
-                    value={clientDetails.amountDetails.paidAmount}
-                    onChange={(e) => {
-                      hanldeAmountChange("paidAmount", e.target.value);
-                    }}
-                    readOnly={true}
-                  />
-                  <CustomInput
-                    type="number"
-                    label={"Balance"}
-                    value={clientDetails.amountDetails.balanceAmount}
-                    onChange={(e) => {
-                      hanldeAmountChange("balanceAmount", e.target.value);
-                    }}
-                  />
-                  <CustomInput
-                    type="text"
-                    label={"GST %"}
-                    min={0}
-                    max={99}
-                    value={clientDetails.amountDetails.gst}
-                    onChange={(e) => {
-                      hanldeAmountChange("gst", e.target.value);
-                    }}
-                  />
-
-                  <div className={styles.modediv}>
-                    <label htmlFor="">Mode</label>
-                    <select
-                      name=""
-                      id=""
-                      className={styles.customselect}
-                      value={clientDetails.amountDetails.mode}
-                      onChange={(e) => {
-                        hanldeAmountChange("mode", e.target.value);
-                      }}
-                    >
-                      <option value="">--Select--</option>
-                      {onlinePaymentMode.map((item, idx) => (
-                        <option key={idx} value={item}>
-                          {item}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <CustomInput
-                    type="text"
-                    label={"Reference Id"}
-                    value={clientDetails.amountDetails.referenceId}
-                    onChange={(e) => {
-                      hanldeAmountChange("referenceId", e.target.value);
-                    }}
-                  />
-                </div>
+                <PaymentSection
+                  amountDetails={clientDetails.amountDetails}
+                  onlinePaymentMode={onlinePaymentMode}
+                  onAmountChange={hanldeAmountChange}
+                  showDefaultModeOption={true}
+                  readOnlyFields={{ paidAmount: true }}
+                />
               )}
               <div>
                 <label htmlFor="">Follow Up Time</label>
@@ -2230,14 +2182,17 @@ const ClientPage = () => {
           </div>
         </div>
         <div className={styles.history}>
-          <div className={styles.viewhistory}>
-            <button
-              onClick={() => {
-                setHistoryPop((prev) => !prev);
-              }}
-            >
-              View
-            </button>
+          <div className={styles.historyHeader}>
+            <h4>Client History</h4>
+            <div className={styles.viewhistory}>
+              <button
+                onClick={() => {
+                  setHistoryPop((prev) => !prev);
+                }}
+              >
+                View
+              </button>
+            </div>
           </div>
           <History
             onRefresh={refreshHistory}

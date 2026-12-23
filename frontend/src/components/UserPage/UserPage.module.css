@@ -1,2 +1,68 @@
 /* Reuses the exact same Figma ERP token layout as ClientPage.module.css */
 @import "../ClientPage/ClientPage.module.css";
+
+/* UserPage-specific classes (recovery popup, receipt icon, task counters) */
+.recovery-popup {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--erp-space-2);
+  background: var(--erp-surface);
+  border: 1px solid var(--erp-border);
+  border-radius: var(--erp-radius-sm);
+  box-shadow: var(--erp-shadow);
+}
+
+.recovery-select {
+  width: 100%;
+  min-height: 32px;
+  padding: 4px var(--erp-space-2);
+  border: 1px solid var(--erp-control-border);
+  border-radius: var(--erp-radius-sm);
+  background: var(--erp-surface);
+  color: var(--erp-text);
+  font-size: var(--erp-body);
+  font-family: var(--erp-font);
+}
+
+.receiptspan {
+  grid-column: 1 / -1;
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--erp-radius-sm);
+  background: var(--erp-surface);
+  border: 1px solid var(--erp-border);
+  color: var(--erp-brand);
+  font-size: var(--erp-caption);
+  font-weight: var(--erp-semibold);
+  cursor: pointer;
+}
+
+.icon {
+  font-size: 16px;
+  color: var(--erp-brand);
+  cursor: pointer;
+}
+
+.btncounterleft,
+.btncounterright {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--erp-pill);
+  background: var(--erp-brand);
+  color: var(--erp-on-primary);
+  font-size: 11px;
+  font-weight: var(--erp-semibold);
+}

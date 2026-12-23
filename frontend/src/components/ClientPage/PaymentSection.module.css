@@ -1,0 +1,99 @@
+.recovery {
+  grid-column: 1 / -1;
+  display: flex !important;
+  flex-direction: column;
+  gap: var(--erp-space-2);
+  padding: var(--erp-space-3);
+  background: var(--erp-tint);
+  border: 1px solid var(--erp-border);
+  border-left: 4px solid var(--erp-brand);
+  border-radius: var(--erp-radius-sm);
+  box-sizing: border-box;
+}
+
+.recoveryHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--erp-space-2);
+}
+
+.recoveryTitle {
+  font-size: var(--erp-label);
+  font-weight: var(--erp-semibold);
+  color: var(--erp-heading);
+}
+
+.receiptBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--erp-radius-sm);
+  border: 1px solid var(--erp-brand);
+  background: var(--erp-surface);
+  color: var(--erp-brand);
+  font-size: var(--erp-caption);
+  font-weight: var(--erp-semibold);
+  font-family: var(--erp-font);
+  cursor: pointer;
+  transition: background-color var(--erp-fast), color var(--erp-fast);
+}
+
+.receiptBtn:hover {
+  background: var(--erp-brand);
+  color: var(--erp-on-primary);
+}
+
+.recoveryGrid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--erp-space-2);
+  align-items: end;
+}
+
+.modeField {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.modeField label {
+  font-size: var(--erp-label);
+  font-weight: var(--erp-semibold);
+  color: var(--erp-heading);
+}
+
+.modeSelect {
+  width: 100%;
+  height: 32px;
+  min-height: 32px;
+  padding: 4px var(--erp-space-2);
+  border: 1px solid var(--erp-control-border);
+  border-radius: var(--erp-radius-sm);
+  background: var(--erp-surface);
+  color: var(--erp-text);
+  font-size: var(--erp-body);
+  font-family: var(--erp-font);
+  outline: none;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+
+.modeSelect:focus {
+  border-color: var(--erp-brand);
+  box-shadow: 0 0 0 2px var(--erp-tint);
+}
+
+@media (max-width: 1024px) {
+  .recoveryGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .recoveryGrid {
+    grid-template-columns: 1fr;
+  }
+}

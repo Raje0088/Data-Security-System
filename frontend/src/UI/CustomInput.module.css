@@ -3,7 +3,7 @@
   text-align: left;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 3px;
   min-width: 0;
 }
 
@@ -17,9 +17,9 @@
 
 .inputbox input {
   width: 100%;
-  height: var(--erp-control);
-  min-height: var(--erp-control);
-  padding: var(--erp-space-2) var(--erp-space-3);
+  height: 32px;
+  min-height: 32px;
+  padding: 4px var(--erp-space-3);
   box-sizing: border-box;
   border: 1px solid var(--erp-control-border);
   border-radius: var(--erp-radius-sm);

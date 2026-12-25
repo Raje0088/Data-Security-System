@@ -1,5 +1,6 @@
 
 const mongoose = require("mongoose")
+const { CLIENT_ACCOUNT_STATUS } = require("../config/constants")
 
 
 const clientSchema = new mongoose.Schema({
@@ -37,6 +38,18 @@ const clientSchema = new mongoose.Schema({
     date_db: String,
     isActive_db: { type: Boolean, default: true },
     isSubscriber_db: { type: Boolean, default: false },
+    accountStatus: {
+        type: String,
+        enum: Object.values(CLIENT_ACCOUNT_STATUS),
+        default: CLIENT_ACCOUNT_STATUS.ACTIVE,
+        index: true,
+    },
+    activeReminderId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "remainderModel",
+        default: null,
+    },
+    visitCount: { type: Number, default: 0 },
     label_db: String,
     shopType_db:{type:String, default:"Retail"}, 
     tracking_db: {

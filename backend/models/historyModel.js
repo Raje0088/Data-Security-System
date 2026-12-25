@@ -1,4 +1,5 @@
 const mongoose = require("mongoose")
+const { RECORD_CATEGORIES } = require("../config/constants")
 
 
 const clientHistorySchema = new mongoose.Schema({
@@ -86,6 +87,23 @@ const clientHistorySchema = new mongoose.Schema({
     },
     action_db: String,
     database_status_db: String,
+    category: {
+        type: String,
+        enum: [RECORD_CATEGORIES.CLIENT, RECORD_CATEGORIES.USER],
+        default: RECORD_CATEGORIES.CLIENT,
+        index: true,
+    },
+    isFromReminder: { type: Boolean, default: false },
+    reminderRef: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "remainderModel",
+        default: null,
+    },
+    paymentRef: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "paymentModel",
+        default: null,
+    },
     taskId_db:String,
     master_data_db: {
         userId: String,

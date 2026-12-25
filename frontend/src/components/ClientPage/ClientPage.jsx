@@ -25,6 +25,8 @@ import { base_url } from "../../config/config";
 import SwitchToggle from "../../UI/SwitchToggle";
 import MessagePortal from "../../UI/MessagePortal";
 import PaymentSection from "./PaymentSection";
+import ReminderModal from "./ReminderModal";
+import { MdOutlineNotificationsActive } from "react-icons/md";
 
 const ClientPage = () => {
   const navigate = useNavigate();
@@ -167,6 +169,16 @@ const ClientPage = () => {
   const [historyPop, setHistoryPop] = useState(false);
   const [activedBackButton, setActivedBackButton] = useState(false);
   const [isBasicOpen, setIsBasicOpen] = useState(true);
+  const [isReminderModalOpen, setIsReminderModalOpen] = useState(false);
+  const [activeReminderId, setActiveReminderId] = useState(null);
+  const [activeReminder, setActiveReminder] = useState(null);
+  const [newReminderDraft, setNewReminderDraft] = useState({
+    date: "",
+    time: "",
+    note: "",
+    product: null,
+    stages: null,
+  });
 
   //CURRENT DATE FUNCTION
   function todaysDate() {
@@ -244,159 +256,173 @@ const ClientPage = () => {
 
   // -------------------------------------------------------------
 
-  //FETCHING CLIENT DETAILS USING CLIENT ID HERE RECORD FETCH FROM CLIENT HISTORY DB [DONE]
+  //FETCHING CLIENT DETAILS FROM WORKFLOW CLIENT API (CLIENT + ACTIVE REMINDER + RAW FALLBACK)
   useEffect(() => {
     if (!currentClientId) return;
 
     const fetchClientDetails = async () => {
       setLoading(true);
       try {
-        //CHECK IS ID PRESENT IN USER DB
-        const isCheck = await axios.get(
-          `${base_url}/subscribe-user/check-isUser/${currentClientId}`
+        const res = await axios.get(
+          `${base_url}/clients/workflow/${currentClientId}`
         );
-        const isUser = isCheck.data;
-        if (isUser.exists) {
-          setMsg(isUser.message);
-          setIsLock(isUser.exists);
-          const isConfirm = window.confirm("User Found. !Please Switch to User Page")
+        const payload = res.data?.data;
+
+        if (payload?.isSubscriber) {
+          setMsg("User already exists in Subscriber DB");
+          setIsLock(true);
+          const isConfirm = window.confirm(
+            "User Found. !Please Switch to User Page"
+          );
           if (isConfirm) {
             navigate("/userpage", {
               state: {
-                id: isUser.result.client_id,
+                id: currentClientId,
                 from: "clientpage",
               },
             });
           }
         }
-        // CLIENT HISTORY ROUTES TAKES BECOZ LAST UPDATE DATA NEEDS HERE FOR FOLLOWUP DATE
-        let detail;
-        const clientHistory = await axios.get(
-          `${base_url}/history/get-latest-clienthistory/${currentClientId}`
-        );
-        if (clientHistory.data.result) {
-          detail = clientHistory.data.result;
-          setIsFreshEntry(false);
-        } else {
-          const RawHistory = await axios.get(
-            `${base_url}/raw-data/search-raw-data/${currentClientId}`
-          );
-          detail = RawHistory.data.result;
-          setIsFreshEntry(true);
-        }
-        if (detail) {
-          mappedClientDetails(detail);
+
+        if (payload?.profile) {
+          setIsFreshEntry(payload.source === "raw");
+          mapWorkflowClientDetails(payload);
         }
       } catch (err) {
-        console.log("console.log", err);
+        if (err?.response?.status !== 404) {
+          console.log("Error fetching client details", err);
+        }
+        setLoading(false);
       }
     };
     fetchClientDetails();
   }, [currentClientId, refresh]);
 
-  // MAP FUNCTION SO THAT FETCH CLEINT DETAIL INSERT IN CLIENTDETAILS STATE
-  const mappedClientDetails = (detail) => {
+  const mapWorkflowClientDetails = ({ profile, activeReminder }) => {
     const todayDate = todaysDate();
     const businessFields = [
-      { label: "Business Name *", value: detail.optical_name1_db },
-      { label: "Business Name 2", value: detail.optical_name2_db },
-      { label: "Business Name 3", value: detail.optical_name3_db },
+      { label: "Business Name *", value: profile.businessNames?.[0] || "" },
+      ...(profile.businessNames?.[1]
+        ? [{ label: "Business Name 2", value: profile.businessNames[1] }]
+        : []),
+      ...(profile.businessNames?.[2]
+        ? [{ label: "Business Name 3", value: profile.businessNames[2] }]
+        : []),
     ];
     const mobiles = [
-      { label: "Primary Number *", value: detail.mobile_1_db },
-      { label: "Secondary Number", value: detail.mobile_2_db },
-      { label: "Tertiary Number", value: detail.mobile_3_db },
+      { label: "Primary Number *", value: profile.mobiles?.[0] || "" },
+      ...(profile.mobiles?.[1]
+        ? [{ label: "Secondary Number", value: profile.mobiles[1] }]
+        : []),
+      ...(profile.mobiles?.[2]
+        ? [{ label: "Tertiary Number", value: profile.mobiles[2] }]
+        : []),
     ];
     const addresses = [
-      { label: "Address 1", value: detail.address_1_db },
-      { label: "Address 2", value: detail.address_2_db },
-      { label: "Address 3", value: detail.address_3_db },
+      { label: "Address 1", value: profile.addresses?.[0] || "" },
+      ...(profile.addresses?.[1]
+        ? [{ label: "Address 2", value: profile.addresses[1] }]
+        : []),
+      ...(profile.addresses?.[2]
+        ? [{ label: "Address 3", value: profile.addresses[2] }]
+        : []),
     ];
     const emails = [
-      { label: "Email 1", value: detail.email_1_db },
-      { label: "Email 2", value: detail.email_2_db },
-      { label: "Email 3", value: detail.email_3_db },
+      { label: "Email 1", value: profile.emails?.[0] || "" },
+      ...(profile.emails?.[1]
+        ? [{ label: "Email 2", value: profile.emails[1] }]
+        : []),
+      ...(profile.emails?.[2]
+        ? [{ label: "Email 3", value: profile.emails[2] }]
+        : []),
     ];
+
     setSelectedStageOptions(
-      (detail.stage_db || []).map((stage) => ({
+      (profile.stages || []).map((stage) => ({
         label: stage.label,
         value: stage.value,
       }))
     );
-
-    setSelectedUserProduct(detail.product_db);
+    setSelectedUserProduct(profile.product || []);
 
     setAmountHandle({
-      prevTotal: detail.amountDetails_db?.totalAmount || 0,
-      prevExtra: detail.amountDetails_db?.extraCharges || 0,
-      prevFinal: detail.amountDetails_db?.finalCost || 0,
-      prevNewAmount: detail.amountDetails_db?.newAmount || 0,
-      prevPaid: detail.amountDetails_db?.paidAmount || 0,
-      prevBalance: detail.amountDetails_db?.balanceAmount || 0,
+      prevTotal: profile.amountDetails?.totalAmount || 0,
+      prevExtra: profile.amountDetails?.extraCharges || 0,
+      prevFinal: profile.amountDetails?.finalCost || 0,
+      prevNewAmount: profile.amountDetails?.newAmount || 0,
+      prevPaid: profile.amountDetails?.paidAmount || 0,
+      prevBalance: profile.amountDetails?.balanceAmount || 0,
     });
 
     const mappedClient = {
       ...initialClientDetails,
-      sr_no: detail.client_serial_no_id,
-      clientId: detail.client_id,
-      addresses: addresses,
-      pincode: detail.pincode_db,
-      district: detail.district_db,
-      state: detail.state_db,
-      country: detail.country_db,
-      clientName: detail.client_name_db,
+      sr_no: profile.serialNo || "",
+      clientId: profile.clientId,
+      addresses,
+      pincode: profile.pincode || "",
+      district: profile.district || "",
+      state: profile.state || "",
+      country: profile.country || "INDIA",
+      clientName: profile.clientName || "",
       bussinessNames: businessFields,
-      followUpDate: detail.expectedDate_db || todayDate,
+      followUpDate: profile.lastFollowUpDate || profile.expectedDate || todayDate,
       numbers: mobiles,
-      emails: emails,
-      quotationShare: detail.quotationShare_db,
-      expectedDate: "",
-      remarks: detail.remarks_db || "",
-      callType: detail.callType_db,
-      verifiedBy: detail.verifiedBy_db,
-      time: detail.time_db,
-      label: detail.label_db || "",
-      shopType: detail.shopType_db,
-      website: detail.website_db,
-      database: detail.database_status_db,
-      // isActive: detail.isActive_db,
+      emails,
+      quotationShare: profile.quotationShare || "",
+      expectedDate: activeReminder?.scheduledDate || profile.expectedDate || "",
+      remarks: profile.lastRemark || "",
+      callType: profile.lastCallType || "Out-bound",
+      verifiedBy: profile.verifiedBy || "",
+      time: profile.lastFollowUpTime || "",
+      label: profile.currentLabel || "",
+      shopType: profile.shopType || "Retail",
+      website: profile.website || "",
+      database: profile.accountStatus === "Raw" ? "raw" : "Client",
       amountDetails: {
-        totalAmount: detail.amountDetails_db?.totalAmount || "",
-        paidAmount: detail.amountDetails_db?.paidAmount || "",
-        extraCharges: detail.amountDetails_db?.extraCharges || "",
-        finalCost: detail.amountDetails_db?.finalCost || "",
+        totalAmount: profile.amountDetails?.totalAmount || "",
+        paidAmount: profile.amountDetails?.paidAmount || "",
+        extraCharges: profile.amountDetails?.extraCharges || "",
+        finalCost: profile.amountDetails?.finalCost || "",
         newAmount: 0,
-        balanceAmount: detail.amountDetails_db?.balanceAmount || "",
-        gst: detail.amountDetails_db?.gst || "",
-        referenceId: detail.amountDetails_db?.referenceId || "",
-        mode: detail.amountDetails_db?.mode || "",
+        balanceAmount: profile.amountDetails?.balanceAmount || "",
+        gst: profile.amountDetails?.gst || "",
+        referenceId: profile.amountDetails?.referenceId || "",
+        mode: profile.amountDetails?.mode || "",
       },
       completion: {
-        receivedProduct: detail?.product_db?.[0]?.label || "",
-        status: detail?.completion_db?.status || "",
-        newExpectedDate: "",
-        newTime: "",
-        newRemark: detail?.completion_db?.newRemark || "",
-        newStage: detail?.completion_db?.newStage || "",
+        receivedProduct:
+          activeReminder?.product || profile?.product?.[0]?.label || "",
+        status: activeReminder?.status === "Pending" ? "" : activeReminder?.status || "",
+        newExpectedDate: activeReminder?.scheduledDate || "",
+        newTime: activeReminder?.scheduledTime || "",
+        newRemark: activeReminder?.note || "",
+        newStage: activeReminder?.stage || "",
       },
-
     };
 
-    setVerifiedByEmploye(detail.verifiedBy_db);
+    setActiveReminderId(activeReminder?.id || null);
+    setActiveReminder(activeReminder || null);
+    setNewReminderDraft({
+      date: "",
+      time: "",
+      note: "",
+      product: null,
+      stages: null,
+    });
+    if (activeReminder?.scheduledTime) {
+      setGetSelectedTime(activeReminder.scheduledTime);
+      setGetSelectedNewTime(activeReminder.scheduledTime);
+    }
+    setVerifiedByEmploye(profile.verifiedBy || "");
     setClientDetails(mappedClient);
     setOriginalData(JSON.parse(JSON.stringify(mappedClient)));
     setLoading(false);
-    setDatabaseStatus(detail.database_status_db);
-    setCheckHotClient(detail?.label_db === "Hot");
-    if (detail.quotationShare_db && detail.quotationShare_db.trim() !== "") {
-      setQuotationYesNo(true);
-    } else {
-      setQuotationYesNo(false);
-    }
+    setDatabaseStatus(profile.accountStatus === "Raw" ? "raw" : "Client");
+    setCheckHotClient(profile.currentLabel === "Hot");
+    setQuotationYesNo(Boolean(profile.quotationShare && profile.quotationShare.trim() !== ""));
 
-    if (!detail.isActive_db) {
+    if (profile.accountStatus === "Deactivated") {
       setMsg("Client is Deactivated");
-      console.log(detail.isActive_db, typeof detail.isActive_db);
       setIsLock(true);
     } else {
       setIsLock(false);
@@ -559,7 +585,7 @@ const ClientPage = () => {
   const handleCheckboxChange = async (value) => {
     try {
       const result = await axios.put(
-        `${base_url}/clients/verified/${currentClientId}`,
+        `${base_url}/clients/workflow/${currentClientId}/verify`,
         {},
         {
           params: { userId: userLoginId?.userId },
@@ -620,6 +646,14 @@ const ClientPage = () => {
         await handlePaymentDetails();
       }
 
+      const effectiveFollowUpDate =
+        newReminderDraft.date || clientDetails.followUpDate;
+      const effectiveFollowUpTime =
+        newReminderDraft.time ||
+        (getSelectedTime && getSelectedTime !== "HH:MM:SS AM/PM"
+          ? getSelectedTime
+          : "");
+
       const clientDetailsObj = {
         clientSerialNo: clientDetails.sr_no,
         clientId: clientDetails.clientId,
@@ -645,26 +679,44 @@ const ClientPage = () => {
           value: stage.value,
         })),
         quotationShare: clientDetails.quotationShare,
-        expectedDate: clientDetails.expectedDate,
+        expectedDate: newReminderDraft.date || clientDetails.expectedDate,
         remarks: clientDetails.remarks,
         callType: clientDetails.callType,
-        followUpDate: clientDetails.followUpDate,
+        followUpDate: effectiveFollowUpDate,
         verifiedBy: clientDetails.verifiedBy,
         tracker: clientDetails.tracker,
         label: clientDetails.label,
         shopType: clientDetails.shopType,
         amountDetails: clientDetails.amountDetails,
         database: "Client",
-        followUpTime: getSelectedTime,
+        followUpTime: effectiveFollowUpTime,
         completion: clientDetails.completion,
+        reminder: {
+          id: activeReminderId,
+          isFromReminder: state?.from === "remainder" || Boolean(activeReminderId),
+          existingStatus: clientDetails.completion.status,
+          date: newReminderDraft.date || clientDetails.expectedDate,
+          time: effectiveFollowUpTime,
+          note: newReminderDraft.note || clientDetails.completion.newRemark,
+          stage:
+            (newReminderDraft.stages ?? selectedStageOptions)
+              ?.map((s) => s.label)
+              .join(", "),
+          receivedProduct:
+            (newReminderDraft.product ?? selectedUserProduct)?.[0]?.label ||
+            clientDetails.completion.receivedProduct,
+          createNew: Boolean(newReminderDraft.date),
+        },
+        isFromReminder: state?.from === "remainder" || Boolean(activeReminderId),
         additional: clientDetails.additional,
         action: "Create",
       };
 
       const result = await axios.post(
-        `${base_url}/clients/create-client-detail`,
+        `${base_url}/clients/workflow`,
         {
           ...clientDetailsObj,
+          taskId,
         },
         {
           headers: {
@@ -672,25 +724,9 @@ const ClientPage = () => {
           },
         }
       );
-      const resultHistory = await axios.post(
-        `${base_url}/history/create-history`,
-        {
-          ...clientDetailsObj, taskId: taskId
-        },
-        {
-          headers: {
-            "Content-Type": "application/json",
-          },
-        }
-      );
-      console.log(
-        "Client History Save Succressfully",
-        resultHistory.data.result
-      );
-      console.log("Client Save Succressfully", result.data.result);
 
-      if (result && resultHistory) {
-        setMsg("Client successfully Saved");
+      if (result?.data?.success) {
+        setMsg(result.data.message || "Client successfully Saved");
       }
 
       setRefreshHistory((prev) => !prev);
@@ -736,10 +772,15 @@ const ClientPage = () => {
         await handlePaymentDetails();
       }
 
-      let userResult,
-        result,
-        clientDetailsObj = {};
-      clientDetailsObj = {
+      const effectiveFollowUpDate =
+        newReminderDraft.date || clientDetails.followUpDate;
+      const effectiveFollowUpTime =
+        newReminderDraft.time ||
+        (getSelectedTime && getSelectedTime !== "HH:MM:SS AM/PM"
+          ? getSelectedTime
+          : "");
+
+      const clientDetailsObj = {
         clientSerialNo: clientDetails.sr_no,
         clientId: clientDetails.clientId,
         userId: userLoginId?.userId,
@@ -764,17 +805,34 @@ const ClientPage = () => {
           value: stage.value,
         })),
         quotationShare: clientDetails.quotationShare,
-        expectedDate: clientDetails.expectedDate,
+        expectedDate: newReminderDraft.date || clientDetails.expectedDate,
         remarks: clientDetails.remarks,
         callType: clientDetails.callType,
-        followUpDate: clientDetails.followUpDate,
+        followUpDate: effectiveFollowUpDate,
         verifiedBy: clientDetails.verifiedBy,
         database: "Client",
         label: clientDetails.label,
         tracker: clientDetails.tracker,
         completion: clientDetails.completion,
         amountDetails: clientDetails.amountDetails,
-        followUpTime: getSelectedTime,
+        followUpTime: effectiveFollowUpTime,
+        reminder: {
+          id: activeReminderId,
+          isFromReminder: state?.from === "remainder" || Boolean(activeReminderId),
+          existingStatus: clientDetails.completion.status,
+          date: newReminderDraft.date || clientDetails.expectedDate,
+          time: effectiveFollowUpTime,
+          note: newReminderDraft.note || clientDetails.completion.newRemark,
+          stage:
+            (newReminderDraft.stages ?? selectedStageOptions)
+              ?.map((s) => s.label)
+              .join(", "),
+          receivedProduct:
+            (newReminderDraft.product ?? selectedUserProduct)?.[0]?.label ||
+            clientDetails.completion.receivedProduct,
+          createNew: Boolean(newReminderDraft.date),
+        },
+        isFromReminder: state?.from === "remainder" || Boolean(activeReminderId),
         additional: clientDetails.additional,
         action: "Update",
       };
@@ -784,30 +842,19 @@ const ClientPage = () => {
         (clientDetails?.tracker?.installation_db?.completed === true &&
           clientDetails?.completion?.status === "Done")
       ) {
-        userResult = await handleSaveSubscribeUserDetails();
-      } else {
-
-        result = await axios.put(
-          `${base_url}/clients/update-client/${currentClientId}`,
-          {
-            ...clientDetailsObj,
-          }
-        );
+        await handleSaveSubscribeUserDetails();
       }
 
-      const resultHistory = await axios.post(
-        `${base_url}/history/create-history`,
+      const result = await axios.put(
+        `${base_url}/clients/workflow/${currentClientId}`,
         {
-          ...clientDetailsObj, taskId: taskId
+          ...clientDetailsObj,
+          taskId,
         }
       );
 
-      console.log("Client successfully Updated", result);
-      console.log("Client History Save Succressfully", resultHistory);
-      if (result && resultHistory) {
-        setMsg("Client Details Updated Successfully");
-      } else {
-        alert("Installation Done User successfully Updated");
+      if (result?.data?.success) {
+        setMsg(result.data.message || "Client Details Updated Successfully");
       }
       setRefreshHistory((prev) => !prev);
       setRefresh((prev) => !prev);
@@ -1006,9 +1053,11 @@ const ClientPage = () => {
   const handleDeactive = async () => {
     try {
       const result = await axios.put(
-        `${base_url}/clients/deactivate-client/${currentClientId}`
+        `${base_url}/clients/workflow/${currentClientId}/deactivate`,
+        { userId: userLoginId?.userId }
       );
       setMsg(result.data.message);
+      setRefresh((prev) => !prev);
     } catch (err) {
       console.log("internal  error", err);
     }
@@ -1046,6 +1095,18 @@ const ClientPage = () => {
       });
 
       setCurrentClientId(getClientId);
+      setActiveReminderId(null);
+      setActiveReminder(null);
+      setNewReminderDraft({
+        date: "",
+        time: "",
+        note: "",
+        product: null,
+        stages: null,
+      });
+      setIsFreshEntry(true);
+      setQuotationYesNo(false);
+      setCheckInstallation(false);
       setSelectedStageOptions([]);
       setSelectedUserProduct([]);
       setCheckHotClient(false);
@@ -1268,8 +1329,8 @@ const ClientPage = () => {
                     : "Standard Client"
                 }
                 className={`${styles.hotRingWrap} ${checkHotClient || clientDetails.label === "Hot"
-                    ? styles.hotRingHot
-                    : styles.hotRingNormal
+                  ? styles.hotRingHot
+                  : styles.hotRingNormal
                   }`}
               >
                 <FaUserClock className={styles.hoticon} />
@@ -1284,7 +1345,7 @@ const ClientPage = () => {
                   gap: "10px",
                 }}
               >
-                {databaseStatus === "raw_db" ? (
+                {databaseStatus === "raw" ? (
                   <span className={styles.verified}>
                     <BsDatabaseFillDown
                       title="Raw DB"
@@ -1586,26 +1647,74 @@ const ClientPage = () => {
             <div className={styles.feedback}>
               <div className={styles["feedback-title-group"]}>
                 <h4>Visit &amp; Follow-up</h4>
-                <div className={styles.scheduleTab}>
-                  <p
-                    onClick={() => {
-                      setStageTab("Planner");
-                    }}
-                    className={stageTab === "Planner" ? styles.scheduleTab1 : ""}
-                  >
-                    Planner
-                  </p>
-                  <p
-                    onClick={() => {
-                      setStageTab("Completion");
-                    }}
-                    className={
-                      stageTab === "Completion" ? styles.scheduleTab1 : ""
-                    }
-                  >
-                    Completion
-                  </p>
-                </div>
+                {(state?.from === "remainder" ||
+                  activeReminder ||
+                  newReminderDraft.date ||
+                  (newReminderDraft.time &&
+                    newReminderDraft.time !== "HH:MM:SS AM/PM")) && (() => {
+                      const isDraft = Boolean(
+                        newReminderDraft.date ||
+                        (newReminderDraft.time &&
+                          newReminderDraft.time !== "HH:MM:SS AM/PM")
+                      );
+                      const pillProduct = isDraft
+                        ? (newReminderDraft.product ?? selectedUserProduct)?.[0]
+                          ?.label
+                        : activeReminder?.product ||
+                        clientDetails.completion.receivedProduct ||
+                        selectedUserProduct?.[0]?.label;
+                      const pillStage = isDraft
+                        ? (newReminderDraft.stages ?? selectedStageOptions)
+                          ?.map((s) => s.label)
+                          .join(", ")
+                        : activeReminder?.stage ||
+                        clientDetails.completion.newStage ||
+                        selectedStageOptions?.map((s) => s.label).join(", ");
+                      const pillDate = isDraft
+                        ? newReminderDraft.date
+                        : activeReminder?.scheduledDate ||
+                        clientDetails.completion.newExpectedDate;
+                      const pillTime = isDraft
+                        ? newReminderDraft.time &&
+                          newReminderDraft.time !== "HH:MM:SS AM/PM"
+                          ? newReminderDraft.time
+                          : ""
+                        : activeReminder?.scheduledTime || "";
+
+                      const formattedDate = pillDate
+                        ? /^\d{4}-\d{2}-\d{2}$/.test(pillDate)
+                          ? pillDate.split("-").reverse().join("/")
+                          : pillDate
+                        : "";
+                      const pillParts = [
+                        pillProduct,
+                        pillStage,
+                        formattedDate,
+                        pillTime,
+                      ].filter(Boolean);
+
+                      return (
+                        <button
+                          type="button"
+                          className={styles.reminderSummaryPill}
+                          onClick={() => setIsReminderModalOpen(true)}
+                          title="Edit Follow-up Reminder"
+                        >
+                          <MdOutlineNotificationsActive />
+                          <span>
+                            <strong>
+                              {isDraft
+                                ? "New Reminder:"
+                                : activeReminder?.status &&
+                                  activeReminder.status !== "Pending"
+                                  ? `Reminder (${activeReminder.status}):`
+                                  : "Pending Reminder:"}
+                            </strong>{" "}
+                            {pillParts.join(" • ") || "Not set"}
+                          </span>
+                        </button>
+                      );
+                    })()}
               </div>
               <div className={styles["feedback-actions"]}>
                 <div className={styles["feedback-heading"]}>
@@ -1621,9 +1730,20 @@ const ClientPage = () => {
                 <div className={styles["feedback-btndiv"]}>
                   <button
                     type="button"
+                    className={styles.reminderBtn}
+                    onClick={() => setIsReminderModalOpen(true)}
+                  >
+                    <MdOutlineNotificationsActive />
+                    <span>
+                      {activeReminder || newReminderDraft.date
+                        ? "+ Set New Reminder"
+                        : "+ Set Reminder"}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
                     className={styles.addPaymentBtn}
                     onClick={() => {
-                      setStageTab("Planner");
                       setCheckInstallation((prev) => !prev);
                     }}
                   >
@@ -1634,13 +1754,10 @@ const ClientPage = () => {
               </div>
             </div>
 
-            {/* //================================= PLANNER
+            {/* //================================= UNIFIED VISIT & FOLLOW-UP
             ============================================================= */}
 
-            <div
-              style={{ display: stageTab === "Planner" ? "" : "none" }}
-              className={styles["feedback-layout"]}
-            >
+            <div className={styles["feedback-layout"]}>
               <div>
                 <label htmlFor="">Product</label>
                 <CustomSelect
@@ -1709,35 +1826,7 @@ const ClientPage = () => {
                     handleStageChange(selected);
                   }}
                   isMulti={true}
-                />
-              </div>
-              {checkInstallation && (
-                <PaymentSection
-                  amountDetails={clientDetails.amountDetails}
-                  onlinePaymentMode={onlinePaymentMode}
-                  onAmountChange={hanldeAmountChange}
-                  showDefaultModeOption={true}
-                  readOnlyFields={{ paidAmount: true }}
-                />
-              )}
-              <div>
-                <label htmlFor="">Follow Up Time</label>
-                <TimePickerComponent
-                  value={getSelectedTime}
-                  onTimeChange={handleTimeChange}
-                />
-              </div>
-              <div>
-                <label htmlFor=""> Expected Close Date</label>
-                <input
-                  type="date"
-                  name=""
-                  id=""
-                  className={styles.exdate}
-                  value={clientDetails.expectedDate}
-                  onChange={(e) => {
-                    handleSearchInput("expectedDate", e.target.value);
-                  }}
+                  showSelectedLabels={true}
                 />
               </div>
               <div>
@@ -1784,6 +1873,38 @@ const ClientPage = () => {
                 </select>
               </div>
               <div>
+                <label htmlFor="">Status</label>
+                <select
+                  name=""
+                  id=""
+                  className={styles.customselect}
+                  value={clientDetails.completion.status}
+                  onChange={(e) => {
+                    const nextStatus = e.target.value;
+                    setClientDetails((prev) => ({
+                      ...prev,
+                      completion: {
+                        ...prev.completion,
+                        status: nextStatus,
+                      },
+                    }));
+                    if (
+                      nextStatus === "Postponed" ||
+                      nextStatus === "Rescheduled"
+                    ) {
+                      setIsReminderModalOpen(true);
+                    }
+                  }}
+                >
+                  <option value="">--Select--</option>
+                  <option value="Done">Done</option>
+                  <option value="Postponed">Postponed</option>
+                  <option value="Cancel">Cancel</option>
+                  <option value="Defaulter">Defaulter</option>
+                  <option value="Dispatched">Dispatched</option>
+                </select>
+              </div>
+              <div>
                 <label htmlFor="">Label</label>
                 <select
                   name=""
@@ -1827,116 +1948,15 @@ const ClientPage = () => {
                   }}
                 ></textarea>
               </div>
-            </div>
-            {/* =================================== COMPLETION  ========================================================   */}
-            <div
-              style={{ display: stageTab === "Completion" ? "" : "none" }}
-              className={styles["feedback-layout"]}
-            >
-              <div>
-                <label htmlFor="">Product</label>
-                <input
-                  type="text"
-                  name=""
-                  id=""
-                  readOnly={true}
-                  className={styles.customselect}
-                  value={clientDetails.completion.receivedProduct}
+              {checkInstallation && (
+                <PaymentSection
+                  amountDetails={clientDetails.amountDetails}
+                  onlinePaymentMode={onlinePaymentMode}
+                  onAmountChange={hanldeAmountChange}
+                  showDefaultModeOption={true}
+                  readOnlyFields={{ paidAmount: true }}
                 />
-              </div>
-
-              <div>
-                <label htmlFor="">Stage</label>
-                <select
-                  name=""
-                  id=""
-                  className={styles.customselect}
-                  value={clientDetails.completion.newStage}
-                  onChange={(e) => {
-                    setClientDetails((prev) => ({
-                      ...prev,
-                      completion: {
-                        ...prev.completion,
-                        newStage: e.target.value,
-                      },
-                    }));
-                  }}
-                >
-                  <option value="">--Select--</option>
-                  {(selectNewStage || []).map((item, idx) => (
-                    <option key={idx} value={item}>
-                      {item}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label htmlFor="">Status</label>
-                <select
-                  name=""
-                  id=""
-                  className={styles.customselect}
-                  value={clientDetails.completion.status}
-                  onChange={(e) => {
-                    setClientDetails((prev) => ({
-                      ...prev,
-                      completion: {
-                        ...prev.completion,
-                        status: e.target.value,
-                      },
-                    }));
-                  }}
-                >
-                  <option value="">--Select--</option>
-                  <option value="Cancel">Cancel</option>
-                  <option value="Done">Done</option>
-                  <option value="Defaulter">Defaulter</option>
-                  <option value="Dispatched">Dispatched</option>
-                  <option value="Postponed">Postponed</option>
-                </select>
-              </div>
-              <div>
-                <label htmlFor="">Expected Close Date</label>
-                <input
-                  type="date"
-                  name=""
-                  id=""
-                  className={styles.exdate}
-                  value={clientDetails.completion.newExpectedDate}
-                  onChange={(e) => {
-                    setClientDetails((prev) => ({
-                      ...prev,
-                      completion: {
-                        ...prev.completion,
-                        newExpectedDate: e.target.value,
-                      },
-                    }));
-                  }}
-                />
-              </div>
-              <div>
-                <label htmlFor="">Follow Up Time</label>
-                <TimePickerComponent
-                  value={getSelectedNewTime || ""}
-                  onTimeChange={handleNewTimeChange}
-                />
-              </div>
-              <div className={`${styles.remarkdiv} ${styles.remarkdivFull}`}>
-                <label htmlFor="">Remark</label>
-                <textarea
-                  className={styles["remarks-field"]}
-                  value={clientDetails.completion.newRemark}
-                  onChange={(e) => {
-                    setClientDetails((prev) => ({
-                      ...prev,
-                      completion: {
-                        ...prev.completion,
-                        newRemark: e.target.value,
-                      },
-                    }));
-                  }}
-                ></textarea>
-              </div>
+              )}
             </div>
             <div className={styles.quickfeed}>
               <label htmlFor="shopClose">
@@ -2251,6 +2271,114 @@ const ClientPage = () => {
             </div>
           </div>
         )}
+        <ReminderModal
+          isOpen={isReminderModalOpen}
+          onClose={() => setIsReminderModalOpen(false)}
+          productOptions={userProductList}
+          selectedReminderProduct={
+            newReminderDraft.product !== null
+              ? newReminderDraft.product
+              : selectedUserProduct
+          }
+          onReminderProductChange={(prod) => {
+            setNewReminderDraft((prev) => ({ ...prev, product: prod }));
+            setClientDetails((prev) => ({
+              ...prev,
+              completion: {
+                ...prev.completion,
+                receivedProduct: prod?.[0]?.label || "",
+              },
+            }));
+          }}
+          stageOptions={stageOptions}
+          selectedReminderStages={
+            newReminderDraft.stages !== null
+              ? newReminderDraft.stages
+              : selectedStageOptions
+          }
+          onReminderStagesChange={(stages) => {
+            setNewReminderDraft((prev) => ({ ...prev, stages }));
+            setClientDetails((prev) => ({
+              ...prev,
+              completion: {
+                ...prev.completion,
+                newStage: stages.map((s) => s.label).join(", "),
+              },
+            }));
+          }}
+          followUpDate={newReminderDraft.date}
+          onFollowUpDateChange={(val) => {
+            setNewReminderDraft((prev) => ({ ...prev, date: val }));
+            handleSearchInput("expectedDate", val);
+            if (val) {
+              handleSearchInput("followUpDate", val);
+            }
+          }}
+          followUpTime={newReminderDraft.time}
+          onFollowUpTimeChange={(val) => {
+            setNewReminderDraft((prev) => ({ ...prev, time: val }));
+            handleTimeChange(val);
+            if (val && val !== "HH:MM:SS AM/PM") {
+              handleSearchInput("time", val);
+            }
+          }}
+          note={newReminderDraft.note}
+          onNoteChange={(val) => {
+            setNewReminderDraft((prev) => ({ ...prev, note: val }));
+            setClientDetails((prev) => ({
+              ...prev,
+              completion: { ...prev.completion, newRemark: val },
+            }));
+          }}
+          onConfirmReminder={() => {
+            const chosenStages =
+              newReminderDraft.stages !== null
+                ? newReminderDraft.stages
+                : selectedStageOptions;
+            const stageText = chosenStages.map((s) => s.label).join(", ");
+            const chosenProduct =
+              newReminderDraft.product !== null
+                ? newReminderDraft.product
+                : selectedUserProduct;
+            setClientDetails((prev) => ({
+              ...prev,
+              ...(newReminderDraft.date
+                ? {
+                  expectedDate: newReminderDraft.date,
+                  followUpDate: newReminderDraft.date,
+                }
+                : {}),
+              ...(newReminderDraft.time &&
+                newReminderDraft.time !== "HH:MM:SS AM/PM"
+                ? { time: newReminderDraft.time }
+                : {}),
+              completion: {
+                ...prev.completion,
+                receivedProduct:
+                  chosenProduct?.[0]?.label || prev.completion.receivedProduct,
+                newStage: stageText || prev.completion.newStage,
+                ...(newReminderDraft.date
+                  ? { newExpectedDate: newReminderDraft.date }
+                  : {}),
+                ...(newReminderDraft.time
+                  ? { newTime: newReminderDraft.time }
+                  : {}),
+                newRemark: newReminderDraft.note,
+              },
+            }));
+          }}
+          onClearReminder={() => {
+            setNewReminderDraft({
+              date: "",
+              time: "",
+              note: "",
+              product: null,
+              stages: null,
+            });
+            handleSearchInput("expectedDate", "");
+            handleTimeChange("");
+          }}
+        />
         {msg && (
           <MessagePortal
             message1={msg}

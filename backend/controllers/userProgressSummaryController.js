@@ -259,11 +259,24 @@ const userProgressSummary = async (result) => {
       await getAdminAssignTask()
       // console.log("B end");
     }
+    const stageDoneExpr = (stageLabel, stageKey) => ({
+      $and: [
+        { $eq: ["$completion_db.status", "Done"] },
+        {
+          $or: [
+            { $eq: ["$completion_db.newStage", stageLabel] },
+            { $in: [stageKey, { $ifNull: ["$stage_db.value", []] }] },
+            { $in: [stageLabel, { $ifNull: ["$stage_db.label", []] }] },
+          ],
+        },
+      ],
+    });
+
     const totals = await clientHistoryModel.aggregate([
       {
         $match: {
           userId_db: result.userId_db,
-          product_db: { $elemMatch: { value: product } },
+          product_db: { $elemMatch: { $or: [{ value: product }, { label: product }] } },
           date_db: result.date_db,
         }
       },
@@ -280,82 +293,60 @@ const userProgressSummary = async (result) => {
             $max: { $cond: ["$tracking_db.leads_db.completed", 1, 0] }
           },
           demo_count: {
-            $max: {
-              $cond: [
-                {
-                  $and: [
-                    { $eq: ["$completion_db.newStage", "Demo"] },
-                    { $eq: ["$completion_db.status", "Done"] }
-                  ]
-                },
-                1,
-                0]
-            }
+            $max: { $cond: [stageDoneExpr("Demo", "demo_db"), 1, 0] }
           },
           followUp_count: {
             $max: {
               $cond: [
                 {
                   $and: [
-                    { $eq: ["$completion_db.newStage", "Follow Up"] },
-                    { $eq: ["$completion_db.status", "Done"] }
-                  ]
+                    {
+                      $or: [
+                        { $eq: ["$isFromReminder", true] },
+                        { $eq: ["$isFromReminder_db", true] },
+                      ],
+                    },
+                    {
+                      $or: [
+                        { $eq: ["$completion_db.status", "Postponed"] },
+                        {
+                          $and: [
+                            { $eq: ["$completion_db.status", "Done"] },
+                            {
+                              $or: [
+                                { $eq: ["$completion_db.newStage", "Follow Up"] },
+                                { $in: ["followUp_db", { $ifNull: ["$stage_db.value", []] }] },
+                                { $in: ["Follow Up", { $ifNull: ["$stage_db.label", []] }] },
+                              ],
+                            },
+                          ],
+                        },
+                      ],
+                    },
+                  ],
                 },
                 1,
-                0]
+                0,
+              ],
             }
           },
           training_count: {
-            $max: {
-              $cond: [
-                {
-                  $and: [
-                    { $eq: ["$completion_db.newStage", "Training"] },
-                    { $eq: ["$completion_db.status", "Done"] }
-                  ]
-                },
-                1,
-                0]
-            }
+            $max: { $cond: [stageDoneExpr("Training", "training_db"), 1, 0] }
           },
           installation_count: {
             $max: {
               $cond: [
-                {
-                  $and: [
-                    { $eq: ["$completion_db.newStage", "Installation/Hosting/Sell"] },
-                    { $eq: ["$completion_db.status", "Done"] }
-                  ]
-                },
+                stageDoneExpr("Installation/Hosting/Sell", "installation_db"),
                 1,
-                0]
+                0,
+              ],
             }
           },
           recovery_count: {
-            $max: {
-              $cond: [
-                {
-                  $and: [
-                    { $eq: ["$completion_db.newStage", "Recovery"] },
-                    { $eq: ["$completion_db.status", "Done"] }
-                  ]
-                },
-                1,
-                0]
-            }
+            $max: { $cond: [stageDoneExpr("Recovery", "recovery_db"), 1, 0] }
           },
           support_count: {
-            $max: {
-              $cond: [
-                {
-                  $and: [
-                    { $eq: ["$completion_db.newStage", "Support"] },
-                    { $eq: ["$completion_db.status", "Done"] }
-                  ]
-                },
-                1,
-                0]
-            }
+            $max: { $cond: [stageDoneExpr("Support", "support_db"), 1, 0] }
           },
 
         },

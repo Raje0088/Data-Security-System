@@ -5,7 +5,18 @@ const { GenerateClientSerialNumber, searchByClientId, searchAllClientsThroughQue
      createClient, updateClient, getCheckClientIdPresent, filterClientData, CheckClientIdforExcelSheet,deactivateClientData,activateClientData ,deleteClientDBData} = require("../controllers/clientController.js")
 
 const { updateDataMergeAndDelete } = require("../controllers/DuplicateAndMergeDataController.js")
-const { getClientsAssignedToEmployee,checkAlreadyDataExist,verifyClient } = require("../controllers/clientController");
+const {
+    getClientsAssignedToEmployee,
+    checkAlreadyDataExist,
+    verifyClient,
+    getClientWorkflow,
+    createClientWorkflow,
+    updateClientWorkflow,
+    getClientVisitHistory,
+    updateClientReminderOutcome,
+    deactivateClientWorkflow,
+    verifyClientWorkflow,
+} = require("../controllers/clientController");
 router.get("/assigned-clients/:userId", getClientsAssignedToEmployee);
 
 
@@ -29,5 +40,14 @@ router.post("/check-already-exist", checkAlreadyDataExist)
 router.put("/verified/:id",verifyClient)
 router.delete("/delete-allclientIds",deleteClientDBData)
 router.post("/updateclient-merge-delete", updateDataMergeAndDelete)
+
+// Consolidated ClientPage workflow endpoints
+router.get("/workflow/:clientId", getClientWorkflow)
+router.post("/workflow", createClientWorkflow)
+router.put("/workflow/:clientId", updateClientWorkflow)
+router.get("/workflow/:clientId/visits", getClientVisitHistory)
+router.patch("/workflow/:clientId/reminders/:reminderId", updateClientReminderOutcome)
+router.put("/workflow/:clientId/deactivate", deactivateClientWorkflow)
+router.put("/workflow/:clientId/verify", verifyClientWorkflow)
 
 module.exports = router;

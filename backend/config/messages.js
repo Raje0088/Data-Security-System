@@ -68,6 +68,27 @@ const MESSAGES = Object.freeze({
     CREATE_PERMISSION_REQUIRED: "You do not have permission to manage users",
     DELETE_PERMISSION_REQUIRED: "You do not have permission to deactivate users",
   },
+  CLIENT: {
+    CREATED: "Client saved successfully",
+    UPDATED: "Client updated successfully",
+    FETCHED: "Client details fetched successfully",
+    HISTORY_FETCHED: "Client visit history fetched successfully",
+    VERIFIED: "Client verified successfully",
+    DEACTIVATED: "Client deactivated successfully",
+    NOT_FOUND: "Client not found",
+    ALREADY_SUBSCRIBER: "Client is already a subscriber; please switch to User Page",
+    BUSINESS_NAME_REQUIRED: "Primary business name is required",
+    MOBILE_REQUIRED: "Primary mobile number is required",
+    MOBILE_INVALID: "Each mobile number must be exactly 10 digits",
+    MAX_ITEMS_EXCEEDED: (field) => `At most 3 ${field} entries are allowed`,
+    DUPLICATE_CHECKED: "Duplicate check completed",
+  },
+  REMINDER: {
+    CREATED: "Reminder scheduled successfully",
+    UPDATED: "Reminder status updated successfully",
+    NOT_FOUND: "Reminder not found",
+    INVALID_DATE: "Reminder date must be in YYYY-MM-DD format",
+  },
 });
 
 module.exports = {

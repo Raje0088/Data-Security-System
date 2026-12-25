@@ -9,6 +9,7 @@ const CustomSelect = ({
   value = [],
   isMulti = true,
   showSelectAll = false,
+  showSelectedLabels = false,
   disabled = false,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -76,6 +77,12 @@ const CustomSelect = ({
   const displayText = (() => {
     if (selectedOptions.length === 0) return placeholder;
     if (!isMulti) return selectedOptions[0]?.label || placeholder;
+    if (showSelectedLabels) {
+      return selectedOptions
+        .map((item) => item?.label)
+        .filter(Boolean)
+        .join(", ");
+    }
     if (selectedOptions.length === 1) {
       return selectedOptions[0]?.label || "1 selected";
     }

@@ -1,4 +1,5 @@
 const mongoose = require("mongoose")
+const { CLIENT_ACCOUNT_STATUS } = require("../config/constants")
 
 
 const clientSubscriptionSchema = new mongoose.Schema({
@@ -37,6 +38,17 @@ const clientSubscriptionSchema = new mongoose.Schema({
     date_db: String,
     isActive_db: { type: Boolean, default: true },
     isSubscriber_db: { type: Boolean, default: true },
+    accountStatus: {
+        type: String,
+        enum: Object.values(CLIENT_ACCOUNT_STATUS),
+        default: CLIENT_ACCOUNT_STATUS.SUBSCRIBER,
+        index: true,
+    },
+    activeReminderId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "remainderModel",
+        default: null,
+    },
     totalAmount_db: { type: Number, default: 0 },
     paidAmount_db: { type: Number, default: 0 },
     label_db: String,

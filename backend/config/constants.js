@@ -87,6 +87,65 @@ const SOCKET_ROOMS = Object.freeze({
   userRoom: (userId) => `userRoom:${userId}`,
 });
 
+// Client Page & Reminder lifecycle fixed enums
+const CLIENT_ACCOUNT_STATUS = Object.freeze({
+  RAW: "Raw",
+  ACTIVE: "Active",
+  SUBSCRIBER: "Subscriber",
+  DEACTIVATED: "Deactivated",
+});
+
+const CLIENT_LABELS = Object.freeze({
+  NONE: "",
+  HOT: "Hot",
+  INTERESTED: "Interested",
+  LESS_INTERESTED: "Less Interested",
+  LOST: "Lost",
+});
+
+const CALL_TYPES = Object.freeze({
+  OUT_BOUND: "Out-bound",
+  IN_BOUND: "In-bound",
+});
+
+const SHOP_TYPES = Object.freeze({
+  RETAIL: "Retail",
+  WHOLE_SALER: "Whole Saler",
+  FITTER: "Fitter",
+});
+
+const REMINDER_STATUS = Object.freeze({
+  PENDING: "Pending",
+  DONE: "Done",
+  POSTPONED: "Postponed",
+  RESCHEDULED: "Rescheduled",
+  CANCELLED: "Cancel",
+});
+
+const CLIENT_STAGES = Object.freeze([
+  "Demo",
+  "Follow Up",
+  "Installation/Hosting/Sell",
+  "Training",
+  "Support",
+  "AMC",
+  "Recovery",
+]);
+
+const RECORD_CATEGORIES = Object.freeze({
+  CLIENT: "Client",
+  USER: "User",
+  RAW: "Raw",
+});
+
+const CLIENT_VISIT_ACTIONS = Object.freeze({
+  CREATE: "Create",
+  UPDATE: "Update",
+  DEACTIVATE: "Deactivate",
+  ACTIVATE: "Activate",
+  VERIFY: "Verify",
+});
+
 module.exports = {
   HTTP_STATUS,
   ERROR_CODES,
@@ -99,4 +158,12 @@ module.exports = {
   PERMISSION_ACTION_LIST,
   REQUEST_LIMITS,
   SOCKET_ROOMS,
+  CLIENT_ACCOUNT_STATUS,
+  CLIENT_LABELS,
+  CALL_TYPES,
+  SHOP_TYPES,
+  REMINDER_STATUS,
+  CLIENT_STAGES,
+  CLIENT_VISIT_ACTIONS,
+  RECORD_CATEGORIES,
 };

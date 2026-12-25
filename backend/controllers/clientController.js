@@ -5,6 +5,10 @@ const { UserModel } = require("../models/user.js")
 const { getNextGobalCounterSequence } = require("../utils/getNextSequence.js")
 const { applyRBAC, applyRBACwithoutProduct } = require("../utils/RBAC.js")
 const { getDateAndTime, } = require("../utils/getLocalTimeAndDate.js")
+const { MESSAGES } = require("../config/messages")
+const { sendSuccess, sendCreated } = require("../utils/apiResponse")
+const { parseClientWorkflowDTO } = require("../dto/client.dto")
+const clientService = require("../services/client.service")
 
 const currentDateAndTime = getDateAndTime()
 const currentDate = currentDateAndTime.split("T")[0]
@@ -173,7 +177,7 @@ const updateClient = async (req, res) => {
 
         const oldClient = await clientModel.findOne({ client_id: clientId, })
         if (!oldClient) {
-            res.status(404).json({ message: "client not found" })
+            return res.status(404).json({ message: "client not found" })
         }
 
         const { clientSerialNo, userId, bussinessNames, clientName,
@@ -698,4 +702,106 @@ const deleteClientDBData = async (req, res) => {
     }
 }
 
-module.exports = {activateClientData, searchAllClientsThroughQuery, verifyClient, checkAlreadyDataExist, CheckClientIdforExcelSheet, filterClientData, searchByClientId, GenerateClientSerialNumber, createClient, updateClient, getClientsAssignedToEmployee, getCheckClientIdPresent, deactivateClientData ,deleteClientDBData}
+// Consolidated ClientPage workflow endpoints (Client + History + Reminder)
+const getClientWorkflow = async (req, res) => {
+    const data = await clientService.getClientDetail(req.params.clientId)
+    return sendSuccess(res, {
+        message: MESSAGES.CLIENT.FETCHED,
+        data,
+    })
+}
+
+const createClientWorkflow = async (req, res) => {
+    const dto = parseClientWorkflowDTO(req.body)
+    const data = await clientService.saveClientWorkflow(dto, {
+        isUpdate: false,
+        actorId: req.user?.userId || dto.userId,
+    })
+    return sendCreated(res, {
+        message: MESSAGES.CLIENT.CREATED,
+        data,
+    })
+}
+
+const updateClientWorkflow = async (req, res) => {
+    const dto = parseClientWorkflowDTO({
+        ...req.body,
+        clientId: req.params.clientId,
+    })
+    const data = await clientService.saveClientWorkflow(dto, {
+        isUpdate: true,
+        actorId: req.user?.userId || dto.userId,
+    })
+    return sendSuccess(res, {
+        message: MESSAGES.CLIENT.UPDATED,
+        data,
+    })
+}
+
+const getClientVisitHistory = async (req, res) => {
+    const visits = await clientService.getVisitHistory(
+        req.params.clientId,
+        req.query.sort
+    )
+    return sendSuccess(res, {
+        message: MESSAGES.CLIENT.HISTORY_FETCHED,
+        data: visits,
+        meta: { total: visits.length },
+    })
+}
+
+const updateClientReminderOutcome = async (req, res) => {
+    const reminder = await clientService.updateReminderOutcome(
+        req.params.clientId,
+        req.params.reminderId,
+        req.body
+    )
+    return sendSuccess(res, {
+        message: MESSAGES.REMINDER.UPDATED,
+        data: reminder,
+    })
+}
+
+const deactivateClientWorkflow = async (req, res) => {
+    const profile = await clientService.deactivateClient(req.params.clientId)
+    return sendSuccess(res, {
+        message: MESSAGES.CLIENT.DEACTIVATED,
+        data: profile,
+    })
+}
+
+const verifyClientWorkflow = async (req, res) => {
+    const verifiedBy = String(req.query.userId || req.user?.userId || "").trim()
+    const profile = await clientService.verifyClient(
+        req.params.clientId,
+        verifiedBy
+    )
+    return sendSuccess(res, {
+        message: MESSAGES.CLIENT.VERIFIED,
+        data: profile,
+    })
+}
+
+module.exports = {
+    activateClientData,
+    searchAllClientsThroughQuery,
+    verifyClient,
+    checkAlreadyDataExist,
+    CheckClientIdforExcelSheet,
+    filterClientData,
+    searchByClientId,
+    GenerateClientSerialNumber,
+    createClient,
+    updateClient,
+    getClientsAssignedToEmployee,
+    getCheckClientIdPresent,
+    deactivateClientData,
+    deleteClientDBData,
+    getClientWorkflow,
+    createClientWorkflow,
+    updateClientWorkflow,
+    getClientVisitHistory,
+    updateClientReminderOutcome,
+    deactivateClientWorkflow,
+    verifyClientWorkflow,
+}

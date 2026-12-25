@@ -80,6 +80,8 @@ const MESSAGES = Object.freeze({
     BUSINESS_NAME_REQUIRED: "Primary business name is required",
     MOBILE_REQUIRED: "Primary mobile number is required",
     MOBILE_INVALID: "Each mobile number must be exactly 10 digits",
+    PINCODE_INVALID: "Pincode must be exactly 6 digits",
+    PINCODE_NOT_FOUND: "Pincode not found. !Please contact to superadmin",
     MAX_ITEMS_EXCEEDED: (field) => `At most 3 ${field} entries are allowed`,
     DUPLICATE_CHECKED: "Duplicate check completed",
   },

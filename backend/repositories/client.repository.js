@@ -1,6 +1,7 @@
 const { clientModel } = require("../models/clientModel");
 const { clientHistoryModel } = require("../models/historyModel");
 const { rawDataModel } = require("../models/rawDataModel");
+const { pinCodeModel } = require("../models/dumpIndiaData");
 const { clientSubscriptionModel } = require("../models/clientSubscriptionModel");
 const { remainderModel } = require("../models/remainderModel");
 const {
@@ -150,6 +151,11 @@ function buildSocketReminderPayload(reminder) {
     taskId_db: reminder.taskId,
     ...reminder,
   };
+}
+
+async function findPincode(pincode) {
+  if (!pincode) return null;
+  return pinCodeModel.findOne({ pincode_db: String(pincode).trim() }).lean();
 }
 
 async function checkSubscriberExists(clientId) {
@@ -463,6 +469,7 @@ async function verifyClient(clientId, verifiedBy) {
 }
 
 module.exports = {
+  findPincode,
   checkSubscriberExists,
   findClientOrRawByClientId,
   findVisitsByClientId,

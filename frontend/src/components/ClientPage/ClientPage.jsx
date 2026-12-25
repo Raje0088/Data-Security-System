@@ -4,7 +4,6 @@ import axios from "axios";
 import styles from "./ClientPage.module.css";
 import { BsShieldCheck } from "react-icons/bs";
 import { BsShieldX } from "react-icons/bs";
-import { BsDatabaseFillDown } from "react-icons/bs";
 import { FaAngleRight } from "react-icons/fa6";
 import { FaAngleLeft } from "react-icons/fa6";
 import AddField from "./AddField";
@@ -12,7 +11,6 @@ import History from "../HistoryPage/History";
 import { data, useNavigate, useLocation } from "react-router-dom";
 import TimePickerComponent from "../../UI/TimePickerComponent";
 import CustomSelect from "../../components/CustomSelect";
-import { FaFileSignature } from "react-icons/fa6";
 import { FaUserClock } from "react-icons/fa6";
 import { FaRegClock } from "react-icons/fa6";
 import { FaRegCalendar } from "react-icons/fa6";
@@ -38,9 +36,7 @@ const ClientPage = () => {
   const [loading, setLoading] = useState(false);
   const [verifiedByEmployee, setVerifiedByEmploye] = useState("");
   const [quotationYesNo, setQuotationYesNo] = useState(false);
-  const [feedback, setFeedback] = useState(false);
   const [isUnsavedNewForm, setIsUnsavedNewForm] = useState(false);
-  const [getSelectedNewTime, setGetSelectedNewTime] = useState("");
   const initialClientDetails = {
     sr_no: "",
     clientId: "",
@@ -126,7 +122,6 @@ const ClientPage = () => {
   const [selectedStageOptions, setSelectedStageOptions] = useState([]);
   const [userProductList, setUserProductList] = useState([]);
   const [refresh, setRefresh] = useState(false);
-  const [databaseStatus, setDatabaseStatus] = useState(true);
   const [taskClientIdArray, setTaskClientIdArray] = useState([]);
   const [taskIndex, setTaskIndex] = useState(0);
   const [currentClientId, setCurrentClientId] = useState("");
@@ -136,7 +131,6 @@ const ClientPage = () => {
   const [currentClientCount, setCurrentClientCount] = useState(1);
   const [isFreshEntry, setIsFreshEntry] = useState(true); //USE FOR TOGGLE BETWEEN SAVE /UPDATE BUTTON IT SHOW DATA EXIST IN CLIENT HISTORY DB OR NOT
   const [checkInstallation, setCheckInstallation] = useState(false);
-  const [checkHotClient, setCheckHotClient] = useState(false);
   const [checkDisplaySearchClients, setCheckDisplaySearchClients] =
     useState(false); //CHECK IF DUPLICATE FOUND SHOW ALL CLIENT IN MODAL
   const [allSearchClientData, setAllSearchClientData] = useState([]);
@@ -144,9 +138,16 @@ const ClientPage = () => {
   const [refreshHistory, setRefreshHistory] = useState(false);
   const [isNewDataEntry, setIsNewDataEntry] = useState(true);
   const [isNewDataExist, setIsNewDataExist] = useState(false);
-  const [stageTab, setStageTab] = useState("Planner");
-  const [selectNewStage, setSelectNewStage] = useState([]);
-  const [msg, setMsg] = useState("");
+  const [verifiedPincode, setVerifiedPincode] = useState("");
+  const [popup, setPopup] = useState(null);
+  const showPopup = (message1, options = {}) => {
+    setPopup({
+      message1,
+      message2: "",
+      type: "info",
+      ...options,
+    });
+  };
   const [isLock, setIsLock] = useState(false);
   const [amountHandle, setAmountHandle] = useState({
     prevTotal: 0,
@@ -191,15 +192,6 @@ const ClientPage = () => {
     return TodaysDate;
   }
 
-  useEffect(() => {
-    setClientDetails((prev) => ({
-      ...prev,
-      completion: {
-        ...prev.completion,
-        newTime: getSelectedNewTime,
-      },
-    }));
-  }, [getSelectedNewTime]);
   //ONLY TO MANAGE STATES COMING FROM OTHER ROUTES
   useEffect(() => {
     if (!state) {
@@ -216,8 +208,6 @@ const ClientPage = () => {
         setActivedBackButton(true);
       } else if (state?.from === "remainder") {
         setTaskDetails([state?.id]);
-        setStageTab("Completion");
-        setSelectNewStage((state.stg || []).map((stage) => stage));
         setTaskId(state.taskId)
       } else if (state?.from === "assignWork") {
         setTaskDetails(state.ids);
@@ -269,22 +259,28 @@ const ClientPage = () => {
         const payload = res.data?.data;
 
         if (payload?.isSubscriber) {
-          setMsg("User already exists in Subscriber DB");
           setIsLock(true);
-          const isConfirm = window.confirm(
-            "User Found. !Please Switch to User Page"
-          );
-          if (isConfirm) {
-            navigate("/userpage", {
-              state: {
-                id: currentClientId,
-                from: "clientpage",
-              },
-            });
-          }
+          showPopup("User already exists in Subscriber DB.", {
+            type: "warning",
+            title: "Switch to User Page",
+            message2: "Do you want to open this client in User Page?",
+            confirmText: "Switch to User Page",
+            cancelText: "Stay Here",
+            onConfirm: () => {
+              setPopup(null);
+              navigate("/userpage", {
+                state: {
+                  id: currentClientId,
+                  from: "clientpage",
+                },
+              });
+            },
+          });
         }
 
         if (payload?.profile) {
+          setIsNewDataEntry(false);
+          setIsNewDataExist(false);
           setIsFreshEntry(payload.source === "raw");
           mapWorkflowClientDetails(payload);
         }
@@ -378,6 +374,14 @@ const ClientPage = () => {
       shopType: profile.shopType || "Retail",
       website: profile.website || "",
       database: profile.accountStatus === "Raw" ? "raw" : "Client",
+      tracker: {
+        ...initialClientDetails.tracker,
+        ...(profile.tracker || {}),
+      },
+      additional: {
+        ...initialClientDetails.additional,
+        ...(profile.additional || {}),
+      },
       amountDetails: {
         totalAmount: profile.amountDetails?.totalAmount || "",
         paidAmount: profile.amountDetails?.paidAmount || "",
@@ -411,18 +415,15 @@ const ClientPage = () => {
     });
     if (activeReminder?.scheduledTime) {
       setGetSelectedTime(activeReminder.scheduledTime);
-      setGetSelectedNewTime(activeReminder.scheduledTime);
     }
     setVerifiedByEmploye(profile.verifiedBy || "");
     setClientDetails(mappedClient);
     setOriginalData(JSON.parse(JSON.stringify(mappedClient)));
     setLoading(false);
-    setDatabaseStatus(profile.accountStatus === "Raw" ? "raw" : "Client");
-    setCheckHotClient(profile.currentLabel === "Hot");
     setQuotationYesNo(Boolean(profile.quotationShare && profile.quotationShare.trim() !== ""));
 
     if (profile.accountStatus === "Deactivated") {
-      setMsg("Client is Deactivated");
+      showPopup("Client is Deactivated", { type: "warning", title: "Deactivated Client" });
       setIsLock(true);
     } else {
       setIsLock(false);
@@ -431,33 +432,49 @@ const ClientPage = () => {
 
   //WHEN PINCODE ENTER AUTO FETCH STATE,DISTRICT, DEBOUNCING USED [DONE]
   useEffect(() => {
+    const trimmedPin = String(clientDetails.pincode || "").trim();
+    if (!trimmedPin) {
+      setVerifiedPincode("");
+      return;
+    }
+    if (!/^\d{6}$/.test(trimmedPin)) {
+      setVerifiedPincode("");
+      return;
+    }
+
     const delayDebounce = setTimeout(() => {
-      if (clientDetails.pincode?.length === 6) {
-        const fetch = async () => {
-          const searching = {
-            pincode: clientDetails.pincode,
-          };
-          try {
-            const pincode = await axios.get(
-              `${base_url}/pincode/search-pincode`,
-              {
-                params: searching,
-              }
-            );
-            const pin = pincode.data.results;
-            setClientDetails((prev) => ({
-              ...prev,
-              district: pin.district_db,
-              state: pin.state_db,
-              country: pin.country_db,
-            }));
-          } catch (err) {
-            console.error("Error fetching pincodes:", err);
-            setMsg(err?.response?.data?.message);
-          }
-        };
-        fetch();
-      }
+      const fetchPincodeDetails = async () => {
+        try {
+          const pincodeRes = await axios.get(
+            `${base_url}/pincode/search-pincode`,
+            {
+              params: { pincode: trimmedPin },
+            }
+          );
+          const pin = pincodeRes.data.results;
+          setVerifiedPincode(trimmedPin);
+          setClientDetails((prev) => ({
+            ...prev,
+            district: pin.district_db,
+            state: pin.state_db,
+            country: pin.country_db,
+          }));
+        } catch (err) {
+          console.error("Error fetching pincodes:", err);
+          setVerifiedPincode("");
+          setClientDetails((prev) => ({
+            ...prev,
+            district: "",
+            state: "",
+          }));
+          showPopup(
+            err?.response?.data?.message ||
+            "Pincode not found. !Please contact to superadmin",
+            { type: "warning", title: "Invalid Pincode" }
+          );
+        }
+      };
+      fetchPincodeDetails();
     }, 500);
     return () => clearTimeout(delayDebounce);
   }, [clientDetails.pincode, currentClientId]);
@@ -497,13 +514,14 @@ const ClientPage = () => {
   //CHECING RECORD ALREADY EXIST IN DB OR NOT [DONE]
   useEffect(() => {
     if (
+      !loading &&
+      isNewDataEntry &&
       clientDetails.bussinessNames?.length > 0 &&
-      clientDetails.numbers[0].value !== "" &&
+      clientDetails.numbers[0]?.value !== "" &&
       clientDetails.emails?.length > 0 &&
-      clientDetails.pincode.trim().length === 6 &&
-      clientDetails.state.trim() &&
-      clientDetails.district.trim()
-      && isNewDataEntry
+      clientDetails.pincode?.trim().length === 6 &&
+      clientDetails.state?.trim() &&
+      clientDetails.district?.trim()
     ) {
       const debouncing = setTimeout(async () => {
         try {
@@ -515,11 +533,13 @@ const ClientPage = () => {
             }
           );
           if (result?.data?.totalCount > 0) {
-            alert(result.data.message);
-            // setMsg(result.data.message)
             setIsNewDataExist(true);
             setCheckDisplaySearchClients(true);
             setAllSearchClientData(result?.data);
+            showPopup(result.data.message || "Client already exists in database", {
+              type: "warning",
+              title: "Duplicate Record",
+            });
           } else {
             setIsNewDataExist(false);
           }
@@ -564,15 +584,6 @@ const ClientPage = () => {
     }
   };
 
-  //TIMEPICKER FOR NEW TIME IN COMPLETION [DONE]
-  const handleNewTimeChange = (time) => {
-    if (!time || time === "HH:MM:SS AM/PM") {
-      setGetSelectedNewTime("NA"); // ✅ use null, not "NA"
-    } else {
-      setGetSelectedNewTime(time);
-    }
-  };
-
   const handleSelectedUserProduct = (selectedOptions) => {
     setSelectedUserProduct(selectedOptions);
   };
@@ -591,7 +602,9 @@ const ClientPage = () => {
           params: { userId: userLoginId?.userId },
         }
       );
-      alert(result.data.message);
+      showPopup(result.data.message || "Client verified successfully", {
+        type: "success",
+      });
       setRefresh((prev) => !prev);
     } catch (err) {
       console.log("internal error", err);
@@ -599,26 +612,93 @@ const ClientPage = () => {
     console.log("verified", value);
   };
 
+  // Shared pre-submit validation for Save & Update (contacts + pincode existence)
+  const validateClientBeforeSubmit = async () => {
+    if (!clientDetails.bussinessNames[0]?.value) {
+      showPopup("First business name cannot be empty", {
+        type: "warning",
+        title: "Validation Required",
+      });
+      return false;
+    }
+    if (!clientDetails.numbers[0]?.value) {
+      showPopup("First Mobile field cannot be empty", {
+        type: "warning",
+        title: "Validation Required",
+      });
+      return false;
+    }
+    if (clientDetails.numbers[0]?.value.length > 0 && clientDetails.numbers[0]?.value.length !== 10) {
+      showPopup("First Mobile field must be 10 digits", {
+        type: "warning",
+        title: "Invalid Mobile Number",
+      });
+      return false;
+    }
+    if (clientDetails.numbers[1]?.value.length > 0 && clientDetails.numbers[1]?.value.length !== 10) {
+      showPopup("Second Mobile field must be 10 digits", {
+        type: "warning",
+        title: "Invalid Mobile Number",
+      });
+      return false;
+    }
+    if (clientDetails.numbers[2]?.value.length > 0 && clientDetails.numbers[2]?.value.length !== 10) {
+      showPopup("Third Mobile field must be 10 digits", {
+        type: "warning",
+        title: "Invalid Mobile Number",
+      });
+      return false;
+    }
+
+    const trimmedPin = String(clientDetails.pincode || "").trim();
+    if (trimmedPin) {
+      if (!/^\d{6}$/.test(trimmedPin)) {
+        setVerifiedPincode("");
+        showPopup("Pincode must be exactly 6 digits", {
+          type: "warning",
+          title: "Invalid Pincode",
+        });
+        return false;
+      }
+      if (verifiedPincode !== trimmedPin) {
+        try {
+          const pincodeRes = await axios.get(
+            `${base_url}/pincode/search-pincode`,
+            { params: { pincode: trimmedPin } }
+          );
+          const pin = pincodeRes.data.results;
+          setVerifiedPincode(trimmedPin);
+          setClientDetails((prev) => ({
+            ...prev,
+            district: pin.district_db,
+            state: pin.state_db,
+            country: pin.country_db,
+          }));
+        } catch (err) {
+          setVerifiedPincode("");
+          showPopup(
+            err?.response?.data?.message ||
+            "Pincode not found. !Please contact to superadmin",
+            { type: "warning", title: "Invalid Pincode" }
+          );
+          return false;
+        }
+      }
+    }
+    return true;
+  };
+
   //SAVE NEW CLIENT DETAILS IN CLIENT DB [DONE]
   const handleSaveClientDetails = async () => {
     if (isNewDataExist) {
-      return alert("Record already exist in Database");
+      showPopup("Record already exists in database", {
+        type: "warning",
+        title: "Duplicate Record",
+      });
+      return;
     }
-    if (!clientDetails.bussinessNames[0]?.value) {
-      return alert("First business name cannot be Empty");
-    }
-    if (!clientDetails.numbers[0]?.value) {
-      return alert("First Mobile Field cannot be Empty");
-    }
-    if (clientDetails.numbers[0]?.value.length > 0 && clientDetails.numbers[0]?.value.length !== 10) {
-      return alert("First Mobile Field must be 10 digit");
-    }
-    if (clientDetails.numbers[1]?.value.length > 0 && clientDetails.numbers[1]?.value.length !== 10) {
-      return alert("Second Mobile Field must be 10 digit");
-    }
-    if (clientDetails.numbers[2]?.value.length > 0 && clientDetails.numbers[2]?.value.length !== 10) {
-      return alert("Third Mobile Field must be 10 digit");
-    }
+    const isValid = await validateClientBeforeSubmit();
+    if (!isValid) return;
     try {
       if (isNewDataEntry) {
         clientDetails.tracker.new_data_db = { completed: true };
@@ -726,7 +806,9 @@ const ClientPage = () => {
       );
 
       if (result?.data?.success) {
-        setMsg(result.data.message || "Client successfully Saved");
+        showPopup(result.data.message || "Client successfully saved", {
+          type: "success",
+        });
       }
 
       setRefreshHistory((prev) => !prev);
@@ -735,8 +817,9 @@ const ClientPage = () => {
     } catch (err) {
       console.log("internal err", err);
       if (err) {
-        return setMsg(
-          err && err.response && err.response.data && err.response.data.message
+        showPopup(
+          err?.response?.data?.message || "Failed to save client details",
+          { type: "error" }
         );
       }
     }
@@ -744,21 +827,8 @@ const ClientPage = () => {
 
   //UPDATE EXISTING CLIENT DETAILS IN CLIENT DB [DONE]
   const handleUpdateClientDetails = async () => {
-    if (!clientDetails.bussinessNames[0]?.value) {
-      return alert("First business name cannot be Empty");
-    }
-    if (!clientDetails.numbers[0]?.value) {
-      return alert("First Mobile Field cannot be Empty");
-    }
-    if (clientDetails.numbers[0]?.value.length > 0 && clientDetails.numbers[0]?.value.length !== 10) {
-      return alert("First Mobile Field must be 10 digit");
-    }
-    if (clientDetails.numbers[1]?.value.length > 0 && clientDetails.numbers[1]?.value.length !== 10) {
-      return alert("Second Mobile Field must be 10 digit");
-    }
-    if (clientDetails.numbers[2]?.value.length > 0 && clientDetails.numbers[2]?.value.length !== 10) {
-      return alert("Third Mobile Field must be 10 digit");
-    }
+    const isValid = await validateClientBeforeSubmit();
+    if (!isValid) return;
     try {
       clientDetails.tracker.new_calls_db = { completed: true };
 
@@ -854,14 +924,19 @@ const ClientPage = () => {
       );
 
       if (result?.data?.success) {
-        setMsg(result.data.message || "Client Details Updated Successfully");
+        showPopup(result.data.message || "Client details updated successfully", {
+          type: "success",
+        });
       }
       setRefreshHistory((prev) => !prev);
       setRefresh((prev) => !prev);
       setIsNewDataEntry(false);
     } catch (err) {
       console.log("internal error", err);
-      setMsg(err?.response?.data?.message);
+      showPopup(
+        err?.response?.data?.message || "Failed to update client details",
+        { type: "error" }
+      );
     }
   };
 
@@ -917,7 +992,7 @@ const ClientPage = () => {
       );
 
       if (result) {
-        alert("User successfully Saved");
+        showPopup("Subscriber user saved successfully", { type: "success" });
       }
       setRefresh((prev) => !prev);
       setIsNewDataEntry(false);
@@ -985,11 +1060,15 @@ const ClientPage = () => {
       setAllSearchClientData(result.data);
     } catch (err) {
       console.log("internal error", err);
-      setMsg(err?.response.data?.message);
+      showPopup(err?.response?.data?.message || "Search failed", {
+        type: "error",
+      });
     }
   };
 
   const handleClientIdClick = (clickId) => {
+    setIsNewDataEntry(false);
+    setIsNewDataExist(false);
     setCurrentClientId(clickId);
   };
 
@@ -998,7 +1077,7 @@ const ClientPage = () => {
     setSelectedUserProduct([]);
     setSelectedStageOptions([]);
     handleTimeChange("HH:MM:SS AM/PM");
-    handleNewTimeChange("HH:MM:SS AM/PM");
+    setQuotationYesNo(false);
     setCheckInstallation(false);
     setClientDetails((prev) => ({
       ...prev,
@@ -1017,17 +1096,10 @@ const ClientPage = () => {
         newStage: "",
       },
       tracker: {
-        new_data_db: { completed: false },
-        leads_db: { completed: false },
-        training_db: { completed: false },
-        followUp_db: { completed: false },
-        installation_db: { completed: false },
-        demo_db: { completed: false },
-        amc_db: { completed: false },
-        recovery_db: { completed: false },
-        target_db: { completed: false },
-        new_calls_db: { completed: false },
-        support_db: { completed: false },
+        ...initialClientDetails.tracker,
+      },
+      additional: {
+        ...initialClientDetails.additional,
       },
       amountDetails: {
         totalAmount: "",
@@ -1056,7 +1128,9 @@ const ClientPage = () => {
         `${base_url}/clients/workflow/${currentClientId}/deactivate`,
         { userId: userLoginId?.userId }
       );
-      setMsg(result.data.message);
+      showPopup(result.data.message || "Client deactivated", {
+        type: "success",
+      });
       setRefresh((prev) => !prev);
     } catch (err) {
       console.log("internal  error", err);
@@ -1105,14 +1179,14 @@ const ClientPage = () => {
         stages: null,
       });
       setIsFreshEntry(true);
+      setIsNewDataEntry(true);
+      setIsNewDataExist(false);
+      setVerifiedPincode("");
       setQuotationYesNo(false);
       setCheckInstallation(false);
       setSelectedStageOptions([]);
       setSelectedUserProduct([]);
-      setCheckHotClient(false);
-      setFeedback(false);
       handleTimeChange("HH:MM:SS AM/PM");
-      handleNewTimeChange("HH:MM:SS AM/PM");
     } catch (err) {
       console.log("internal errro", err);
     }
@@ -1150,7 +1224,7 @@ const ClientPage = () => {
         }
       );
       console.log("payment done", result);
-      setMsg("Payment done");
+      showPopup("Payment done", { type: "success" });
     } catch (err) {
       console.log("internal error", err);
     }
@@ -1187,7 +1261,6 @@ const ClientPage = () => {
     }
     setIsUnsavedNewForm(false);
     handleTimeChange("HH:MM:SS AM/PM");
-    setStageTab("Planner");
     setIsUserDB(false);
     setIsNewDataEntry(false)
   };
@@ -1215,7 +1288,6 @@ const ClientPage = () => {
 
     setIsUnsavedNewForm(false);
     handleTimeChange("HH:MM:SS AM/PM");
-    setStageTab("Planner");
     setIsUserDB(false);
     setIsNewDataEntry(false)
   };
@@ -1288,7 +1360,10 @@ const ClientPage = () => {
 
     // ✅ Rule: if newAmount > totalAmount → reset newAmount, keep paid = prevPaid
     if (updatedPaidAmount > totalAmount) {
-      alert("Paid Amount cannot exceed TotalCost");
+      showPopup("Paid Amount cannot exceed Total Cost", {
+        type: "warning",
+        title: "Invalid Amount",
+      });
       newAmount = 0;
       updatedPaidAmount = prevPaidAmount; // rollback to previous paid only
       balanceAmount = totalAmount - updatedPaidAmount;
@@ -1322,19 +1397,22 @@ const ClientPage = () => {
               <h2>
                 <strong>Client</strong> Details
               </h2>
-              <span
-                title={
-                  checkHotClient || clientDetails.label === "Hot"
-                    ? "Hot Client"
-                    : "Standard Client"
-                }
-                className={`${styles.hotRingWrap} ${checkHotClient || clientDetails.label === "Hot"
-                  ? styles.hotRingHot
-                  : styles.hotRingNormal
-                  }`}
-              >
-                <FaUserClock className={styles.hoticon} />
-              </span>
+              {(clientDetails.label === "Hot" ||
+                clientDetails.label === "Interested") && (
+                  <span
+                    title={
+                      clientDetails.label === "Hot"
+                        ? "Hot Client"
+                        : "Interested Client"
+                    }
+                    className={`${styles.hotRingWrap} ${clientDetails.label === "Hot"
+                      ? styles.hotRingHot
+                      : styles.hotRingNormal
+                      }`}
+                  >
+                    <FaUserClock className={styles.hoticon} />
+                  </span>
+                )}
             </div>
             <div className={styles.db}>
               <div
@@ -1345,87 +1423,48 @@ const ClientPage = () => {
                   gap: "10px",
                 }}
               >
-                {databaseStatus === "raw" ? (
-                  <span className={styles.verified}>
-                    <BsDatabaseFillDown
-                      title="Raw DB"
+                <span className={styles.verified}>
+                  {verifiedByEmployee ? (
+                    <span
                       style={{
-                        color: "red",
-                        backgroundColor: "white",
-                        fontSize: "18px",
-                        borderRadius: "5px",
+                        display: "flex",
+                        gap: "10px",
+                        alignItems: "center",
+                        justifyContent: "center",
                       }}
-                    />
-                  </span>
-                ) : databaseStatus === "Client" ? (
-                  <span className={styles.verified}>
-                    {verifiedByEmployee ? (
-                      <span
+                    >
+                      Verified by {verifiedByEmployee}
+                      <BsShieldCheck
                         style={{
-                          display: "flex",
-                          gap: "10px",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          // background: "red",
-                        }}
-                      >
-                        {" "}
-                        Verified by {verifiedByEmployee}
-                        <BsShieldCheck
-                          style={{
-                            color: "green",
-                            backgroundColor: "white",
-                            fontSize: "18px",
-                            borderRadius: "20px",
-                          }}
-                        />
-                      </span>
-                    ) : (
-                      <span
-                        style={{
-                          display: "flex",
-                          gap: "10px",
-                          alignItems: "center",
-                          justifyContent: "center",
+                          color: "green",
                           backgroundColor: "white",
+                          fontSize: "18px",
+                          borderRadius: "20px",
                         }}
-                      >
-                        {" "}
-                        Verified
-                        <BsShieldX
-                          style={{
-                            color: "red",
-                            backgroundColor: "white",
-                            fontSize: "18px",
-                            borderRadius: "20px",
-                          }}
-                        />{" "}
-                      </span>
-                    )}
-                    <BsDatabaseFillDown
-                      title="Client DB"
+                      />
+                    </span>
+                  ) : (
+                    <span
                       style={{
-                        color: "blue",
+                        display: "flex",
+                        gap: "10px",
+                        alignItems: "center",
+                        justifyContent: "center",
                         backgroundColor: "white",
-                        fontSize: "18px",
-                        borderRadius: "5px",
                       }}
-                    />
-                  </span>
-                ) : (
-                  <span className={styles.verified}>
-                    {" "}
-                    Verified
-                    <BsShieldX
-                      style={{
-                        color: "red",
-                        backgroundColor: "white",
-                        fontSize: "18px",
-                        borderRadius: "20px",
-                      }}
-                    />{" "}
-                  </span>
-                )}
+                    >
+                      Verified
+                      <BsShieldX
+                        style={{
+                          color: "red",
+                          backgroundColor: "white",
+                          fontSize: "18px",
+                          borderRadius: "20px",
+                        }}
+                      />
+                    </span>
+                  )}
+                </span>
                 {(userLoginId?.roleType === "Superadmin" ||
                   userLoginId?.roleType === "Admin") &&
                   (verifiedByEmployee === "" ||
@@ -1642,11 +1681,11 @@ const ClientPage = () => {
           </div>
 
           <div className={styles.formlayout}>
-            {/* //=========================FEEDBACK================================ */}
+            {/* //=========================VISIT & FEEDBACK================================ */}
 
             <div className={styles.feedback}>
               <div className={styles["feedback-title-group"]}>
-                <h4>Visit &amp; Follow-up</h4>
+                <h4>Visit &amp; Feedback</h4>
                 {(state?.from === "remainder" ||
                   activeReminder ||
                   newReminderDraft.date ||
@@ -1717,16 +1756,6 @@ const ClientPage = () => {
                     })()}
               </div>
               <div className={styles["feedback-actions"]}>
-                <div className={styles["feedback-heading"]}>
-                  <h4>Feedback </h4>
-                  <FaFileSignature
-                    style={{
-                      fontSize: "24px",
-                      color: feedback ? "#138808" : "red",
-                      padding: "2px",
-                    }}
-                  />
-                </div>
                 <div className={styles["feedback-btndiv"]}>
                   <button
                     type="button"
@@ -2216,7 +2245,7 @@ const ClientPage = () => {
           </div>
           <History
             onRefresh={refreshHistory}
-            onCurrentClientId={clientDetails.clientId}
+            onCurrentClientId={currentClientId}
             sorts={"asc"}
           />
         </div>
@@ -2246,7 +2275,7 @@ const ClientPage = () => {
             >
               <History
                 onRefresh={refreshHistory}
-                onCurrentClientId={clientDetails.clientId}
+                onCurrentClientId={currentClientId}
                 sorts={"des"}
               />
               <div
@@ -2379,12 +2408,17 @@ const ClientPage = () => {
             handleTimeChange("");
           }}
         />
-        {msg && (
+        {popup && (
           <MessagePortal
-            message1={msg}
-            message2={""}
+            message1={popup.message1}
+            message2={popup.message2}
+            title={popup.title}
+            type={popup.type}
+            onConfirm={popup.onConfirm}
+            confirmText={popup.confirmText}
+            cancelText={popup.cancelText}
             onClose={() => {
-              setMsg("");
+              setPopup(null);
             }}
           />
         )}

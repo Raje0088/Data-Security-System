@@ -139,8 +139,8 @@
 
 .hotRingHot::before {
   border-top-color: var(--erp-danger);
-  border-right-color: var(--erp-warning);
-  border-bottom-color: var(--erp-brand);
+  border-right-color: var(--erp-danger);
+  border-bottom-color: rgba(230, 57, 70, 0.35);
 }
 
 .hotRingNormal {
@@ -406,50 +406,6 @@
   display: flex;
   align-items: center;
   gap: var(--erp-space-3);
-}
-
-.scheduleTab {
-  display: inline-flex;
-  align-items: center;
-  background: var(--erp-inset);
-  border: 1px solid var(--erp-border);
-  border-radius: var(--erp-pill);
-  padding: 3px;
-  gap: 2px;
-}
-
-.scheduleTab p {
-  margin: 0;
-  padding: 6px 18px;
-  border-radius: var(--erp-pill);
-  font-size: var(--erp-label);
-  font-weight: var(--erp-semibold);
-  color: var(--erp-text);
-  cursor: pointer;
-  transition: background-color var(--erp-fast), color var(--erp-fast);
-}
-
-.scheduleTab p:hover {
-  color: var(--erp-heading);
-}
-
-.scheduleTab1 {
-  background: var(--erp-brand) !important;
-  color: var(--erp-on-primary) !important;
-  box-shadow: var(--erp-shadow-sm);
-}
-
-.feedback-heading {
-  display: flex;
-  align-items: center;
-  gap: var(--erp-space-2);
-}
-
-.feedback-heading h4 {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: var(--erp-semibold);
-  color: var(--erp-heading);
 }
 
 .feedback-btndiv {

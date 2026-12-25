@@ -31,7 +31,16 @@ const TYPE_CONFIG = {
   },
 };
 
-const MessagePortal = ({ message1, message2, title, onClose, type = "info" }) => {
+const MessagePortal = ({
+  message1,
+  message2,
+  title,
+  onClose,
+  onConfirm,
+  confirmText = "Confirm",
+  cancelText = "Cancel",
+  type = "info",
+}) => {
   const boxRef = useRef(null);
   const config = TYPE_CONFIG[type] || TYPE_CONFIG.info;
 
@@ -69,9 +78,28 @@ const MessagePortal = ({ message1, message2, title, onClose, type = "info" }) =>
           </div>
         </div>
         <div className={styles.footer}>
-          <button type="button" className={styles.closeBtn} onClick={onClose}>
-            Close
-          </button>
+          {onConfirm ? (
+            <>
+              <button
+                type="button"
+                className={styles.cancelBtn}
+                onClick={onClose}
+              >
+                {cancelText}
+              </button>
+              <button
+                type="button"
+                className={styles.closeBtn}
+                onClick={onConfirm}
+              >
+                {confirmText}
+              </button>
+            </>
+          ) : (
+            <button type="button" className={styles.closeBtn} onClick={onClose}>
+              Close
+            </button>
+          )}
         </div>
       </div>
     </div>,

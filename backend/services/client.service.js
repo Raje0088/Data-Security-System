@@ -204,7 +204,20 @@ async function handleReminderLifecycle({
   };
 }
 
+async function validatePincodeIfProvided(pincode) {
+  if (!pincode) return;
+  if (!/^\d{6}$/.test(pincode)) {
+    throw AppError.badRequest(MESSAGES.CLIENT.PINCODE_INVALID);
+  }
+  const match = await clientRepo.findPincode(pincode);
+  if (!match) {
+    throw AppError.badRequest(MESSAGES.CLIENT.PINCODE_NOT_FOUND);
+  }
+}
+
 async function saveClientWorkflow(dto, { isUpdate = false } = {}) {
+  await validatePincodeIfProvided(dto.pincode);
+
   const nowStr = getDateAndTime();
   const [currentDate, currentTime] = nowStr.split("T");
   const followUpDate = dto.followUpDate || currentDate;

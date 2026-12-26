@@ -1,6 +1,7 @@
 import React, { useContext, useEffect, useState } from "react";
 import { base_url } from "../config/config";
 import axios from "axios";
+import apiClient from "../api/apiClient";
 import styles from "./UserConfiguration.module.css";
 import { FaBell } from "react-icons/fa6";
 import { MdOutlineDownloadDone } from "react-icons/md";
@@ -39,8 +40,8 @@ const UserConfiguration = () => {
 
   useEffect(() => {
     const fetchUser = async () => {
-      const userDetails = await axios.get(`${base_url}/users/search-all-user`);
-      const users = userDetails.data.result;
+      const userDetails = await apiClient.get("/users/search-all-user");
+      const users = userDetails.data?.data || userDetails.data?.result || [];
       console.log("userIds==================", userDetails);
 
       const usersId = users?.map((ids) => ({
@@ -145,8 +146,8 @@ const UserConfiguration = () => {
       console.log("file", filterData);
 
       // ===================== GET USER ASSIGN AREA =====================================
-      const data = await axios.get(`${base_url}/users/search-all-user`);
-      const userArea = data.data.result;
+      const data = await apiClient.get("/users/search-all-user");
+      const userArea = data.data?.data || data.data?.result || [];
       const area = userArea.filter(
         (item) =>
           item.generateUniqueId !== "SA" &&

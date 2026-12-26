@@ -3,6 +3,7 @@ import { createContext } from "react";
 import { useNavigate } from "react-router-dom";
 import { base_url } from "../config/config";
 import axios from "axios";
+import { setCachedAccessToken } from "../api/apiClient";
 
 export const AuthContext = createContext();
 
@@ -21,6 +22,7 @@ const AuthProvider = ({ children }) => {
         console.log("token", result.data.accessToken);
         const masterData=result.data.masterData
         const tokenToDecode = result.data.accessToken;
+        setCachedAccessToken(tokenToDecode);
         const decode = await axios.get(`${base_url}/auth/decode`, {
           withCredentials:true,
           headers: { Authorization: `Bearer ${tokenToDecode}` },

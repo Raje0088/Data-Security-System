@@ -2,18 +2,32 @@ import axios from "axios";
 import { base_url } from "../config/config";
 
 let cachedAccessToken = null;
+let refreshPromise = null;
 
-async function fetchFreshAccessToken() {
-  const res = await axios.post(`${base_url}/auth/refresh`, null, {
-    withCredentials: true,
-  });
-  const token = res.data?.accessToken || null;
-  cachedAccessToken = token;
-  return token;
+export function setCachedAccessToken(token) {
+  cachedAccessToken = token || null;
 }
 
 export function clearCachedAccessToken() {
   cachedAccessToken = null;
+}
+
+async function fetchFreshAccessToken() {
+  if (!refreshPromise) {
+    refreshPromise = axios
+      .post(`${base_url}/auth/refresh`, null, {
+        withCredentials: true,
+      })
+      .then((res) => {
+        const token = res.data?.accessToken || null;
+        cachedAccessToken = token;
+        return token;
+      })
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+  return refreshPromise;
 }
 
 const apiClient = axios.create({

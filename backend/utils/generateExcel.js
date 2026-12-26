@@ -94,7 +94,17 @@ const buildFilters = (body) => {
   if (demo) filters["tracking_db.demo_db.completed"] = true;
   if (installation) filters["tracking_db.installation_db.completed"] = true;
   if (amc) filters["tracking_db.amc_db.completed"] = true;
-  if (defaulter) filters["tracking_db.defaulter_db.completed"] = true;
+  if (defaulter === true || defaulter === "true") {
+    filters.$and = [
+      ...(filters.$and || []),
+      {
+        $or: [
+          { isDefaulter: true },
+          { "completion_db.status": "Defaulter" },
+        ],
+      },
+    ];
+  }
   if (recovery) filters["tracking_db.recovery_db.completed"] = true;
   if (lost) filters["tracking_db.lost_db.completed"] = true;
 

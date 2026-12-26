@@ -2,6 +2,7 @@ const {
   CALL_TYPES,
   CLIENT_ACCOUNT_STATUS,
   CLIENT_LABELS,
+  PAYMENT_BILLING_TYPES,
   RECORD_CATEGORIES,
   SHOP_TYPES,
   REMINDER_STATUS,
@@ -161,6 +162,8 @@ function parseClientWorkflowDTO(body = {}) {
     followUpDate: String(body.followUpDate || "").trim(),
     followUpTime: String(body.followUpTime || "").trim(),
     expectedDate: String(body.expectedDate || reminderDate || "").trim(),
+    isDefaulter:
+      typeof body.isDefaulter === "boolean" ? body.isDefaulter : undefined,
     tracker:
       body.tracker && typeof body.tracker === "object" ? body.tracker : {},
     additional:
@@ -178,6 +181,14 @@ function parseClientWorkflowDTO(body = {}) {
       gst: String(amount.gst || "").trim(),
       referenceId: String(amount.referenceId || "").trim(),
       mode: String(amount.mode || "").trim(),
+      paymentId: String(amount.paymentId || "").trim(),
+      product: String(amount.product || "").trim(),
+      billingType: pickEnumValue(
+        amount.billingType,
+        Object.values(PAYMENT_BILLING_TYPES),
+        PAYMENT_BILLING_TYPES.INSTALLATION
+      ),
+      isRecovery: Boolean(amount.isRecovery),
     },
     reminder: {
       id: reminderInput.id || null,
@@ -225,6 +236,13 @@ function toProfileResponseDTO(profile, source = "client") {
     assignBy: profile.assignBy || "NA",
     assignTo: profile.assignTo || "",
     verifiedBy: profile.verifiedBy || "",
+    basicInfoUpdatedBy: profile.basicInfoUpdatedBy || "",
+    basicInfoUpdatedAt: profile.basicInfoUpdatedAt || null,
+    deactivatedBy: profile.deactivatedBy || "",
+    deactivatedAt: profile.deactivatedAt || null,
+    isDefaulter: Boolean(profile.isDefaulter),
+    defaulterUpdatedAt: profile.defaulterUpdatedAt || null,
+    defaulterUpdatedBy: profile.defaulterUpdatedBy || "",
     currentLabel: profile.currentLabel || "",
     isHot: profile.currentLabel === CLIENT_LABELS.HOT,
     lastCallType: profile.lastCallType || CALL_TYPES.OUT_BOUND,
@@ -255,6 +273,8 @@ function toVisitResponseDTO(visit) {
     category: visit.category || RECORD_CATEGORIES.CLIENT,
     executiveId: visit.executiveId || "",
     action: visit.action || "",
+    verifiedBy: visit.verifiedBy || "",
+    isActive: visit.isActive !== false,
     callType: visit.callType || CALL_TYPES.OUT_BOUND,
     product: visit.product || [],
     stages: visit.stages || [],
@@ -304,14 +324,18 @@ function toClientDetailResponseDTO({
   profile,
   visits = [],
   activeReminder = null,
+  pendingPayments = [],
   isSubscriber = false,
+  promotedToSubscriber = false,
   source = "client",
 }) {
   return {
     source,
     isSubscriber,
+    promotedToSubscriber,
     profile,
     activeReminder: toReminderResponseDTO(activeReminder),
+    pendingPayments,
     visits: visits.map(toVisitResponseDTO),
   };
 }

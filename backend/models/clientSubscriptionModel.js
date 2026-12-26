@@ -44,6 +44,9 @@ const clientSubscriptionSchema = new mongoose.Schema({
         default: CLIENT_ACCOUNT_STATUS.SUBSCRIBER,
         index: true,
     },
+    isDefaulter: { type: Boolean, default: false, index: true },
+    defaulterUpdatedAt: { type: Date, default: null },
+    defaulterUpdatedBy: { type: String, default: "" },
     activeReminderId: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "remainderModel",

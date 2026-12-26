@@ -1,10 +1,13 @@
-const { client } = require("../config/redis")
+const { client, isRedisEnabled } = require("../config/redis")
 const { rawDataModel } = require("../models/rawDataModel")
 const { clientModel } = require("../models/clientModel")
 const { clientSubscriptionModel } = require("../models/clientSubscriptionModel");
 const { pinCodeModel } = require("../models/dumpIndiaData")
 
 const filterArea = async () => {
+    if (!isRedisEnabled || !client.isOpen) {
+        return;
+    }
     try {
         // await client.flushDb();
         const data = await client.get("states")
@@ -53,8 +56,43 @@ const filterArea = async () => {
 
 const getFilterState = async (req, res) => {
     try {
-        const { stateArray, districtArray } = req.body;
-        console.log("req.body", req.body)
+        const { stateArray = [], districtArray = [] } = req.body || {};
+
+        if (!isRedisEnabled || !client.isOpen) {
+            const states = await pinCodeModel.distinct("state_db");
+            let districts = [];
+            if (stateArray.length > 0) {
+                const distRows = await pinCodeModel.aggregate([
+                    { $match: { state_db: { $in: stateArray } } },
+                    { $group: { _id: { stateName: "$state_db", districtName: "$district_db" } } },
+                    { $sort: { "_id.districtName": 1 } },
+                ]);
+                districts = distRows.map((r) => r._id);
+            }
+            let pincodes = [];
+            if (stateArray.length > 0) {
+                const pinFilter = { state_db: { $in: stateArray } };
+                if (districtArray.length > 0) {
+                    pinFilter.district_db = { $in: districtArray };
+                }
+                const pinRows = await pinCodeModel
+                    .find(pinFilter, { state_db: 1, district_db: 1, pincode_db: 1 })
+                    .lean();
+                pincodes = pinRows
+                    .filter((p) => p.pincode_db)
+                    .map((p) => ({
+                        pincode: p.pincode_db,
+                        districtName: p.district_db,
+                        stateName: p.state_db,
+                    }));
+            }
+            return res.status(200).json({
+                message: "MongoDB States found",
+                stateList: states.filter(Boolean).sort(),
+                districtList: districts,
+                pincodeList: pincodes,
+            });
+        }
 
         const states = await client.get("states")
         let districts = [], pincodes = [];

@@ -368,7 +368,17 @@ const filterClientSubscriptionData = async (req, res) => {
         if (followUp) filters["tracking_db.follow_up_db.completed"] = followUp;
         if (demo) filters["tracking_db.demo_db.completed"] = demo
         if (installation) filters["tracking_db.installation_db.completed"] = installation
-        if (defaulter) filters["tracking_db.defaulter_db.completed"] = defaulter
+        if (defaulter === true || defaulter === "true") {
+            filters.$and = [
+                ...(filters.$and || []),
+                {
+                    $or: [
+                        { isDefaulter: true },
+                        { "completion_db.status": "Defaulter" },
+                    ],
+                },
+            ];
+        }
         if (recovery) filters["tracking_db.recovery_db.completed"] = recovery
         if (lost) filters["tracking_db.lost_db.completed"] = lost
         if (dateFrom && dateTo) filters.date_db = { $gte: dateFrom, $lte: dateTo }

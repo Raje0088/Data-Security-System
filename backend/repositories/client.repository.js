@@ -25,10 +25,10 @@ function mapClientRecord(doc, source = "client") {
     (source === "raw"
       ? CLIENT_ACCOUNT_STATUS.RAW
       : doc.isActive_db === false
-      ? CLIENT_ACCOUNT_STATUS.DEACTIVATED
-      : doc.isSubscriber_db
-      ? CLIENT_ACCOUNT_STATUS.SUBSCRIBER
-      : CLIENT_ACCOUNT_STATUS.ACTIVE);
+        ? CLIENT_ACCOUNT_STATUS.DEACTIVATED
+        : doc.isSubscriber_db
+          ? CLIENT_ACCOUNT_STATUS.SUBSCRIBER
+          : CLIENT_ACCOUNT_STATUS.ACTIVE);
 
   return {
     id: doc._id,
@@ -56,6 +56,15 @@ function mapClientRecord(doc, source = "client") {
     assignBy: doc.assignBy || "NA",
     assignTo: doc.assignTo || doc.master_data_db?.assignTo || "",
     verifiedBy: doc.verifiedBy_db || "",
+    basicInfoUpdatedBy: doc.basicInfoUpdatedBy || "",
+    basicInfoUpdatedAt: doc.basicInfoUpdatedAt || null,
+    deactivatedBy: doc.deactivatedBy || "",
+    deactivatedAt: doc.deactivatedAt || null,
+    isDefaulter: Boolean(
+      doc.isDefaulter || doc.completion_db?.status === "Defaulter"
+    ),
+    defaulterUpdatedAt: doc.defaulterUpdatedAt || null,
+    defaulterUpdatedBy: doc.defaulterUpdatedBy || "",
     currentLabel: doc.label_db || "",
     isHot: doc.label_db === CLIENT_LABELS.HOT,
     lastCallType: doc.callType_db || CALL_TYPES.OUT_BOUND,
@@ -85,6 +94,8 @@ function mapHistoryRecord(doc) {
     category: doc.category || doc.category_db || RECORD_CATEGORIES.CLIENT,
     executiveId: doc.userId_db || doc.assignTo || "",
     action: doc.action_db || "",
+    verifiedBy: doc.verifiedBy_db || "",
+    isActive: doc.isActive_db !== false,
     callType: doc.callType_db || CALL_TYPES.OUT_BOUND,
     product: doc.product_db || [],
     stages: doc.stage_db || [],
@@ -288,17 +299,35 @@ function buildMasterColumns(dto, { currentDate, followUpDate, followUpTime }) {
 
 async function upsertClientMaster(dto, meta) {
   const columns = buildMasterColumns(dto, meta);
+  const resolvedVerifiedBy =
+    meta.resolvedVerifiedBy !== undefined
+      ? meta.resolvedVerifiedBy
+      : dto.verifiedBy;
+
+  const setFields = {
+    ...columns,
+    verifiedBy_db: resolvedVerifiedBy,
+    client_visiting_id: String(meta.visitNo),
+    visitCount: meta.visitNo,
+    action_db: meta.action,
+  };
+
+  if (meta.basicInfoUpdatedBy !== undefined) {
+    setFields.basicInfoUpdatedBy = meta.basicInfoUpdatedBy;
+  }
+  if (meta.basicInfoUpdatedAt !== undefined) {
+    setFields.basicInfoUpdatedAt = meta.basicInfoUpdatedAt;
+  }
+  if (meta.isDefaulter !== undefined) {
+    setFields.isDefaulter = Boolean(meta.isDefaulter);
+    setFields.defaulterUpdatedAt = meta.defaulterUpdatedAt || null;
+    setFields.defaulterUpdatedBy = meta.defaulterUpdatedBy || "";
+  }
+
   const doc = await clientModel
     .findOneAndUpdate(
       { client_id: dto.clientId },
-      {
-        $set: {
-          ...columns,
-          client_visiting_id: String(meta.visitNo),
-          visitCount: meta.visitNo,
-          action_db: meta.action,
-        },
-      },
+      { $set: setFields },
       { upsert: true, new: true, runValidators: true }
     )
     .lean();
@@ -309,6 +338,8 @@ async function createHistorySnapshot(dto, meta) {
   const columns = buildMasterColumns(dto, meta);
   const created = await clientHistoryModel.create({
     ...columns,
+    // Do not repeat verifiedBy_db on routine feedback visits; Verify creates an explicit Verify snapshot
+    verifiedBy_db: meta.historyVerifiedBy ?? "",
     client_visiting_id: meta.visitNo,
     client_History_id: `H${dto.clientId}_${meta.visitNo}`,
     action_db: meta.action,
@@ -325,6 +356,96 @@ async function createHistorySnapshot(dto, meta) {
   };
 }
 
+async function findBaseDocForAudit(clientId) {
+  const clientDoc = await clientModel.findOne({ client_id: clientId }).lean();
+  if (clientDoc) return clientDoc;
+  const rawDoc = await rawDataModel.findOne({ client_id: clientId }).lean();
+  if (rawDoc) return rawDoc;
+  return clientHistoryModel
+    .findOne({ client_id: clientId })
+    .sort({ client_visiting_id: -1, _id: -1 })
+    .lean();
+}
+
+async function createAuditHistorySnapshot({
+  baseDoc,
+  clientId,
+  visitNo,
+  action,
+  actorId,
+  verifiedBy = "",
+  remark = "",
+  dateStr,
+  timeStr,
+  isActive = true,
+}) {
+  const created = await clientHistoryModel.create({
+    client_serial_no_id: baseDoc?.client_serial_no_id || "",
+    client_id: clientId,
+    userId_db: actorId || baseDoc?.userId_db || "NA",
+    client_visiting_id: visitNo,
+    client_History_id: `H${clientId}_${visitNo}`,
+    client_name_db: baseDoc?.client_name_db || "",
+    optical_name1_db: baseDoc?.optical_name1_db || baseDoc?.client_name_db || clientId,
+    optical_name2_db: baseDoc?.optical_name2_db || "",
+    optical_name3_db: baseDoc?.optical_name3_db || "",
+    address_1_db: baseDoc?.address_1_db || "",
+    address_2_db: baseDoc?.address_2_db || "",
+    address_3_db: baseDoc?.address_3_db || "",
+    district_db: baseDoc?.district_db || "",
+    state_db: baseDoc?.state_db || "",
+    pincode_db: baseDoc?.pincode_db || "",
+    country_db: baseDoc?.country_db || "INDIA",
+    mobile_1_db: baseDoc?.mobile_1_db || "0000000000",
+    mobile_2_db: baseDoc?.mobile_2_db || "",
+    mobile_3_db: baseDoc?.mobile_3_db || "",
+    email_1_db: baseDoc?.email_1_db || "",
+    email_2_db: baseDoc?.email_2_db || "",
+    email_3_db: baseDoc?.email_3_db || "",
+    assignBy: baseDoc?.assignBy || "NA",
+    assignTo: baseDoc?.assignTo || actorId || "NA",
+    verifiedBy_db: verifiedBy,
+    action_db: action,
+    remarks_db: remark,
+    date_db: dateStr,
+    time_db: timeStr,
+    isActive_db: isActive,
+    database_status_db: RECORD_CATEGORIES.CLIENT,
+    category: RECORD_CATEGORIES.CLIENT,
+    product_db: [],
+    stage_db: [],
+  });
+  return mapHistoryRecord(created.toObject());
+}
+
+async function cancelPendingRemindersByClientId(clientId) {
+  return remainderModel.updateMany(
+    {
+      client_id: clientId,
+      $or: [
+        { category: RECORD_CATEGORIES.CLIENT },
+        { category: { $exists: false } },
+      ],
+      $and: [
+        {
+          $or: [
+            { status: REMINDER_STATUS.PENDING },
+            { status: { $exists: false }, status_db: false },
+          ],
+        },
+      ],
+    },
+    {
+      $set: {
+        status: REMINDER_STATUS.CANCELLED,
+        status_db: true,
+        operation_db: "Cancel",
+        completedAt: new Date(),
+      },
+    }
+  );
+}
+
 async function updateClientActiveReminder(clientId, activeReminderId) {
   const doc = await clientModel
     .findOneAndUpdate(
@@ -334,6 +455,27 @@ async function updateClientActiveReminder(clientId, activeReminderId) {
     )
     .lean();
   return mapClientRecord(doc, "client");
+}
+
+async function updateClientDefaulterStatus(
+  clientId,
+  { isDefaulter, actorId = "" }
+) {
+  const updateFields = {
+    isDefaulter: Boolean(isDefaulter),
+    defaulterUpdatedAt: new Date(),
+    defaulterUpdatedBy: actorId || "",
+  };
+  const [updated] = await Promise.all([
+    clientModel
+      .findOneAndUpdate({ client_id: clientId }, { $set: updateFields }, { new: true })
+      .lean(),
+    clientSubscriptionModel.findOneAndUpdate(
+      { client_id: clientId },
+      { $set: updateFields }
+    ),
+  ]);
+  return mapClientRecord(updated, "client");
 }
 
 async function updateHistoryReminderRef(historyId, reminderRef) {
@@ -425,27 +567,70 @@ async function updateReminderStatus(reminderId, status, extraFields = {}) {
   return mapReminderRecord(doc);
 }
 
-async function setAccountStatus(clientId, accountStatus) {
+async function setAccountStatus(
+  clientId,
+  accountStatus,
+  { actorId = "", visitNo = null } = {}
+) {
   const isActive = accountStatus !== CLIENT_ACCOUNT_STATUS.DEACTIVATED;
+  const statusUpdate = {
+    accountStatus,
+    isActive_db: isActive,
+    ...(isActive
+      ? { deactivatedBy: "", deactivatedAt: null }
+      : {
+        deactivatedBy: actorId || "",
+        deactivatedAt: new Date(),
+        activeReminderId: null,
+      }),
+    ...(visitNo !== null
+      ? { client_visiting_id: String(visitNo), visitCount: visitNo }
+      : {}),
+  };
+
   const updated = await clientModel
     .findOneAndUpdate(
       { client_id: clientId },
-      { $set: { accountStatus, isActive_db: isActive } },
+      { $set: statusUpdate },
       { new: true }
     )
     .lean();
 
-  if (updated) {
-    await clientHistoryModel.updateMany(
-      { client_id: clientId, database_status_db: RECORD_CATEGORIES.CLIENT },
-      { $set: { isActive_db: isActive } }
-    );
-  }
-  return mapClientRecord(updated, "client");
+  const rawUpdated = await rawDataModel
+    .findOneAndUpdate(
+      { client_id: clientId },
+      { $set: { isActive_db: isActive } },
+      { new: true }
+    )
+    .lean();
+
+  await clientHistoryModel.updateMany(
+    { client_id: clientId, database_status_db: RECORD_CATEGORIES.CLIENT },
+    { $set: { isActive_db: isActive } }
+  );
+
+  if (updated) return mapClientRecord(updated, "client");
+  if (rawUpdated) return mapClientRecord(rawUpdated, "raw");
+  return null;
 }
 
-async function verifyClient(clientId, verifiedBy) {
+async function verifyClient(clientId, verifiedBy, visitNo = null) {
+  const updateSet = {
+    verifiedBy_db: verifiedBy,
+    ...(visitNo !== null
+      ? { client_visiting_id: String(visitNo), visitCount: visitNo }
+      : {}),
+  };
+
   const updated = await clientModel
+    .findOneAndUpdate(
+      { client_id: clientId },
+      { $set: updateSet },
+      { new: true }
+    )
+    .lean();
+
+  const rawUpdated = await rawDataModel
     .findOneAndUpdate(
       { client_id: clientId },
       { $set: { verifiedBy_db: verifiedBy } },
@@ -453,31 +638,25 @@ async function verifyClient(clientId, verifiedBy) {
     )
     .lean();
 
-  await Promise.all([
-    rawDataModel.findOneAndUpdate(
-      { client_id: clientId },
-      { $set: { verifiedBy_db: verifiedBy } }
-    ),
-    clientHistoryModel.findOneAndUpdate(
-      { client_id: clientId },
-      { $set: { verifiedBy_db: verifiedBy } },
-      { sort: { _id: -1 } }
-    ),
-  ]);
-
-  return mapClientRecord(updated, "client");
+  if (updated) return mapClientRecord(updated, "client");
+  if (rawUpdated) return mapClientRecord(rawUpdated, "raw");
+  return null;
 }
 
 module.exports = {
   findPincode,
   checkSubscriberExists,
   findClientOrRawByClientId,
+  findBaseDocForAudit,
   findVisitsByClientId,
   findActiveReminderByClientId,
   findReminderById,
   upsertClientMaster,
   createHistorySnapshot,
+  createAuditHistorySnapshot,
+  cancelPendingRemindersByClientId,
   updateClientActiveReminder,
+  updateClientDefaulterStatus,
   updateHistoryReminderRef,
   markRawClientConverted,
   createReminder,

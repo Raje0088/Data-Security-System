@@ -74,7 +74,10 @@ const MESSAGES = Object.freeze({
     FETCHED: "Client details fetched successfully",
     HISTORY_FETCHED: "Client visit history fetched successfully",
     VERIFIED: "Client verified successfully",
+    NO_VERIFIER: "Verifier user ID is required",
     DEACTIVATED: "Client deactivated successfully",
+    ALREADY_DEACTIVATED: "Client is already deactivated",
+    DEACTIVATED_LOCKED: "Deactivated client cannot be modified until reactivated",
     NOT_FOUND: "Client not found",
     ALREADY_SUBSCRIBER: "Client is already a subscriber; please switch to User Page",
     BUSINESS_NAME_REQUIRED: "Primary business name is required",
@@ -90,6 +93,17 @@ const MESSAGES = Object.freeze({
     UPDATED: "Reminder status updated successfully",
     NOT_FOUND: "Reminder not found",
     INVALID_DATE: "Reminder date must be in YYYY-MM-DD format",
+  },
+  PAYMENT: {
+    RECORDED: "Payment recorded successfully",
+    FETCHED: "Payment history fetched successfully",
+    PENDING_FETCHED: "Pending payment plans fetched successfully",
+    DETAILS_FETCHED: "Payment details fetched successfully",
+    PRODUCT_REQUIRED: "Product is required for recording a payment",
+    AMOUNT_REQUIRED: "Payment amount must be greater than 0",
+    EXCEEDS_TOTAL: "Paid amount cannot exceed total cost",
+    AMC_USER_ONLY: "AMC payments are only allowed for converted Subscriber users",
+    PLAN_NOT_FOUND: "No pending balance found for this product plan",
   },
 });
 

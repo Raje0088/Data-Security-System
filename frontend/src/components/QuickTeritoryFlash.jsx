@@ -1,5 +1,6 @@
 import React, { useState, useContext, useEffect, useMemo } from "react";
 import axios from "axios";
+import { getUserByIdApi } from "../api/userApi";
 import {
   MdOutlineAssignmentInd,
   MdOutlineAdminPanelSettings,
@@ -240,11 +241,8 @@ const QuickTeritoryFlash = () => {
 
     const fetchRegions = async () => {
       try {
-        const userRes = await axios.get(
-          `${base_url}/users/search-by-user/${userLoginId.userId}`
-        );
-        const perms =
-          userRes.data?.result?.master_data_db?.productPermissions ?? [];
+        const userObj = await getUserByIdApi(userLoginId.userId);
+        const perms = userObj?.master_data_db?.productPermissions ?? [];
         setRegionPermissions(perms);
       } catch {
         setRegionPermissions([]);

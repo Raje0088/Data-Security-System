@@ -1,5 +1,4 @@
-import React, { Fragment } from "react";
-import { useState, useEffect, useContext } from "react";
+import React, { Fragment, useMemo, useRef, useState, useEffect, useContext } from "react";
 import axios from "axios";
 import styles from "./ClientPage.module.css";
 import { BsShieldCheck } from "react-icons/bs";
@@ -22,9 +21,10 @@ import { AuthContext } from "../../context-api/AuthContext";
 import { base_url } from "../../config/config";
 import SwitchToggle from "../../UI/SwitchToggle";
 import MessagePortal from "../../UI/MessagePortal";
-import PaymentSection from "./PaymentSection";
+import PaymentModal from "./PaymentModal";
 import ReminderModal from "./ReminderModal";
-import { MdOutlineNotificationsActive } from "react-icons/md";
+import { MdOutlineNotificationsActive, MdPayments } from "react-icons/md";
+import { useLazyProductOptions } from "../../utils/productOptions";
 
 const ClientPage = () => {
   const navigate = useNavigate();
@@ -61,10 +61,12 @@ const ClientPage = () => {
     callType: "",
     followUpDate: "",
     verifiedBy: "",
+    basicInfoUpdatedBy: "",
     time: "",
     action: "",
     database: "",
     isActive: "",
+    isDefaulter: false,
     shopType: "",
     tracker: {
       new_data_db: { completed: false },
@@ -120,7 +122,6 @@ const ClientPage = () => {
   ]);
   // ==============================================================
   const [selectedStageOptions, setSelectedStageOptions] = useState([]);
-  const [userProductList, setUserProductList] = useState([]);
   const [refresh, setRefresh] = useState(false);
   const [taskClientIdArray, setTaskClientIdArray] = useState([]);
   const [taskIndex, setTaskIndex] = useState(0);
@@ -130,11 +131,12 @@ const ClientPage = () => {
   const [clientCount, setClientCount] = useState("");
   const [currentClientCount, setCurrentClientCount] = useState(1);
   const [isFreshEntry, setIsFreshEntry] = useState(true); //USE FOR TOGGLE BETWEEN SAVE /UPDATE BUTTON IT SHOW DATA EXIST IN CLIENT HISTORY DB OR NOT
-  const [checkInstallation, setCheckInstallation] = useState(false);
   const [checkDisplaySearchClients, setCheckDisplaySearchClients] =
     useState(false); //CHECK IF DUPLICATE FOUND SHOW ALL CLIENT IN MODAL
   const [allSearchClientData, setAllSearchClientData] = useState([]);
   const [selectedUserProduct, setSelectedUserProduct] = useState([]);
+  const [userProductList, ensureProductListLoaded, isLoadingProducts] =
+    useLazyProductOptions(userLoginId?.userId);
   const [refreshHistory, setRefreshHistory] = useState(false);
   const [isNewDataEntry, setIsNewDataEntry] = useState(true);
   const [isNewDataExist, setIsNewDataExist] = useState(false);
@@ -149,14 +151,11 @@ const ClientPage = () => {
     });
   };
   const [isLock, setIsLock] = useState(false);
-  const [amountHandle, setAmountHandle] = useState({
-    prevTotal: 0,
-    prevExtra: 0,
-    prevFinal: 0,
-    prevNewAmount: 0,
-    prevPaid: 0,
-    prevBalance: 0,
-  });
+  const [submittingAction, setSubmittingAction] = useState("");
+  const [switchResetCounter, setSwitchResetCounter] = useState(0);
+  const initialLoadedPinRef = useRef({ pincode: "", hasLocation: false });
+  const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+  const [pendingPaymentPlans, setPendingPaymentPlans] = useState([]);
 
   const onlinePaymentMode = [
     "CASH",
@@ -167,7 +166,6 @@ const ClientPage = () => {
     "WALLET",
     "CHEQUE",
   ];
-  const [historyPop, setHistoryPop] = useState(false);
   const [activedBackButton, setActivedBackButton] = useState(false);
   const [isBasicOpen, setIsBasicOpen] = useState(true);
   const [isReminderModalOpen, setIsReminderModalOpen] = useState(false);
@@ -212,6 +210,8 @@ const ClientPage = () => {
       } else if (state?.from === "assignWork") {
         setTaskDetails(state.ids);
         setTaskId(state.taskId)
+      } else if (state?.from === "receipt" && state?.id) {
+        setCurrentClientId(state.id);
       } else {
       }
       setIsNewDataEntry(false);
@@ -258,12 +258,20 @@ const ClientPage = () => {
         );
         const payload = res.data?.data;
 
+        const pending = payload?.pendingPayments || [];
+        setPendingPaymentPlans(pending);
+        const pendingSummary = pending
+          .map((p) => `${p.product} (${p.billingType}): ₹${p.balanceAmount} left`)
+          .join("\n");
+
         if (payload?.isSubscriber) {
           setIsLock(true);
           showPopup("User already exists in Subscriber DB.", {
             type: "warning",
             title: "Switch to User Page",
-            message2: "Do you want to open this client in User Page?",
+            message2: pendingSummary
+              ? `Pending balances:\n${pendingSummary}`
+              : "Do you want to open this client in User Page?",
             confirmText: "Switch to User Page",
             cancelText: "Stay Here",
             onConfirm: () => {
@@ -274,6 +282,19 @@ const ClientPage = () => {
                   from: "clientpage",
                 },
               });
+            },
+          });
+        } else if (pending.length > 0) {
+          showPopup(pendingSummary, {
+            type: "warning",
+            title: "Incomplete Payment Alert",
+            message2: "Click Pay Now to collect a recovery installment.",
+            confirmText: "Pay Now",
+            cancelText: "Close",
+            onConfirm: () => {
+              setPopup(null);
+              ensureProductListLoaded();
+              setIsPaymentModalOpen(true);
             },
           });
         }
@@ -341,15 +362,6 @@ const ClientPage = () => {
     );
     setSelectedUserProduct(profile.product || []);
 
-    setAmountHandle({
-      prevTotal: profile.amountDetails?.totalAmount || 0,
-      prevExtra: profile.amountDetails?.extraCharges || 0,
-      prevFinal: profile.amountDetails?.finalCost || 0,
-      prevNewAmount: profile.amountDetails?.newAmount || 0,
-      prevPaid: profile.amountDetails?.paidAmount || 0,
-      prevBalance: profile.amountDetails?.balanceAmount || 0,
-    });
-
     const mappedClient = {
       ...initialClientDetails,
       sr_no: profile.serialNo || "",
@@ -369,10 +381,12 @@ const ClientPage = () => {
       remarks: profile.lastRemark || "",
       callType: profile.lastCallType || "Out-bound",
       verifiedBy: profile.verifiedBy || "",
+      basicInfoUpdatedBy: profile.basicInfoUpdatedBy || "",
       time: profile.lastFollowUpTime || "",
       label: profile.currentLabel || "",
       shopType: profile.shopType || "Retail",
       website: profile.website || "",
+      isDefaulter: Boolean(profile.isDefaulter),
       database: profile.accountStatus === "Raw" ? "raw" : "Client",
       tracker: {
         ...initialClientDetails.tracker,
@@ -417,6 +431,13 @@ const ClientPage = () => {
       setGetSelectedTime(activeReminder.scheduledTime);
     }
     setVerifiedByEmploye(profile.verifiedBy || "");
+    initialLoadedPinRef.current = {
+      pincode: String(profile.pincode || "").trim(),
+      hasLocation: Boolean(
+        String(profile.district || "").trim() &&
+        String(profile.state || "").trim()
+      ),
+    };
     setClientDetails(mappedClient);
     setOriginalData(JSON.parse(JSON.stringify(mappedClient)));
     setLoading(false);
@@ -443,6 +464,14 @@ const ClientPage = () => {
     }
 
     const delayDebounce = setTimeout(() => {
+      if (
+        initialLoadedPinRef.current.hasLocation &&
+        trimmedPin === initialLoadedPinRef.current.pincode
+      ) {
+        setVerifiedPincode(trimmedPin);
+        return;
+      }
+
       const fetchPincodeDetails = async () => {
         try {
           const pincodeRes = await axios.get(
@@ -478,38 +507,6 @@ const ClientPage = () => {
     }, 500);
     return () => clearTimeout(delayDebounce);
   }, [clientDetails.pincode, currentClientId]);
-
-  //FETCHING USER PRODUCTLIST [DONE]
-  useEffect(() => {
-    if (!userLoginId) return;
-    const fetch = async () => {
-      try {
-        let productsList, result;
-        if (userLoginId?.userId === "SA") {
-          result = await axios.get(
-            `${base_url}/setting/get-superadmin-product`
-          );
-          productsList = result?.data?.result?.map((prod) => ({
-            label: prod.assign_product_name,
-            value: prod.assign_product_name,
-          }));
-        } else {
-          result = await axios.get(
-            `${base_url}/users/search-by-user/${userLoginId?.userId}`
-          );
-          productsList = result?.data?.result?.assignProduct?.map((item) => ({
-            label: item.label,
-            value: item.label,
-          }));
-        }
-
-        setUserProductList(productsList);
-      } catch (err) {
-        console.log("internal error", err);
-      }
-    };
-    fetch();
-  }, [userLoginId]);
 
   //CHECING RECORD ALREADY EXIST IN DB OR NOT [DONE]
   useEffect(() => {
@@ -567,6 +564,40 @@ const ClientPage = () => {
     setIsModified(!deepEqual(clientDetails, originalData));
   }, [clientDetails, originalData]);
 
+  const extractBasicInfoSnapshot = (details = {}) => {
+    const normalizeList = (raw, { lowerCase = false } = {}) =>
+      (Array.isArray(raw) ? raw : Object.values(raw || {}))
+        .map((item) => {
+          const val =
+            typeof item === "string" ? item.trim() : String(item?.value || "").trim();
+          return lowerCase ? val.toLowerCase() : val;
+        })
+        .filter((val, idx) => idx === 0 || val !== "");
+
+    return {
+      clientName: String(details.clientName || "").trim(),
+      bussinessNames: normalizeList(details.bussinessNames),
+      numbers: normalizeList(details.numbers),
+      emails: normalizeList(details.emails, { lowerCase: true }),
+      addresses: normalizeList(details.addresses),
+      website: String(details.website || "").trim(),
+      pincode: String(details.pincode || "").trim(),
+      district: String(details.district || "").trim(),
+      state: String(details.state || "").trim(),
+      country: String(details.country || "INDIA").trim(),
+    };
+  };
+
+  const isBasicInfoDirty = useMemo(() => {
+    if (isFreshEntry || !originalData?.clientId) return false;
+    return (
+      JSON.stringify(extractBasicInfoSnapshot(clientDetails)) !==
+      JSON.stringify(extractBasicInfoSnapshot(originalData))
+    );
+  }, [clientDetails, originalData, isFreshEntry]);
+
+  const effectiveVerifiedBy = isBasicInfoDirty ? "" : verifiedByEmployee;
+
   const handleSearchInput = (name, value) => {
     //console.log(name, value);
     setClientDetails((prev) => ({
@@ -593,7 +624,16 @@ const ClientPage = () => {
   };
 
   // FUNCTION FOR VERIFIRED SWITCH TOGGLE [DONE]
-  const handleCheckboxChange = async (value) => {
+  const handleCheckboxChange = async () => {
+    if (isBasicInfoDirty) {
+      setSwitchResetCounter((prev) => prev + 1);
+      showPopup(
+        "Basic Information was modified. Please click Update first, then verify.",
+        { type: "warning", title: "Save Basic Info First" }
+      );
+      return;
+    }
+
     try {
       const result = await axios.put(
         `${base_url}/clients/workflow/${currentClientId}/verify`,
@@ -606,10 +646,15 @@ const ClientPage = () => {
         type: "success",
       });
       setRefresh((prev) => !prev);
+      setRefreshHistory((prev) => !prev);
     } catch (err) {
       console.log("internal error", err);
+      setSwitchResetCounter((prev) => prev + 1);
+      showPopup(
+        err?.response?.data?.message || "Failed to verify client",
+        { type: "error" }
+      );
     }
-    console.log("verified", value);
   };
 
   // Shared pre-submit validation for Save & Update (contacts + pincode existence)
@@ -690,6 +735,7 @@ const ClientPage = () => {
 
   //SAVE NEW CLIENT DETAILS IN CLIENT DB [DONE]
   const handleSaveClientDetails = async () => {
+    if (submittingAction) return;
     if (isNewDataExist) {
       showPopup("Record already exists in database", {
         type: "warning",
@@ -697,9 +743,10 @@ const ClientPage = () => {
       });
       return;
     }
-    const isValid = await validateClientBeforeSubmit();
-    if (!isValid) return;
+    setSubmittingAction("save");
     try {
+      const isValid = await validateClientBeforeSubmit();
+      if (!isValid) return;
       if (isNewDataEntry) {
         clientDetails.tracker.new_data_db = { completed: true };
       }
@@ -707,23 +754,6 @@ const ClientPage = () => {
 
       if (clientDetails.tracker.demo_db.completed === true) {
         clientDetails.tracker.leads_db = { completed: true };
-      }
-
-      if (
-        clientDetails.tracker &&
-        clientDetails.tracker.installation_db &&
-        clientDetails.tracker.installation_db.completed === true &&
-        clientDetails.completion &&
-        clientDetails.completion.status === "Done"
-      ) {
-        await handleSaveSubscribeUserDetails();
-      }
-
-      if (
-        clientDetails.amountDetails.finalCost > 0 &&
-        clientDetails.amountDetails.newAmount > 0
-      ) {
-        await handlePaymentDetails();
       }
 
       const effectiveFollowUpDate =
@@ -806,9 +836,29 @@ const ClientPage = () => {
       );
 
       if (result?.data?.success) {
-        showPopup(result.data.message || "Client successfully saved", {
-          type: "success",
-        });
+        if (result?.data?.data?.promotedToSubscriber) {
+          showPopup(
+            result.data.message || "Client saved & converted to Subscriber User",
+            {
+              type: "success",
+              title: "Converted to User Page",
+              message2:
+                "Payment recorded. Switch to User Page to manage future AMC / recovery?",
+              confirmText: "Switch to User Page",
+              cancelText: "Stay Here",
+              onConfirm: () => {
+                setPopup(null);
+                navigate("/userpage", {
+                  state: { id: currentClientId, from: "clientpage" },
+                });
+              },
+            }
+          );
+        } else {
+          showPopup(result.data.message || "Client successfully saved", {
+            type: "success",
+          });
+        }
       }
 
       setRefreshHistory((prev) => !prev);
@@ -822,24 +872,22 @@ const ClientPage = () => {
           { type: "error" }
         );
       }
+    } finally {
+      setSubmittingAction("");
     }
   };
 
   //UPDATE EXISTING CLIENT DETAILS IN CLIENT DB [DONE]
   const handleUpdateClientDetails = async () => {
-    const isValid = await validateClientBeforeSubmit();
-    if (!isValid) return;
+    if (submittingAction) return;
+    setSubmittingAction("update");
     try {
+      const isValid = await validateClientBeforeSubmit();
+      if (!isValid) return;
       clientDetails.tracker.new_calls_db = { completed: true };
 
       if (clientDetails.tracker.demo_db.completed === true) {
         clientDetails.tracker.leads_db = { completed: true };
-      }
-      if (
-        clientDetails.amountDetails.finalCost > 0 &&
-        clientDetails.amountDetails.newAmount > 0
-      ) {
-        await handlePaymentDetails();
       }
 
       const effectiveFollowUpDate =
@@ -879,7 +927,7 @@ const ClientPage = () => {
         remarks: clientDetails.remarks,
         callType: clientDetails.callType,
         followUpDate: effectiveFollowUpDate,
-        verifiedBy: clientDetails.verifiedBy,
+        verifiedBy: isBasicInfoDirty ? "" : clientDetails.verifiedBy,
         database: "Client",
         label: clientDetails.label,
         tracker: clientDetails.tracker,
@@ -906,14 +954,6 @@ const ClientPage = () => {
         additional: clientDetails.additional,
         action: "Update",
       };
-      if (
-        (clientDetails?.completion?.newStage === "Installation/Hosting/Sell" &&
-          clientDetails?.completion?.status === "Done") ||
-        (clientDetails?.tracker?.installation_db?.completed === true &&
-          clientDetails?.completion?.status === "Done")
-      ) {
-        await handleSaveSubscribeUserDetails();
-      }
 
       const result = await axios.put(
         `${base_url}/clients/workflow/${currentClientId}`,
@@ -924,9 +964,31 @@ const ClientPage = () => {
       );
 
       if (result?.data?.success) {
-        showPopup(result.data.message || "Client details updated successfully", {
-          type: "success",
-        });
+        if (result?.data?.data?.promotedToSubscriber) {
+          showPopup(
+            result.data.message ||
+            "Client updated & converted to Subscriber User",
+            {
+              type: "success",
+              title: "Converted to User Page",
+              message2:
+                "Payment recorded. Switch to User Page to manage future AMC / recovery?",
+              confirmText: "Switch to User Page",
+              cancelText: "Stay Here",
+              onConfirm: () => {
+                setPopup(null);
+                navigate("/userpage", {
+                  state: { id: currentClientId, from: "clientpage" },
+                });
+              },
+            }
+          );
+        } else {
+          showPopup(
+            result.data.message || "Client details updated successfully",
+            { type: "success" }
+          );
+        }
       }
       setRefreshHistory((prev) => !prev);
       setRefresh((prev) => !prev);
@@ -937,98 +999,23 @@ const ClientPage = () => {
         err?.response?.data?.message || "Failed to update client details",
         { type: "error" }
       );
-    }
-  };
-
-  //WHEN INSTALLATION DONE CLIENT SWITCH ---> USER DB [DONE]
-  const handleSaveSubscribeUserDetails = async () => {
-    try {
-      console.log("on user bussinessName", clientDetails.bussinessNames);
-      const result = await axios.post(
-        `${base_url}/subscribe-user/create-subscribe-user`,
-        {
-          clientSerialNo: clientDetails.sr_no,
-          clientId: clientDetails.clientId,
-          userId: userLoginId?.userId,
-          bussinessNames: clientDetails.bussinessNames,
-          clientName: clientDetails.clientName,
-          numbers: clientDetails.numbers,
-          emails: clientDetails.emails,
-          website: clientDetails.website,
-          addresses: clientDetails.addresses,
-          pincode: clientDetails.pincode,
-          district: clientDetails.district,
-          state: clientDetails.state,
-          country: clientDetails.country,
-          assignBy: taskDetails?.assignBy_db || "NA",
-          assignTo: taskDetails?.assignTo_db || userLoginId?.userId,
-          product: selectedUserProduct.map((prod) => ({
-            label: prod.label,
-            value: prod.value,
-          })),
-          stage: selectedStageOptions.map((stage) => ({
-            label: stage.label,
-            value: stage.value,
-          })),
-          quotationShare: clientDetails.quotationShare,
-          expectedDate: clientDetails.expectedDate,
-          remarks: clientDetails.remarks,
-          callType: clientDetails.callType,
-          followUpDate: clientDetails.followUpDate,
-          verifiedBy: clientDetails.verifiedBy,
-          tracker: clientDetails.tracker,
-          label: clientDetails.label,
-          amountDetails: clientDetails.amountDetails,
-          database: "User",
-          followUpTime: getSelectedTime,
-          completion: clientDetails.completion,
-          action: "Create User",
-        },
-        {
-          headers: {
-            "Content-Type": "application/json",
-          },
-        }
-      );
-
-      if (result) {
-        showPopup("Subscriber user saved successfully", { type: "success" });
-      }
-      setRefresh((prev) => !prev);
-      setIsNewDataEntry(false);
-    } catch (err) {
-      console.log("internal err", err);
+    } finally {
+      setSubmittingAction("");
     }
   };
 
   // THIS SET TRACKER COMPLETED FIELDS TO TRUE [DONE]
   const handleStageChange = (selectedOptions) => {
-    let updatedOptions = [...(selectedOptions || [])];
-
+    const updatedOptions = [...(selectedOptions || [])];
     setSelectedStageOptions(updatedOptions);
     const selectedStageValues = updatedOptions.map((item) => item.value);
-
-    if (selectedStageValues.includes("installation_db")) {
-      setCheckInstallation(true);
-    } else {
-      setCheckInstallation(false);
-    }
 
     setClientDetails((prev) => {
       const updatedTracker = { ...(prev.tracker || {}) };
       Object.keys(updatedTracker).forEach((key) => {
-        if (selectedStageValues.includes(key)) {
-          updatedTracker[key] = {
-            completed: true,
-          };
-        } else {
-          updatedTracker[key] = {
-            completed: false,
-          };
-        }
-        // console.log(
-        //   `Key: ${key}, Completed: ${updatedTracker[key].completed}, Date: ${updatedTracker[key].completedDate}`
-        // );
+        updatedTracker[key] = {
+          completed: selectedStageValues.includes(key),
+        };
       });
 
       return {
@@ -1041,21 +1028,34 @@ const ClientPage = () => {
   //FUNCTION FOR FETCH ALL CLIENT DATA USING SEARCH BUTTON [DONE]
   const handleAllSearchClientData = async () => {
     try {
-      const result = await axios.get(
-        `${base_url}/clients/search-allclient-match`,
-        {
-          params: {
+      const typedClientId = String(clientDetails.clientId || "").trim();
+      const loadedClientId = String(
+        originalData?.clientId || currentClientId || ""
+      ).trim();
+      const isSearchingSpecificId =
+        Boolean(typedClientId) && typedClientId !== loadedClientId;
+
+      const params = isSearchingSpecificId
+        ? {
+            clientId: typedClientId,
+            userId: userLoginId?.userId || "",
+          }
+        : {
             name: clientDetails.clientName || "",
-            opticalName: clientDetails.bussinessNames[0].value || "",
-            mobile: clientDetails.numbers[0].value || "",
-            address: clientDetails.addresses[0].value || "",
-            email: clientDetails.emails[0].value || "",
+            opticalName: clientDetails.bussinessNames?.[0]?.value || "",
+            mobile: clientDetails.numbers?.[0]?.value || "",
+            address: clientDetails.addresses?.[0]?.value || "",
+            email: clientDetails.emails?.[0]?.value || "",
             pincode: clientDetails.pincode || "",
             district: clientDetails.district || "",
             state: clientDetails.state || "",
-            clientId: clientDetails.clientId || "",
-          },
-        }
+            clientId: typedClientId,
+            userId: userLoginId?.userId || "",
+          };
+
+      const result = await axios.get(
+        `${base_url}/clients/search-allclient-match`,
+        { params }
       );
       setAllSearchClientData(result.data);
     } catch (err) {
@@ -1078,7 +1078,6 @@ const ClientPage = () => {
     setSelectedStageOptions([]);
     handleTimeChange("HH:MM:SS AM/PM");
     setQuotationYesNo(false);
-    setCheckInstallation(false);
     setClientDetails((prev) => ({
       ...prev,
       followUpTime: "",
@@ -1122,19 +1121,51 @@ const ClientPage = () => {
   };
 
   //DEACTIVATE CLIENT [DONE]
-  const handleDeactive = async () => {
+  const confirmDeactivateClient = async () => {
+    if (submittingAction || !currentClientId) return;
+    setSubmittingAction("deactivate");
     try {
       const result = await axios.put(
         `${base_url}/clients/workflow/${currentClientId}/deactivate`,
         { userId: userLoginId?.userId }
       );
+      setActiveReminder(null);
+      setActiveReminderId(null);
       showPopup(result.data.message || "Client deactivated", {
         type: "success",
       });
       setRefresh((prev) => !prev);
+      setRefreshHistory((prev) => !prev);
     } catch (err) {
-      console.log("internal  error", err);
+      console.log("internal error", err);
+      showPopup(
+        err?.response?.data?.message || "Failed to deactivate client",
+        { type: "error" }
+      );
+    } finally {
+      setSubmittingAction("");
     }
+  };
+
+  const handleDeactive = () => {
+    if (submittingAction || isLock || !currentClientId || isNewDataEntry) return;
+    const label =
+      clientDetails.bussinessNames?.[0]?.value || clientDetails.clientName;
+    showPopup(
+      `Are you sure you want to deactivate ${currentClientId}${label ? ` (${label})` : ""}?`,
+      {
+        type: "warning",
+        title: "Confirm Deactivation",
+        message2:
+          "Deactivating locks this client record and cancels any pending reminders.",
+        confirmText: "Yes, Deactivate",
+        cancelText: "Cancel",
+        onConfirm: () => {
+          setPopup(null);
+          confirmDeactivateClient();
+        },
+      }
+    );
   };
 
   // ADDITIONAL FIELD LIKE SHOPCLOSE, CALL CUT, INVALID NO. HANDLE HERE [DONE]
@@ -1181,9 +1212,12 @@ const ClientPage = () => {
       setIsFreshEntry(true);
       setIsNewDataEntry(true);
       setIsNewDataExist(false);
+      setIsLock(false);
+      setVerifiedByEmploye("");
       setVerifiedPincode("");
+      initialLoadedPinRef.current = { pincode: "", hasLocation: false };
       setQuotationYesNo(false);
-      setCheckInstallation(false);
+      setPendingPaymentPlans([]);
       setSelectedStageOptions([]);
       setSelectedUserProduct([]);
       handleTimeChange("HH:MM:SS AM/PM");
@@ -1196,37 +1230,24 @@ const ClientPage = () => {
 
 
 
-  //PAYMENT FUNCTION
-  const handlePaymentDetails = async () => {
-    const prod = selectedUserProduct.map((prod) => prod.label);
-
+  const handlePaymentReceipt = async (id) => {
+    if (!id) return;
     try {
-      const result = await axios.post(
-        `${base_url}/payment/history`,
-        {
-          amountDetails: clientDetails.amountDetails,
-          userId: userLoginId?.userId,
-          clientId: clientDetails.clientId,
+      const result = await axios.get(`${base_url}/payment/receipt/${id}`);
+      const paymentData = result.data.result || [];
+      navigate(`/receipt?clientId=${encodeURIComponent(id)}`, {
+        state: {
+          paymentData,
+          clientId: id,
           clientName: clientDetails.clientName,
-          quotationShare: clientDetails.quotationShare,
-          product: prod[0],
-          opticalName: clientDetails.bussinessNames[0].value,
-          mobile: clientDetails.numbers[0].value,
-          pincode: clientDetails.pincode,
-          stage: selectedStageOptions.find((s) =>
-            ["Installation/Hosting/Sell", "Amc", "Recovery"].includes(s.label)
-          ).label,
+          businessName: clientDetails.bussinessNames?.[0]?.value || "",
+          returnTo: "/client-page",
+          from: "payment-receipt",
+          label: "Payment Transactions",
         },
-        {
-          headers: {
-            "Content-Type": "application/json",
-          },
-        }
-      );
-      console.log("payment done", result);
-      showPopup("Payment done", { type: "success" });
+      });
     } catch (err) {
-      console.log("internal error", err);
+      console.log("internal err", err);
     }
   };
 
@@ -1292,91 +1313,7 @@ const ClientPage = () => {
     setIsNewDataEntry(false)
   };
 
-  const hanldeAmountChange = (fieldType, rawValue) => {
-    let value = rawValue;
-
-    // ✅ convert to number only if not gst/mode/referenceId
-    if (
-      fieldType !== "gst" &&
-      fieldType !== "mode" &&
-      fieldType !== "referenceId"
-    ) {
-      value = Math.abs(Number(rawValue)) || 0;
-    }
-
-    // ✅ gst validation
-    if (fieldType === "gst" && Number(value) > 99) {
-      return; // stop update
-    }
-
-    // ✅ calculate
-    const calculation = handleCalculation(fieldType, value);
-
-    // ✅ update state
-    setClientDetails((prev) => ({
-      ...prev,
-      amountDetails: {
-        ...prev.amountDetails,
-        [fieldType]: value,
-        totalAmount: calculation.totalAmount,
-        paidAmount: calculation.paidAmount,
-        balanceAmount: calculation.balanceAmount,
-        newAmount: calculation.newAmount, // always keep the latest correct newAmount
-      },
-    }));
-  };
-
-  const handleCalculation = (fieldType, value) => {
-    const finalCost =
-      Number(amountHandle.prevFinal) ||
-      Number(clientDetails.amountDetails.finalCost) ||
-      0;
-    const extraCharges =
-      Number(amountHandle.prevExtra) ||
-      Number(clientDetails.amountDetails.extraCharges) ||
-      0;
-    const prevPaidAmount = Number(amountHandle.prevPaid) || 0;
-
-    let updatedFinalCost = finalCost;
-    let updatedExtraCharges = extraCharges;
-    let newAmount = Number(clientDetails.amountDetails.newAmount) || 0; // keep current newAmount
-    let updatedPaidAmount = prevPaidAmount;
-
-    // ✅ update cost fields
-    if (fieldType === "finalCost") updatedFinalCost = Number(value) || 0;
-    if (fieldType === "extraCharges") updatedExtraCharges = Number(value) || 0;
-
-    // ✅ only update if fieldType = newAmount
-    if (fieldType === "newAmount") {
-      newAmount = Number(value) || 0;
-      updatedPaidAmount = prevPaidAmount + newAmount;
-    } else {
-      // when editing gst/mode/referenceId, keep same paid + newAmount
-      updatedPaidAmount = prevPaidAmount + newAmount;
-    }
-
-    const totalAmount = updatedFinalCost + updatedExtraCharges;
-    let balanceAmount = totalAmount - updatedPaidAmount;
-
-    // ✅ Rule: if newAmount > totalAmount → reset newAmount, keep paid = prevPaid
-    if (updatedPaidAmount > totalAmount) {
-      showPopup("Paid Amount cannot exceed Total Cost", {
-        type: "warning",
-        title: "Invalid Amount",
-      });
-      newAmount = 0;
-      updatedPaidAmount = prevPaidAmount; // rollback to previous paid only
-      balanceAmount = totalAmount - updatedPaidAmount;
-    }
-
-    return {
-      totalAmount,
-      paidAmount: updatedPaidAmount,
-      balanceAmount,
-      newAmount,
-    };
-  };
-
+  // Clear unused legacy calculation methods; PaymentModal owns amount math
   return (
     <>
       <div className={styles.main}>
@@ -1415,6 +1352,15 @@ const ClientPage = () => {
                 )}
             </div>
             <div className={styles.db}>
+              {(clientDetails.isDefaulter ||
+                clientDetails.completion?.status === "Defaulter") && (
+                  <span
+                    className={styles.defaulterHeaderBadge}
+                    title="This client is currently marked as Defaulter"
+                  >
+                    Defaulter
+                  </span>
+                )}
               <div
                 style={{
                   display: "flex",
@@ -1424,7 +1370,7 @@ const ClientPage = () => {
                 }}
               >
                 <span className={styles.verified}>
-                  {verifiedByEmployee ? (
+                  {effectiveVerifiedBy ? (
                     <span
                       style={{
                         display: "flex",
@@ -1433,7 +1379,7 @@ const ClientPage = () => {
                         justifyContent: "center",
                       }}
                     >
-                      Verified by {verifiedByEmployee}
+                      Verified by {effectiveVerifiedBy}
                       <BsShieldCheck
                         style={{
                           color: "green",
@@ -1453,7 +1399,7 @@ const ClientPage = () => {
                         backgroundColor: "white",
                       }}
                     >
-                      Verified
+                      Not Verified
                       <BsShieldX
                         style={{
                           color: "red",
@@ -1467,9 +1413,11 @@ const ClientPage = () => {
                 </span>
                 {(userLoginId?.roleType === "Superadmin" ||
                   userLoginId?.roleType === "Admin") &&
-                  (verifiedByEmployee === "" ||
-                    verifiedByEmployee === undefined) && (
-                    <SwitchToggle setVerifiedByEmploye={handleCheckboxChange} />
+                  !effectiveVerifiedBy && (
+                    <SwitchToggle
+                      key={`${currentClientId || "new"}-${switchResetCounter}`}
+                      setVerifiedByEmploye={handleCheckboxChange}
+                    />
                   )}
               </div>
               <div className={styles.followupdiv}>
@@ -1494,18 +1442,27 @@ const ClientPage = () => {
                 }`}
             >
               <h4>Basic Information</h4>
-              <button
-                type="button"
-                className={styles.collapseBtn}
-                onClick={() => setIsBasicOpen((prev) => !prev)}
-                title={
-                  isBasicOpen
-                    ? "Collapse Basic Information"
-                    : "Expand Basic Information"
-                }
-              >
-                {isBasicOpen ? <LuMinus /> : <LuPlus />}
-              </button>
+              <div className={styles.basicHeaderRight}>
+                <span
+                  className={styles.basicUpdatedMeta}
+                  title="User who last updated Basic Information"
+                >
+                  Last Updated By:{" "}
+                  <strong>{clientDetails.basicInfoUpdatedBy || "NA"}</strong>
+                </span>
+                <button
+                  type="button"
+                  className={styles.collapseBtn}
+                  onClick={() => setIsBasicOpen((prev) => !prev)}
+                  title={
+                    isBasicOpen
+                      ? "Collapse Basic Information"
+                      : "Expand Basic Information"
+                  }
+                >
+                  {isBasicOpen ? <LuMinus /> : <LuPlus />}
+                </button>
+              </div>
             </div>
             <div
               className={styles.basicBody}
@@ -1736,7 +1693,10 @@ const ClientPage = () => {
                         <button
                           type="button"
                           className={styles.reminderSummaryPill}
-                          onClick={() => setIsReminderModalOpen(true)}
+                          onClick={() => {
+                            ensureProductListLoaded();
+                            setIsReminderModalOpen(true);
+                          }}
                           title="Edit Follow-up Reminder"
                         >
                           <MdOutlineNotificationsActive />
@@ -1754,13 +1714,50 @@ const ClientPage = () => {
                         </button>
                       );
                     })()}
+                {(Number(clientDetails.amountDetails?.newAmount) > 0 ||
+                  pendingPaymentPlans.length > 0) && (
+                    <button
+                      type="button"
+                      className={
+                        Number(clientDetails.amountDetails?.newAmount) > 0
+                          ? styles.paymentReadyPill
+                          : styles.paymentPendingPill
+                      }
+                      onClick={() => {
+                        ensureProductListLoaded();
+                        setIsPaymentModalOpen(true);
+                      }}
+                      title="Open Payment Details"
+                    >
+                      <MdPayments />
+                      {Number(clientDetails.amountDetails?.newAmount) > 0 ? (
+                        <span>
+                          <strong>Payment:</strong>{" "}
+                          {clientDetails.amountDetails.product ||
+                            selectedUserProduct?.[0]?.label}{" "}
+                          • ₹{clientDetails.amountDetails.newAmount} (
+                          {clientDetails.amountDetails.mode})
+                        </span>
+                      ) : (
+                        <span>
+                          <strong>Pending Dues:</strong>{" "}
+                          {pendingPaymentPlans
+                            .map((p) => `${p.product} ₹${p.balanceAmount} left`)
+                            .join(" • ")}
+                        </span>
+                      )}
+                    </button>
+                  )}
               </div>
               <div className={styles["feedback-actions"]}>
                 <div className={styles["feedback-btndiv"]}>
                   <button
                     type="button"
                     className={styles.reminderBtn}
-                    onClick={() => setIsReminderModalOpen(true)}
+                    onClick={() => {
+                      ensureProductListLoaded();
+                      setIsReminderModalOpen(true);
+                    }}
                   >
                     <MdOutlineNotificationsActive />
                     <span>
@@ -1773,7 +1770,8 @@ const ClientPage = () => {
                     type="button"
                     className={styles.addPaymentBtn}
                     onClick={() => {
-                      setCheckInstallation((prev) => !prev);
+                      ensureProductListLoaded();
+                      setIsPaymentModalOpen(true);
                     }}
                   >
                     + Add Payment
@@ -1793,6 +1791,8 @@ const ClientPage = () => {
                   options={userProductList}
                   value={selectedUserProduct}
                   isMulti={false}
+                  onOpen={ensureProductListLoaded}
+                  isLoading={isLoadingProducts}
                   onChange={(selectedOptions) => {
                     handleSelectedUserProduct(selectedOptions);
                   }}
@@ -1977,15 +1977,6 @@ const ClientPage = () => {
                   }}
                 ></textarea>
               </div>
-              {checkInstallation && (
-                <PaymentSection
-                  amountDetails={clientDetails.amountDetails}
-                  onlinePaymentMode={onlinePaymentMode}
-                  onAmountChange={hanldeAmountChange}
-                  showDefaultModeOption={true}
-                  readOnlyFields={{ paidAmount: true }}
-                />
-              )}
             </div>
             <div className={styles.quickfeed}>
               <label htmlFor="shopClose">
@@ -2134,47 +2125,77 @@ const ClientPage = () => {
               </button>
               {isFreshEntry && (
                 <button
-                  disabled={isUserDB === true}
+                  className={styles.btnWithSpinner}
+                  disabled={isUserDB === true || Boolean(submittingAction)}
+                  style={
+                    isUserDB === true || Boolean(submittingAction)
+                      ? { background: "gray", opacity: 0.65, cursor: "not-allowed" }
+                      : {}
+                  }
                   onClick={handleSaveClientDetails}
                 >
-                  Save
+                  {submittingAction === "save" && (
+                    <span className={styles.btnSpinner} aria-hidden="true" />
+                  )}
+                  <span>{submittingAction === "save" ? "Saving..." : "Save"}</span>
                 </button>
               )}
               {!isFreshEntry && (
                 <button
+                  className={styles.btnWithSpinner}
                   onClick={handleUpdateClientDetails}
                   style={
-                    isUserDB === true || !isModified || isLock === true
-                      ? { background: "gray", opacity: 0.5 }
+                    isUserDB === true || !isModified || isLock === true || Boolean(submittingAction)
+                      ? { background: "gray", opacity: 0.5, cursor: "not-allowed" }
                       : {}
                   }
-                  disabled={!isModified || isUserDB === true || isLock === true}
+                  disabled={!isModified || isUserDB === true || isLock === true || Boolean(submittingAction)}
                 >
-                  Update
+                  {submittingAction === "update" && (
+                    <span className={styles.btnSpinner} aria-hidden="true" />
+                  )}
+                  <span>{submittingAction === "update" ? "Updating..." : "Update"}</span>
                 </button>
               )}
 
               <button
                 className={styles.searchBtn}
-                onClick={() => {
-                  handleAllSearchClientData();
-                  setCheckDisplaySearchClients((prev) => !prev);
+                onClick={async () => {
+                  await handleAllSearchClientData();
+                  setCheckDisplaySearchClients(true);
                 }}
               >
                 Search
               </button>
               {userLoginId?.permission?.delete_P && (
                 <button
-                  className={styles.deactivateBtn}
+                  className={`${styles.deactivateBtn} ${styles.btnWithSpinner}`}
                   style={
-                    isLock === true ? { background: "gray", opacity: 0.5 } : {}
+                    isLock === true ||
+                      isNewDataEntry ||
+                      !currentClientId ||
+                      Boolean(submittingAction)
+                      ? { background: "gray", opacity: 0.5, cursor: "not-allowed" }
+                      : {}
                   }
-                  disabled={isLock === true}
+                  disabled={
+                    isLock === true ||
+                    isNewDataEntry ||
+                    !currentClientId ||
+                    Boolean(submittingAction)
+                  }
                   onClick={() => {
                     handleDeactive();
                   }}
                 >
-                  Deactivate
+                  {submittingAction === "deactivate" && (
+                    <span className={styles.btnSpinner} aria-hidden="true" />
+                  )}
+                  <span>
+                    {submittingAction === "deactivate"
+                      ? "Deactivating..."
+                      : "Deactivate"}
+                  </span>
                 </button>
               )}
               <button
@@ -2233,73 +2254,13 @@ const ClientPage = () => {
         <div className={styles.history}>
           <div className={styles.historyHeader}>
             <h4>Client History</h4>
-            <div className={styles.viewhistory}>
-              <button
-                onClick={() => {
-                  setHistoryPop((prev) => !prev);
-                }}
-              >
-                View
-              </button>
-            </div>
           </div>
           <History
             onRefresh={refreshHistory}
             onCurrentClientId={currentClientId}
-            sorts={"asc"}
+            sorts={"des"}
           />
         </div>
-
-        {historyPop && (
-          <div
-            style={{
-              width: "100%",
-              height: "100%",
-              position: "fixed",
-              background: "gray",
-              top: "0",
-              left: "0",
-              fontSize: "36px",
-              padding: "50px",
-              overflow: "hidden",
-            }}
-          >
-            <div
-              style={{
-                width: "100%",
-                height: "100%",
-                display: "flex",
-                flexDirection: "column",
-                overflow: "hidden",
-              }}
-            >
-              <History
-                onRefresh={refreshHistory}
-                onCurrentClientId={currentClientId}
-                sorts={"des"}
-              />
-              <div
-                style={{
-                  width: "100%",
-                  height: "auto",
-                  display: "flex",
-                  justifyContent: "end",
-                  padding: "10px",
-                  borderTop: "1px solid #ccc",
-                  background: "white",
-                }}
-              >
-                <button
-                  onClick={() => {
-                    setHistoryPop(false);
-                  }}
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
         <ReminderModal
           isOpen={isReminderModalOpen}
           onClose={() => setIsReminderModalOpen(false)}
@@ -2406,6 +2367,34 @@ const ClientPage = () => {
             });
             handleSearchInput("expectedDate", "");
             handleTimeChange("");
+          }}
+        />
+        <PaymentModal
+          isOpen={isPaymentModalOpen}
+          onClose={() => setIsPaymentModalOpen(false)}
+          allowAmc={false}
+          productOptions={userProductList}
+          defaultProduct={selectedUserProduct?.[0]?.label || ""}
+          defaultBillingType="Installation"
+          pendingPlans={pendingPaymentPlans}
+          initialDraft={clientDetails.amountDetails}
+          onlinePaymentMode={onlinePaymentMode}
+          onReceiptClick={
+            clientDetails.clientId
+              ? () => handlePaymentReceipt(clientDetails.clientId)
+              : undefined
+          }
+          onApply={(paymentData) => {
+            setClientDetails((prev) => ({
+              ...prev,
+              amountDetails: paymentData,
+            }));
+          }}
+          onClear={() => {
+            setClientDetails((prev) => ({
+              ...prev,
+              amountDetails: initialClientDetails.amountDetails,
+            }));
           }}
         />
         {popup && (

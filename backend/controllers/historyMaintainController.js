@@ -9,6 +9,7 @@ const { scheduleOptimaModel } = require("../models/ScheduleOptima")
 const { taskAssignModel } = require("../models/TaskAssignModel.js")
 const { remainderModel } = require("../models/remainderModel.js")
 const { getDateAndTime } = require("../utils/getLocalTimeAndDate.js")
+const { paymentModel } = require("../models/paymentHistoryModel.js")
 const { startRemainder } = require("../controllers/remainderController.js")
 const { userProgressSummary } = require("../controllers/userProgressSummaryController.js")
 const agenda = require("../jobs/agenda")
@@ -26,7 +27,7 @@ const createHistory = async (req, res) => {
             state, assignBy, assignTo,
             product, stage, quotationShare,
             expectedDate, remarks, label, completion, taskId,
-            followUpDate, verifiedBy, action, followUpTime, database, tracker, amountDetails, amountHistory, additional, isUserPage = false } = req.body;
+            followUpDate, verifiedBy, action, followUpTime, database, tracker, amountDetails, amountHistory, additional, isUserPage = false, paymentRef = null } = req.body;
         const bussiness1 = bussinessNames[0]?.value || "";
         const bussiness2 = bussinessNames[1]?.value || "";
         const bussiness3 = bussinessNames[2]?.value || "";
@@ -154,8 +155,13 @@ const createHistory = async (req, res) => {
             amountHistory_db: updatedAmountHistory,
             additional_db: additional,
             isSubscriber_db: isFirstTimeInstallation ? true : false,
-            taskId_db: taskId
+            taskId_db: taskId,
+            category: isUserPage ? "User" : "Client",
+            paymentRef: paymentRef || null,
         })
+        if (paymentRef) {
+            await paymentModel.findByIdAndUpdate(paymentRef, { $set: { visitRef: result._id } })
+        }
         // console.log("Client History save Successfully", result)
         res.status(201).json({ message: "Client History save Successfully", result })
 

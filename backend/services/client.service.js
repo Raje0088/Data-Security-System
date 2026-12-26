@@ -1,6 +1,7 @@
 const {
   CLIENT_ACCOUNT_STATUS,
   CLIENT_VISIT_ACTIONS,
+  PAYMENT_BILLING_TYPES,
   RECORD_CATEGORIES,
   REMINDER_STATUS,
   SOCKET_ROOMS,
@@ -14,6 +15,11 @@ const agenda = require("../jobs/agenda");
 const {
   userProgressSummary,
 } = require("../controllers/userProgressSummaryController");
+const {
+  recordPaymentEntry,
+  promoteClientToSubscriber,
+  findPendingPlansByClientId,
+} = require("../controllers/paymentHistoryController");
 const {
   toClientDetailResponseDTO,
   toProfileResponseDTO,
@@ -89,19 +95,23 @@ async function getClientDetail(clientId) {
     throw AppError.notFound(MESSAGES.CLIENT.NOT_FOUND);
   }
 
-  const [visits, activeReminder] = await Promise.all([
+  const [visits, activeReminder, pendingPayments] = await Promise.all([
     resolved.source === "raw"
       ? Promise.resolve([])
       : clientRepo.findVisitsByClientId(clientId, 1),
     resolved.source === "raw"
       ? Promise.resolve(null)
       : clientRepo.findActiveReminderByClientId(clientId),
+    resolved.source === "raw"
+      ? Promise.resolve([])
+      : findPendingPlansByClientId(clientId),
   ]);
 
   return toClientDetailResponseDTO({
     profile: toProfileResponseDTO(resolved.record, resolved.source),
     visits,
     activeReminder,
+    pendingPayments,
     isSubscriber: Boolean(subscriber),
     source: resolved.source,
   });
@@ -215,7 +225,38 @@ async function validatePincodeIfProvided(pincode) {
   }
 }
 
-async function saveClientWorkflow(dto, { isUpdate = false } = {}) {
+function normalizeComparableList(values = [], { lowerCase = false } = {}) {
+  return (Array.isArray(values) ? values : [])
+    .map((val) => {
+      const str = String(val || "").trim();
+      return lowerCase ? str.toLowerCase() : str;
+    })
+    .filter(Boolean);
+}
+
+function extractComparableBasicInfo(record = {}, { isDto = false } = {}) {
+  return {
+    clientName: String(record.clientName || "").trim(),
+    businessNames: normalizeComparableList(record.businessNames),
+    mobiles: normalizeComparableList(record.mobiles),
+    emails: normalizeComparableList(record.emails, { lowerCase: true }),
+    addresses: normalizeComparableList(record.addresses),
+    website: String(record.website || "").trim(),
+    pincode: String(record.pincode || "").trim(),
+    district: String(record.district || "").trim(),
+    state: String(record.state || "").trim(),
+    country: String(record.country || (isDto ? "INDIA" : "") || "INDIA").trim(),
+  };
+}
+
+function hasBasicInfoChanged(existingRecord, dto) {
+  if (!existingRecord) return true;
+  const current = extractComparableBasicInfo(existingRecord, { isDto: false });
+  const incoming = extractComparableBasicInfo(dto, { isDto: true });
+  return JSON.stringify(current) !== JSON.stringify(incoming);
+}
+
+async function saveClientWorkflow(dto, { isUpdate = false, actorId = "" } = {}) {
   await validatePincodeIfProvided(dto.pincode);
 
   const nowStr = getDateAndTime();
@@ -228,11 +269,50 @@ async function saveClientWorkflow(dto, { isUpdate = false } = {}) {
     clientRepo.findActiveReminderByClientId(dto.clientId),
   ]);
 
+  if (
+    existingRecord?.record?.accountStatus ===
+    CLIENT_ACCOUNT_STATUS.DEACTIVATED
+  ) {
+    throw AppError.badRequest(MESSAGES.CLIENT.DEACTIVATED_LOCKED);
+  }
+
   const isRawConversion =
     !existingRecord || existingRecord.source === "raw";
   const isFromReminder = Boolean(
     dto.reminder?.isFromReminder || existingPending
   );
+
+  const effectiveActor = String(actorId || dto.userId || "").trim();
+  const basicInfoChanged =
+    !isUpdate ||
+    isRawConversion ||
+    hasBasicInfoChanged(existingRecord?.record, dto);
+
+  // Any change to Basic Information resets verification so Admin/Superadmin must re-verify
+  const resolvedVerifiedBy = basicInfoChanged
+    ? ""
+    : existingRecord?.record?.verifiedBy || dto.verifiedBy || "";
+  const basicInfoUpdatedBy = basicInfoChanged
+    ? effectiveActor || "NA"
+    : existingRecord?.record?.basicInfoUpdatedBy || effectiveActor || "";
+  const basicInfoUpdatedAt = basicInfoChanged
+    ? new Date()
+    : existingRecord?.record?.basicInfoUpdatedAt || null;
+
+  const isExplicitDefaulter = dto.reminder?.status === "Defaulter";
+  const nextIsDefaulter = isExplicitDefaulter
+    ? true
+    : typeof dto.isDefaulter === "boolean"
+    ? dto.isDefaulter
+    : Boolean(existingRecord?.record?.isDefaulter);
+  const defaulterUpdatedAt =
+    isExplicitDefaulter || typeof dto.isDefaulter === "boolean"
+      ? new Date()
+      : existingRecord?.record?.defaulterUpdatedAt || null;
+  const defaulterUpdatedBy =
+    isExplicitDefaulter || typeof dto.isDefaulter === "boolean"
+      ? effectiveActor || "NA"
+      : existingRecord?.record?.defaulterUpdatedBy || "";
 
   const nextVisitNo = await getNextGobalCounterSequence(
     `clientVisited_${dto.clientId}`
@@ -254,13 +334,89 @@ async function saveClientWorkflow(dto, { isUpdate = false } = {}) {
     action,
     isFromReminder,
     reminderRef: existingPending?.id || null,
+    resolvedVerifiedBy,
+    historyVerifiedBy: "",
+    basicInfoUpdatedBy,
+    basicInfoUpdatedAt,
+    isDefaulter: nextIsDefaulter,
+    defaulterUpdatedAt,
+    defaulterUpdatedBy,
   };
+
+  const hasPaymentNow = Number(dto.amountDetails?.newAmount) > 0;
+  if (hasPaymentNow && dto.amountDetails?.isRecovery) {
+    dto.tracker = {
+      ...dto.tracker,
+      recovery_db: { completed: true },
+    };
+  }
 
   let clientDoc = await clientRepo.upsertClientMaster(dto, meta);
   const { visit, rawHistoryDoc } = await clientRepo.createHistorySnapshot(
     dto,
     meta
   );
+
+  let promotedToSubscriber = Boolean(clientDoc.isSubscriber);
+  const hasInstallationDone =
+    dto.stages?.some(
+      (s) =>
+        s.value === "installation_db" ||
+        s.label === "Installation/Hosting/Sell"
+    ) && dto.reminder?.status === REMINDER_STATUS.DONE;
+
+  if (hasPaymentNow) {
+    const paymentProduct =
+      dto.amountDetails.product || dto.product?.[0]?.label || "";
+    const paymentOutcome = await recordPaymentEntry({
+      clientId: dto.clientId,
+      userId: dto.userId || dto.assignTo,
+      product: paymentProduct,
+      billingType:
+        dto.amountDetails.billingType || PAYMENT_BILLING_TYPES.INSTALLATION,
+      isRecovery: Boolean(dto.amountDetails.isRecovery),
+      paymentId: dto.amountDetails.paymentId,
+      category: RECORD_CATEGORIES.CLIENT,
+      visitRef: visit.id,
+      amountDetails: dto.amountDetails,
+      opticalName: dto.businessNames?.[0] || "",
+      mobile: dto.mobiles?.[0] || "",
+      clientName: dto.clientName || "",
+      pincode: dto.pincode || "",
+      quotationShare: dto.quotationShare || "",
+      clientSerialNo: dto.serialNo || "",
+      stageList: dto.stages || [],
+      productList: dto.product || [],
+    });
+
+    rawHistoryDoc.paymentRef = paymentOutcome.transaction._id;
+    rawHistoryDoc.amountDetails_db = {
+      ...(rawHistoryDoc.amountDetails_db || {}),
+      paymentId: paymentOutcome.transaction.paymentId_db,
+      product: paymentProduct,
+      billingType: paymentOutcome.transaction.billingType,
+      isRecovery: Boolean(dto.amountDetails.isRecovery),
+    };
+    if (paymentOutcome.promotedToSubscriber) {
+      promotedToSubscriber = true;
+      clientDoc = { ...clientDoc, isSubscriber: true };
+    }
+  } else if (hasInstallationDone && !promotedToSubscriber) {
+    await promoteClientToSubscriber(dto.clientId, {
+      clientSerialNo: dto.serialNo || "",
+      userId: dto.userId || dto.assignTo,
+      opticalName: dto.businessNames?.[0] || "",
+      clientName: dto.clientName || "",
+      pincode: dto.pincode || "",
+      mobile: dto.mobiles?.[0] || "",
+      quotationShare: dto.quotationShare || "",
+      stageList: dto.stages || [],
+      productList: dto.product || [],
+      amountDetails: dto.amountDetails,
+    });
+    promotedToSubscriber = true;
+    clientDoc = { ...clientDoc, isSubscriber: true };
+  }
 
   const { activeReminderId, reminderRef } = await handleReminderLifecycle({
     dto: { ...dto, followUpDate, followUpTime },
@@ -291,16 +447,37 @@ async function saveClientWorkflow(dto, { isUpdate = false } = {}) {
     console.warn("User progress summary update skipped:", err.message);
   }
 
-  const [visits, activeReminder] = await Promise.all([
+  const [visits, activeReminder, pendingPayments] = await Promise.all([
     clientRepo.findVisitsByClientId(dto.clientId, 1),
     clientRepo.findActiveReminderByClientId(dto.clientId),
+    findPendingPlansByClientId(dto.clientId),
   ]);
+
+  // Clear Defaulter flag once all pending dues are cleared on Done or full payment
+  if (
+    nextIsDefaulter &&
+    !isExplicitDefaulter &&
+    pendingPayments.length === 0 &&
+    (dto.reminder?.status === REMINDER_STATUS.DONE || hasPaymentNow)
+  ) {
+    clientDoc = await clientRepo.updateClientDefaulterStatus(dto.clientId, {
+      isDefaulter: false,
+      actorId: effectiveActor,
+    });
+  } else if (existingRecord?.record?.isSubscriber || promotedToSubscriber) {
+    await clientRepo.updateClientDefaulterStatus(dto.clientId, {
+      isDefaulter: Boolean(clientDoc.isDefaulter),
+      actorId: effectiveActor,
+    });
+  }
 
   return toClientDetailResponseDTO({
     profile: toProfileResponseDTO(clientDoc, "client"),
     visits,
     activeReminder,
-    isSubscriber: Boolean(clientDoc.isSubscriber),
+    pendingPayments,
+    isSubscriber: Boolean(clientDoc.isSubscriber || promotedToSubscriber),
+    promotedToSubscriber,
     source: "client",
   });
 }
@@ -358,23 +535,100 @@ async function updateReminderOutcome(clientId, reminderId, payload = {}) {
   return toReminderResponseDTO(updated);
 }
 
-async function deactivateClient(clientId) {
+async function deactivateClient(clientId, { actorId = "", reason = "" } = {}) {
+  const existing = await clientRepo.findClientOrRawByClientId(clientId);
+  if (!existing) {
+    throw AppError.notFound(MESSAGES.CLIENT.NOT_FOUND);
+  }
+  if (
+    existing.record.accountStatus === CLIENT_ACCOUNT_STATUS.DEACTIVATED
+  ) {
+    throw AppError.badRequest(MESSAGES.CLIENT.ALREADY_DEACTIVATED);
+  }
+
+  const [baseDoc, nextVisitNo] = await Promise.all([
+    clientRepo.findBaseDocForAudit(clientId),
+    getNextGobalCounterSequence(`clientVisited_${clientId}`),
+    clientRepo.cancelPendingRemindersByClientId(clientId),
+  ]);
+
   const updated = await clientRepo.setAccountStatus(
     clientId,
-    CLIENT_ACCOUNT_STATUS.DEACTIVATED
+    CLIENT_ACCOUNT_STATUS.DEACTIVATED,
+    { actorId, visitNo: nextVisitNo }
   );
   if (!updated) {
     throw AppError.notFound(MESSAGES.CLIENT.NOT_FOUND);
   }
-  return toProfileResponseDTO(updated, "client");
+
+  const nowStr = getDateAndTime();
+  const [currentDate, currentTime] = nowStr.split("T");
+  await clientRepo.createAuditHistorySnapshot({
+    baseDoc,
+    clientId,
+    visitNo: nextVisitNo,
+    action: CLIENT_VISIT_ACTIONS.DEACTIVATE,
+    actorId: actorId || "NA",
+    remark: reason || "Client deactivated",
+    dateStr: currentDate,
+    timeStr: currentTime,
+    isActive: false,
+  });
+
+  return toProfileResponseDTO(
+    updated,
+    existing.source === "raw" ? "raw" : "client"
+  );
 }
 
 async function verifyClient(clientId, verifiedBy) {
-  const updated = await clientRepo.verifyClient(clientId, verifiedBy);
+  const cleanVerifier = String(verifiedBy || "").trim();
+  if (!cleanVerifier) {
+    throw AppError.badRequest(MESSAGES.CLIENT.NO_VERIFIER);
+  }
+
+  const existing = await clientRepo.findClientOrRawByClientId(clientId);
+  if (!existing) {
+    throw AppError.notFound(MESSAGES.CLIENT.NOT_FOUND);
+  }
+  if (
+    existing.record.accountStatus === CLIENT_ACCOUNT_STATUS.DEACTIVATED
+  ) {
+    throw AppError.badRequest(MESSAGES.CLIENT.DEACTIVATED_LOCKED);
+  }
+
+  const [baseDoc, nextVisitNo] = await Promise.all([
+    clientRepo.findBaseDocForAudit(clientId),
+    getNextGobalCounterSequence(`clientVisited_${clientId}`),
+  ]);
+
+  const updated = await clientRepo.verifyClient(
+    clientId,
+    cleanVerifier,
+    nextVisitNo
+  );
   if (!updated) {
     throw AppError.notFound(MESSAGES.CLIENT.NOT_FOUND);
   }
-  return toProfileResponseDTO(updated, "client");
+
+  const nowStr = getDateAndTime();
+  const [currentDate, currentTime] = nowStr.split("T");
+  await clientRepo.createAuditHistorySnapshot({
+    baseDoc,
+    clientId,
+    visitNo: nextVisitNo,
+    action: CLIENT_VISIT_ACTIONS.VERIFY,
+    actorId: cleanVerifier,
+    verifiedBy: cleanVerifier,
+    dateStr: currentDate,
+    timeStr: currentTime,
+    isActive: true,
+  });
+
+  return toProfileResponseDTO(
+    updated,
+    existing.source === "raw" ? "raw" : "client"
+  );
 }
 
 module.exports = {

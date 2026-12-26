@@ -20,7 +20,9 @@ import { AuthContext } from "../../context-api/AuthContext";
 import { useContext } from "react";
 import DisplaySearchClientsPortal from "../ClientPage/DisplaySearchClientsPortal";
 import MessagePortal from "../../UI/MessagePortal";
-import PaymentSection from "../ClientPage/PaymentSection";
+import PaymentModal from "../ClientPage/PaymentModal";
+import { MdPayments } from "react-icons/md";
+import { useLazyProductOptions } from "../../utils/productOptions";
 
 const UserPage = () => {
   const navigate = useNavigate();
@@ -97,6 +99,9 @@ const UserPage = () => {
       gst: "",
       referenceId: "",
       mode: "",
+      product: "",
+      billingType: "Installation",
+      isRecovery: false,
     },
     additional: {
       invalidNumber: false,
@@ -118,12 +123,12 @@ const UserPage = () => {
     { label: "Follow Up", value: "followUp_db" },
     { label: "Installation/Hosting/Sell", value: "installation_db" },
     { label: "Non Amc", value: "non_amc_db" },
-    { label: "Recovery", value: "recovery_db" },
     { label: "Support", value: "support_db" },
     { label: "Training", value: "training_db" },
   ]);
   const [selectedStageOptions, setSelectedStageOptions] = useState([]);
-  const [userProductList, setUserProductList] = useState([]);
+  const [userProductList, ensureProductListLoaded, isLoadingProducts] =
+    useLazyProductOptions(userLoginId?.userId);
   const [refresh, setRefresh] = useState(false);
   const [databaseStatus, setDatabaseStatus] = useState(true);
   const [newClientFormId, setNewClientFormId] = useState("");
@@ -137,9 +142,9 @@ const UserPage = () => {
   const [clientCount, setClientCount] = useState("");
   const [currentClientCount, setCurrentClientCount] = useState(1);
   const [isClientIdAvailableInDb, setIsClientIdAvailableInDb] = useState("");
-  const [checkRecovery, setCheckRecovery] = useState(true);
-  const [checkInstallation, setCheckInstallation] = useState(false);
   const [checkHotClient, setCheckHotClient] = useState(false);
+  const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+  const [pendingPaymentPlans, setPendingPaymentPlans] = useState([]);
   const [checkDisplaySearchClients, setCheckDisplaySearchClients] =
     useState(false);
   const [allSearchClientData, setAllSearchClientData] = useState([]);
@@ -152,17 +157,24 @@ const UserPage = () => {
   const [isNewDataExist, setIsNewDataExist] = useState(false);
   const [stageTab, setStageTab] = useState("Planner");
   const [selectNewStage, setSelectNewStage] = useState([]);
-  const [msg, setMsg] = useState("");
+  const [popup, setPopup] = useState(null);
+  const showPopup = (message1, options = {}) => {
+    setPopup({
+      message1,
+      message2: "",
+      type: "info",
+      ...options,
+    });
+  };
+  const setMsg = (message) => {
+    if (!message) {
+      setPopup(null);
+    } else {
+      showPopup(message, { type: "info" });
+    }
+  };
   const [isLock, setIsLock] = useState(false);
-  const [amountHandle, setAmountHandle] = useState({
-    prevTotal: 0,
-    prevExtra: 0,
-    prevFinal: 0,
-    prevNewAmount: 0,
-    prevPaid: 0,
-    prevBalance: 0,
-    paymentId: "",
-  });
+  const [submittingAction, setSubmittingAction] = useState("");
   const onlinePaymentMode = [
     "CASH",
     "DEBIT CARD",
@@ -173,10 +185,8 @@ const UserPage = () => {
     "CHEQUE",
   ];
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [historyPop, setHistoryPop] = useState(false);
   const [activedBackButton, setActivedBackButton] = useState(false);
   const [isBasicOpen, setIsBasicOpen] = useState(true);
-  const [tempRecoveryType, setTempRecoveryType] = useState(false);
 
   useEffect(() => {
     if (!getSelectedNewTime) return;
@@ -204,7 +214,7 @@ const UserPage = () => {
         const id = state.id;
         setCurrentClientId(id);
         setStageTab("Completion");
-      } else if (state?.from === "clientpage") {
+      } else if (state?.from === "clientpage" || state?.from === "receipt") {
         const id = state.id;
         setCurrentClientId(id);
       } else {
@@ -273,15 +283,6 @@ const UserPage = () => {
         value: item.value,
       }))
     );
-
-    setAmountHandle({
-      prevTotal: detail.amountDetails_db?.totalAmount || 0,
-      prevExtra: detail.amountDetails_db?.extraCharges || 0,
-      prevFinal: detail.amountDetails_db?.finalCost || 0,
-      prevNewAmount: detail.amountDetails_db?.newAmount || 0,
-      prevPaid: detail.amountDetails_db?.paidAmount || 0,
-      prevBalance: detail.amountDetails_db?.balanceAmount || 0,
-    });
 
     const mappedClient = {
       ...initialClientDetails,
@@ -410,38 +411,6 @@ const UserPage = () => {
     setIsModified(!deepEqual(clientDetails, originalData));
   }, [clientDetails, originalData]);
 
-  //FETCHING USER PRODUCTLIST [DONE]
-  useEffect(() => {
-    if (!userLoginId) return;
-    const fetch = async () => {
-      try {
-        let productsList, result;
-        if (userLoginId?.userId === "SA") {
-          result = await axios.get(
-            `${base_url}/setting/get-superadmin-product`
-          );
-          productsList = result?.data?.result?.map((prod) => ({
-            label: prod.assign_product_name,
-            value: prod.assign_product_name,
-          }));
-        } else {
-          result = await axios.get(
-            `${base_url}/users/search-by-user/${userLoginId?.userId}`
-          );
-          productsList = result?.data?.result?.assignProduct?.map((item) => ({
-            label: item.label,
-            value: item.label,
-          }));
-        }
-
-        setUserProductList(productsList);
-      } catch (err) {
-        console.log("internal error", err);
-      }
-    };
-    fetch();
-  }, [userLoginId]);
-
   //CREATE NEW FORM FOR CLIENT DB
   const handleClientNewForm = async () => {
     try {
@@ -493,16 +462,10 @@ const UserPage = () => {
           gst: "",
           referenceId: "",
           mode: "",
+          product: "",
+          billingType: "Installation",
+          isRecovery: false,
         },
-      });
-
-      setAmountHandle({
-        prevTotal: 0,
-        prevExtra: 0,
-        prevFinal: 0,
-        prevNewAmount: 0,
-        prevPaid: 0,
-        prevBalance: 0,
       });
 
       setCurrentClientId(getClientId);
@@ -574,23 +537,39 @@ const UserPage = () => {
   };
 
   // USER AMOUNT LEFT
-  useEffect(() => {
-    const fetchLeftAmount = async () => {
-      try {
-        const result = await axios.get(
-          `${base_url}/payment/client-payment-record`,
-          {
-            params: { clientId: currentClientId },
-          }
-        );
-        if (result.data.message) {
-          setMsg(result.data.message);
-        }
-      } catch (err) {
-        console.log("internal err", err);
+  const fetchPendingPayments = async (targetClientId, showAlertPopup = false) => {
+    if (!targetClientId) {
+      setPendingPaymentPlans([]);
+      return;
+    }
+    try {
+      const result = await axios.get(
+        `${base_url}/payment/pending/${targetClientId}`
+      );
+      const plans = result.data?.plans || [];
+      setPendingPaymentPlans(plans);
+      if (showAlertPopup && plans.length > 0) {
+        showPopup(result.data.message, {
+          type: "warning",
+          title: "Incomplete Payment Alert",
+          message2: "Click Pay Now to collect a recovery installment.",
+          confirmText: "Pay Now",
+          cancelText: "Close",
+          onConfirm: () => {
+            setPopup(null);
+            ensureProductListLoaded();
+            setIsPaymentModalOpen(true);
+          },
+        });
       }
-    };
-    fetchLeftAmount();
+    } catch (err) {
+      console.log("internal err", err);
+    }
+  };
+
+  useEffect(() => {
+    if (!currentClientId) return;
+    fetchPendingPayments(currentClientId, true);
   }, [currentClientId]);
 
   // ADDITIONAL FIELD LIKE SHOPCLOSE, CALL CUT, INVALID NO. HANDLE HERE [DONE]
@@ -611,8 +590,6 @@ const UserPage = () => {
     setSelectedStageOptions([]);
     handleTimeChange("HH:MM:SS AM/PM");
     handleNewTimeChange("HH:MM:SS AM/PM");
-    setCheckRecovery(false);
-    setAmountHandle([]);
     setClientDetails((prev) => ({
       ...prev,
       followUpTime: "",
@@ -632,6 +609,9 @@ const UserPage = () => {
         target_db: { completed: false },
         new_calls_db: { completed: false },
         support_db: { completed: false },
+      },
+      additional: {
+        ...initialClientDetails.additional,
       },
       label: "",
       completion: {
@@ -680,6 +660,7 @@ const UserPage = () => {
 
   //SAVE USER DETAILS
   const handleSaveUserDetails = async () => {
+    if (submittingAction) return;
     if (isNewDataExist) {
       return alert("Record already exist in Database");
     }
@@ -698,6 +679,7 @@ const UserPage = () => {
     if (clientDetails.numbers[2]?.value.length > 0 && clientDetails.numbers[2]?.value.length !== 10) {
       return alert("Third Mobile Field must be 10 digit");
     }
+    setSubmittingAction("save");
     try {
       if (isNewDataEntry) {
         clientDetails.tracker.new_data_db = { completed: true };
@@ -709,20 +691,13 @@ const UserPage = () => {
         completed: true,
       };
       let paymentData;
-      if (
-        (clientDetails.tracker?.amc_db?.completed === true ||
-          clientDetails.tracker?.installation_db?.completed === true ||
-          clientDetails.tracker?.recovery_db?.completed === true) &&
-        clientDetails.amountDetails.finalCost > 0 &&
-        clientDetails.amountDetails.newAmount > 0 &&
-        clientDetails.completion.status === "Done"
-      ) {
+      const hasPaymentNow = Number(clientDetails.amountDetails?.newAmount) > 0;
+      if (hasPaymentNow) {
+        if (clientDetails.amountDetails?.isRecovery) {
+          clientDetails.tracker.recovery_db = { completed: true };
+        }
         paymentData = await handlePaymentDetails();
-      } else if (
-        clientDetails.amountDetails.finalCost > 0 &&
-        clientDetails.amountDetails.newAmount > 0
-      ) {
-        return alert("Please select status");
+        if (!paymentData) return;
       }
 
       const result = await axios.post(
@@ -755,12 +730,12 @@ const UserPage = () => {
           remarks: clientDetails.remarks,
           followUpDate: clientDetails.followUpDate,
           verifiedBy: userLoginId?.userId || clientDetails.assignTo,
-          action: clientDetails.action,
-          database: clientDetails.database,
           tracker: clientDetails.tracker,
           amountDetails: {
             ...clientDetails.amountDetails,
-            paymentId: paymentData?.data?.result?.paymentId_db,
+            paymentId:
+              paymentData?.data?.result?.paymentId_db ||
+              clientDetails.amountDetails.paymentId,
           },
           amountHistory: clientDetails.amountHistory,
           followUpTime: getSelectedTime,
@@ -810,8 +785,11 @@ const UserPage = () => {
           tracker: clientDetails.tracker,
           amountDetails: {
             ...clientDetails.amountDetails,
-            paymentId: paymentData?.data?.result?.paymentId_db,
+            paymentId:
+              paymentData?.data?.result?.paymentId_db ||
+              clientDetails.amountDetails.paymentId,
           },
+          paymentRef: paymentData?.data?.result?._id || null,
           amountHistory: clientDetails.amountHistory,
           isUserPage: true,
           followUpTime: getSelectedTime,
@@ -823,19 +801,23 @@ const UserPage = () => {
       );
       console.log("Client History Save Succressfully", resultHistory);
       if (result && resultHistory) {
-        alert("User successfully Save");
+        showPopup("User saved successfully", { type: "success" });
       }
 
+      fetchPendingPayments(currentClientId, false);
       setRefreshHistory((prev) => !prev);
       setIsNewDataEntry(false);
       setRefresh((prev) => !prev);
     } catch (err) {
       console.log("internal error", err);
+    } finally {
+      setSubmittingAction("");
     }
   };
 
   //UPDATE USER DETAILS
   const handleUpdateUserDetails = async () => {
+    if (submittingAction) return;
     if (!clientDetails.bussinessNames[0]?.value) {
       return alert("First business name cannot be Empty");
     }
@@ -851,6 +833,7 @@ const UserPage = () => {
     if (clientDetails.numbers[2]?.value.length > 0 && clientDetails.numbers[2]?.value.length !== 10) {
       return alert("Third Mobile Field must be 10 digit");
     }
+    setSubmittingAction("update");
     try {
       clientDetails.tracker.new_calls_db = {
         completed: true,
@@ -859,21 +842,13 @@ const UserPage = () => {
         clientDetails.tracker.leads_db = { completed: true };
       }
       let paymentData;
-
-      if (
-        (clientDetails.tracker?.amc_db?.completed === true ||
-          clientDetails.tracker?.installation_db?.completed === true ||
-          clientDetails.tracker?.recovery_db?.completed === true) &&
-        clientDetails.amountDetails.finalCost > 0 &&
-        clientDetails.amountDetails.newAmount > 0 &&
-        clientDetails.completion.status === "Done"
-      ) {
+      const hasPaymentNow = Number(clientDetails.amountDetails?.newAmount) > 0;
+      if (hasPaymentNow) {
+        if (clientDetails.amountDetails?.isRecovery) {
+          clientDetails.tracker.recovery_db = { completed: true };
+        }
         paymentData = await handlePaymentDetails();
-      } else if (
-        clientDetails.amountDetails.finalCost > 0 &&
-        clientDetails.amountDetails.newAmount > 0
-      ) {
-        return alert("Please select status");
+        if (!paymentData) return;
       }
 
       const result = await axios.put(
@@ -906,12 +881,12 @@ const UserPage = () => {
           remarks: clientDetails.remarks,
           followUpDate: clientDetails.followUpDate,
           verifiedBy: clientDetails.verifiedBy,
-          action: clientDetails.action,
-          database: clientDetails.database,
           tracker: clientDetails.tracker,
           amountDetails: {
             ...clientDetails.amountDetails,
-            paymentId: paymentData?.data?.result?.paymentId_db,
+            paymentId:
+              paymentData?.data?.result?.paymentId_db ||
+              clientDetails.amountDetails.paymentId,
           },
           amountHistory: clientDetails.amountHistory,
           followUpTime: getSelectedTime,
@@ -960,8 +935,11 @@ const UserPage = () => {
           tracker: clientDetails.tracker,
           amountDetails: {
             ...clientDetails.amountDetails,
-            paymentId: paymentData?.data?.result?.paymentId_db,
+            paymentId:
+              paymentData?.data?.result?.paymentId_db ||
+              clientDetails.amountDetails.paymentId,
           },
+          paymentRef: paymentData?.data?.result?._id || null,
           amountHistory: clientDetails.amountHistory,
           isUserPage: true,
           followUpTime: getSelectedTime,
@@ -975,41 +953,28 @@ const UserPage = () => {
         setMsg(result.data.message);
       }
 
+      fetchPendingPayments(currentClientId, false);
       setRefreshHistory((prev) => !prev);
       setRefresh((prev) => !prev);
     } catch (err) {
       console.log("internal error", err);
+    } finally {
+      setSubmittingAction("");
     }
   };
 
   // THIS SET TRACKER COMPLETED FIELDS TO TRUE [DONE]
   const handleStageChange = (selectedOptions) => {
-    let updatedOptions = [...(selectedOptions || [])];
-
+    const updatedOptions = [...(selectedOptions || [])];
     setSelectedStageOptions(updatedOptions);
     const selectedStageValues = updatedOptions.map((item) => item.value);
-
-    if (selectedStageValues.includes("installation_db")) {
-      setCheckInstallation(true);
-    } else {
-      setCheckInstallation(false);
-    }
 
     setClientDetails((prev) => {
       const updatedTracker = { ...(prev.tracker || {}) };
       Object.keys(updatedTracker).forEach((key) => {
-        if (selectedStageValues.includes(key)) {
-          updatedTracker[key] = {
-            completed: true,
-          };
-        } else {
-          updatedTracker[key] = {
-            completed: false,
-          };
-        }
-        // console.log(
-        //   `Key: ${key}, Completed: ${updatedTracker[key].completed}, Date: ${updatedTracker[key].completedDate}`
-        // );
+        updatedTracker[key] = {
+          completed: selectedStageValues.includes(key),
+        };
       });
 
       return {
@@ -1027,94 +992,12 @@ const UserPage = () => {
     const month = String(today.getMonth() + 1).padStart(2, "0");
     const day = String(today.getDate()).padStart(2, "0");
     const TodaysDate = `${year}-${month}-${day}`;
-    // console.log("date", TodaysDate);
     return TodaysDate;
   }
 
-  const hanldeAmountChange = (fieldType, rawValue) => {
-    let value = rawValue;
-
-    // ✅ convert to number only if not gst/mode/referenceId
-    if (
-      fieldType !== "gst" &&
-      fieldType !== "mode" &&
-      fieldType !== "referenceId"
-    ) {
-      value = Math.abs(Number(rawValue)) || 0;
-    }
-
-    // ✅ gst validation
-    if (fieldType === "gst" && Number(value) > 99) {
-      return; // stop update
-    }
-
-    // ✅ calculate
-    const calculation = handleCalculation(fieldType, value);
-
-    // ✅ update state
-    setClientDetails((prev) => ({
-      ...prev,
-      amountDetails: {
-        ...prev.amountDetails,
-        [fieldType]: value,
-        totalAmount: calculation.totalAmount,
-        paidAmount: calculation.paidAmount,
-        balanceAmount: calculation.balanceAmount,
-        newAmount: calculation.newAmount, // always keep the latest correct newAmount
-      },
-    }));
-  };
-
-  const handleCalculation = (fieldType, value) => {
-    const finalCost =
-      Number(amountHandle.prevFinal) ||
-      Number(clientDetails.amountDetails.finalCost) ||
-      0;
-    const extraCharges =
-      Number(amountHandle.prevExtra) ||
-      Number(clientDetails.amountDetails.extraCharges) ||
-      0;
-    const prevPaidAmount = Number(amountHandle.prevPaid) || 0;
-
-    let updatedFinalCost = finalCost;
-    let updatedExtraCharges = extraCharges;
-    let newAmount = Number(clientDetails.amountDetails.newAmount) || 0; // keep current newAmount
-    let updatedPaidAmount = prevPaidAmount;
-
-    // ✅ update cost fields
-    if (fieldType === "finalCost") updatedFinalCost = Number(value) || 0;
-    if (fieldType === "extraCharges") updatedExtraCharges = Number(value) || 0;
-
-    // ✅ only update if fieldType = newAmount
-    if (fieldType === "newAmount") {
-      newAmount = Number(value) || 0;
-      updatedPaidAmount = prevPaidAmount + newAmount;
-    } else {
-      // when editing gst/mode/referenceId, keep same paid + newAmount
-      updatedPaidAmount = prevPaidAmount + newAmount;
-    }
-
-    const totalAmount = updatedFinalCost + updatedExtraCharges;
-    let balanceAmount = totalAmount - updatedPaidAmount;
-
-    // ✅ Rule: if newAmount > totalAmount → reset newAmount, keep paid = prevPaid
-    if (updatedPaidAmount > totalAmount) {
-      alert("Paid Amount cannot exceed TotalCost");
-      newAmount = 0;
-      updatedPaidAmount = prevPaidAmount; // rollback to previous paid only
-      balanceAmount = totalAmount - updatedPaidAmount;
-    }
-
-    return {
-      totalAmount,
-      paidAmount: updatedPaidAmount,
-      balanceAmount,
-      newAmount,
-    };
-  };
-
   const handlePaymentDetails = async () => {
-    const prod = selectedUserProduct.map((prod) => prod.label);
+    const paymentProduct =
+      clientDetails.amountDetails.product || selectedUserProduct?.[0]?.label || "";
     try {
       const result = await axios.post(
         `${base_url}/payment/history`,
@@ -1124,14 +1007,14 @@ const UserPage = () => {
           clientId: clientDetails.clientId,
           clientName: clientDetails.clientName,
           quotationShare: clientDetails.quotationShare,
-          product: prod[0],
-          opticalName: clientDetails.bussinessNames[0].value,
-          mobile: clientDetails.numbers[0].value,
+          product: paymentProduct,
+          opticalName: clientDetails.bussinessNames?.[0]?.value || "",
+          mobile: clientDetails.numbers?.[0]?.value || "",
           pincode: clientDetails.pincode,
-          tempRecoveryType: tempRecoveryType,
-          stage: selectedStageOptions.find((s) =>
-            ["Installation/Hosting/Sell", "Amc", "Recovery"].includes(s.label)
-          ).label,
+          billingType: clientDetails.amountDetails.billingType || "Installation",
+          isRecovery: Boolean(clientDetails.amountDetails.isRecovery),
+          paymentId: clientDetails.amountDetails.paymentId || "",
+          category: "User",
         },
         {
           headers: {
@@ -1139,118 +1022,15 @@ const UserPage = () => {
           },
         }
       );
-      console.log("payment Id ", result.data.result.paymentId_db);
-
-      alert("Payment done");
       return result;
     } catch (err) {
-      console.log("internal error", err);
+      showPopup(
+        err?.response?.data?.message || "Failed to record payment",
+        { type: "error", title: "Payment Error" }
+      );
+      return null;
     }
   };
-
-  useEffect(() => {
-    const fetchPayment = async () => {
-      const prod = selectedUserProduct.map((prod) => prod.label);
-      const stage = selectedStageOptions.find((s) =>
-        ["Recovery"].includes(s.label)
-      )?.label;
-
-      if (!stage) return;
-      try {
-        let result;
-        if (stage === "Recovery") {
-          result = await axios.get(`${base_url}/payment/payment-details`, {
-            params: {
-              product: prod[0],
-              clientId: currentClientId,
-              stage: stage,
-              recoveryType: tempRecoveryType,
-              // paymentId:clientDetails?.amountDetails?.paymentId
-            },
-          });
-        } else {
-          // result = await axios.get(`${base_url}/payment/payment-details`, {
-          //   params: {
-          //     product: prod[0],
-          //     clientId: currentClientId,
-          //     stage: stage,
-          //   },
-          // });
-        }
-
-        const data = result.data;
-
-        if (data.message) {
-          alert(data.message);
-        }
-
-        const last = data.lastPayment;
-        if (!data.allowNewEntry) {
-          setAmountHandle({
-            prevTotal: last.totalAmount_db,
-            prevExtra: last.extraCharges_db,
-            prevFinal: last.finalCost_db,
-            prevNewAmount: last.newAmount_db,
-            prevPaid: last.paidAmount_db,
-            prevBalance: last.balanceAmount_db,
-            paymentId: last.paymentId_db,
-          });
-
-          setClientDetails((prev) => ({
-            ...prev,
-            amountDetails: {
-              totalAmount: last.totalAmount_db,
-              paidAmount: last.paidAmount_db,
-              extraCharges: last.extraCharges_db,
-              finalCost: last.finalCost_db,
-              newAmount: 0,
-              balanceAmount: last.balanceAmount_db,
-              gst: last.gst_db,
-              referenceId: last.referenceId_db,
-              mode: last.mode_db,
-              paymentId: last.paymentId_db,
-            },
-          }));
-        } else {
-          setAmountHandle({
-            prevTotal: 0,
-            prevExtra: 0,
-            prevFinal: 0,
-            prevNewAmount: 0,
-            prevPaid: 0,
-            prevBalance: 0,
-          });
-
-          setClientDetails((prev) => ({
-            ...prev,
-            amountDetails: {
-              ...prev.amountDetails,
-              totalAmount: 0,
-              paidAmount: 0,
-              extraCharges: 0,
-              finalCost: 0,
-              newAmount: 0,
-              balanceAmount: 0,
-              gst: "",
-              referenceId: "",
-              mode: "",
-            },
-          }));
-        }
-      } catch (err) {
-        console.log("internal error", err);
-      }
-    };
-
-    if (
-      currentClientId &&
-      selectedUserProduct?.length > 0 &&
-      selectedStageOptions?.length > 0 &&
-      tempRecoveryType
-    ) {
-      fetchPayment();
-    }
-  }, [selectedUserProduct, selectedStageOptions, tempRecoveryType]);
 
   const handleSelectedUserProduct = (selectOptions) => {
     setSelectedUserProduct(selectOptions);
@@ -1323,14 +1103,19 @@ const UserPage = () => {
   };
 
   const handlePaymentReceipt = async (id) => {
+    if (!id) return;
     try {
       const result = await axios.get(`${base_url}/payment/receipt/${id}`);
-      const paymentData = result.data.result;
-      navigate("/receipt", {
+      const paymentData = result.data.result || [];
+      navigate(`/receipt?clientId=${encodeURIComponent(id)}`, {
         state: {
           paymentData,
+          clientId: id,
+          clientName: clientDetails.clientName,
+          businessName: clientDetails.bussinessNames?.[0]?.value || "",
+          returnTo: "/userpage",
           from: "payment-receipt",
-          label: "Payment Details",
+          label: "Payment Transactions",
         },
       });
     } catch (err) {
@@ -1343,6 +1128,8 @@ const UserPage = () => {
   };
 
   const handleDeactive = async () => {
+    if (submittingAction) return;
+    setSubmittingAction("deactivate");
     try {
       const result = await axios.put(
         `${base_url}/subscribe-user/deactivate-user/${currentClientId}`
@@ -1351,6 +1138,8 @@ const UserPage = () => {
       setRefresh(p => !p)
     } catch (err) {
       console.log("internal  error", err);
+    } finally {
+      setSubmittingAction("");
     }
   };
   return (
@@ -1380,8 +1169,8 @@ const UserPage = () => {
                     : "Standard Client"
                 }
                 className={`${styles.hotRingWrap} ${checkHotClient || clientDetails.label === "Hot"
-                    ? styles.hotRingHot
-                    : styles.hotRingNormal
+                  ? styles.hotRingHot
+                  : styles.hotRingNormal
                   }`}
               >
                 <FaUserClock className={styles.hoticon} />
@@ -1671,6 +1460,40 @@ const UserPage = () => {
                     Completion
                   </p>
                 </div>
+                {(Number(clientDetails.amountDetails?.newAmount) > 0 ||
+                  pendingPaymentPlans.length > 0) && (
+                    <button
+                      type="button"
+                      className={
+                        Number(clientDetails.amountDetails?.newAmount) > 0
+                          ? styles.paymentReadyPill
+                          : styles.paymentPendingPill
+                      }
+                      onClick={() => {
+                        ensureProductListLoaded();
+                        setIsPaymentModalOpen(true);
+                      }}
+                      title="Open Payment Details"
+                    >
+                      <MdPayments />
+                      {Number(clientDetails.amountDetails?.newAmount) > 0 ? (
+                        <span>
+                          <strong>Payment:</strong>{" "}
+                          {clientDetails.amountDetails.product ||
+                            selectedUserProduct?.[0]?.label}{" "}
+                          • ₹{clientDetails.amountDetails.newAmount} (
+                          {clientDetails.amountDetails.mode})
+                        </span>
+                      ) : (
+                        <span>
+                          <strong>Pending Dues:</strong>{" "}
+                          {pendingPaymentPlans
+                            .map((p) => `${p.product} ₹${p.balanceAmount} left`)
+                            .join(" • ")}
+                        </span>
+                      )}
+                    </button>
+                  )}
               </div>
               <div className={styles["feedback-actions"]}>
                 <div className={styles["feedback-heading"]}>
@@ -1681,8 +1504,8 @@ const UserPage = () => {
                     type="button"
                     className={styles.addPaymentBtn}
                     onClick={() => {
-                      setStageTab("Planner");
-                      setCheckRecovery((prev) => !prev);
+                      ensureProductListLoaded();
+                      setIsPaymentModalOpen(true);
                     }}
                   >
                     + Add Payment
@@ -1704,6 +1527,8 @@ const UserPage = () => {
                   options={userProductList}
                   value={selectedUserProduct}
                   isMulti={false}
+                  onOpen={ensureProductListLoaded}
+                  isLoading={isLoadingProducts}
                   onChange={(selectedOptions) => {
                     handleSelectedUserProduct(selectedOptions);
                   }}
@@ -1766,53 +1591,7 @@ const UserPage = () => {
                   }}
                   isMulti={true}
                 />
-                {clientDetails.tracker?.recovery_db?.completed && (
-                  <span className={styles["recovery-popup"]}>
-                    <label htmlFor="">Select Recovery Type</label>
-                    <select
-                      name=""
-                      id=""
-                      value={tempRecoveryType}
-                      onChange={(e) => {
-                        setTempRecoveryType(e.target.value);
-                      }}
-                      className={styles["recovery-select"]}
-                    >
-                      <option value="Amc">Amc</option>
-                      <option value="Installation/Hosting/Sell">
-                        Installation
-                      </option>
-                    </select>
-                  </span>
-                )}
               </div>
-              {checkRecovery === true && (
-                <PaymentSection
-                  amountDetails={clientDetails.amountDetails}
-                  onlinePaymentMode={onlinePaymentMode}
-                  onAmountChange={hanldeAmountChange}
-                  onReceiptClick={() => {
-                    handlePaymentReceipt(clientDetails.clientId);
-                    setHistoryOpen(true);
-                  }}
-                  showDefaultModeOption={false}
-                  newAmountValue={
-                    amountHandle.prevTotal > 0 &&
-                      amountHandle.prevTotal === amountHandle.prevPaid
-                      ? 0
-                      : clientDetails.amountDetails.newAmount
-                  }
-                  readOnlyFields={{
-                    finalCost: amountHandle.prevFinal > 0,
-                    extraCharges: amountHandle.prevExtra > 0,
-                    totalAmount: true,
-                    newAmount: amountHandle.prevBalance === 0,
-                    paidAmount: true,
-                    balanceAmount: true,
-                    gst: clientDetails.amountDetails.gst > 10,
-                  }}
-                />
-              )}
               <div>
                 <label htmlFor="">Follow Up Time</label>
                 <TimePickerComponent
@@ -2162,16 +1941,36 @@ const UserPage = () => {
                 + New
               </button>
               {isUnsavedNewForm === true ? (
-                <button onClick={handleSaveUserDetails}>Save</button>
+                <button
+                  className={styles.btnWithSpinner}
+                  disabled={Boolean(submittingAction)}
+                  style={
+                    submittingAction
+                      ? { background: "gray", opacity: 0.65, cursor: "not-allowed" }
+                      : {}
+                  }
+                  onClick={handleSaveUserDetails}
+                >
+                  {submittingAction === "save" && (
+                    <span className={styles.btnSpinner} aria-hidden="true" />
+                  )}
+                  <span>{submittingAction === "save" ? "Saving..." : "Save"}</span>
+                </button>
               ) : (
                 <button
-                  disabled={!isModified || isLock === true}
+                  className={styles.btnWithSpinner}
+                  disabled={!isModified || isLock === true || Boolean(submittingAction)}
                   style={
-                    !isModified || isLock === true ? { background: "gray", opacity: 0.5 } : {}
+                    !isModified || isLock === true || Boolean(submittingAction)
+                      ? { background: "gray", opacity: 0.5, cursor: "not-allowed" }
+                      : {}
                   }
                   onClick={handleUpdateUserDetails}
                 >
-                  Update
+                  {submittingAction === "update" && (
+                    <span className={styles.btnSpinner} aria-hidden="true" />
+                  )}
+                  <span>{submittingAction === "update" ? "Updating..." : "Update"}</span>
                 </button>
               )}
               <button
@@ -2185,16 +1984,25 @@ const UserPage = () => {
               </button>
               {userLoginId?.permission.delete_P && (
                 <button
-                  className={styles.deactivateBtn}
+                  className={`${styles.deactivateBtn} ${styles.btnWithSpinner}`}
                   style={
-                    isLock === true ? { background: "gray", opacity: 0.5 } : {}
+                    isLock === true || Boolean(submittingAction)
+                      ? { background: "gray", opacity: 0.5, cursor: "not-allowed" }
+                      : {}
                   }
-                  disabled={isLock === true}
+                  disabled={isLock === true || Boolean(submittingAction)}
                   onClick={() => {
                     handleDeactive();
                   }}
                 >
-                  Deactivate
+                  {submittingAction === "deactivate" && (
+                    <span className={styles.btnSpinner} aria-hidden="true" />
+                  )}
+                  <span>
+                    {submittingAction === "deactivate"
+                      ? "Deactivating..."
+                      : "Deactivate"}
+                  </span>
                 </button>
               )}
               <button
@@ -2238,77 +2046,59 @@ const UserPage = () => {
         <div className={styles.history}>
           <div className={styles.historyHeader}>
             <h4>User History</h4>
-            <div className={styles.viewhistory}>
-              <button
-                onClick={() => {
-                  setHistoryPop((prev) => !prev);
-                }}
-              >
-                View
-              </button>
-            </div>
           </div>
           <History
             onRefresh={refreshHistory}
-            onCurrentClientId={clientDetails.clientId}
+            onCurrentClientId={currentClientId}
+            sorts={"des"}
           />
         </div>
-        {historyPop && (
-          <div
-            style={{
-              width: "100%",
-              height: "100%",
-              position: "fixed",
-              background: "gray",
-              top: "0",
-              left: "0",
-              fontSize: "36px",
-              padding: "50px",
-              overflow: "hidden",
-            }}
-          >
-            <div
-              style={{
-                width: "100%",
-                height: "100%",
-                display: "flex",
-                flexDirection: "column",
-                overflow: "hidden",
-              }}
-            >
-              <History
-                onRefresh={refreshHistory}
-                onCurrentClientId={clientDetails.clientId}
-                sorts={"des"}
-              />
-              <div
-                style={{
-                  width: "100%",
-                  height: "auto",
-                  display: "flex",
-                  justifyContent: "end",
-                  padding: "10px",
-                  borderTop: "1px solid #ccc",
-                  background: "white",
-                }}
-              >
-                <button
-                  onClick={() => {
-                    setHistoryPop(false);
-                  }}
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-        {msg && (
+        <PaymentModal
+          isOpen={isPaymentModalOpen}
+          onClose={() => setIsPaymentModalOpen(false)}
+          allowAmc={true}
+          productOptions={userProductList}
+          defaultProduct={selectedUserProduct?.[0]?.label || ""}
+          defaultBillingType={
+            selectedStageOptions.some((s) => s.label === "Amc" || s.value === "amc_db")
+              ? "AMC"
+              : "Installation"
+          }
+          pendingPlans={pendingPaymentPlans}
+          initialDraft={clientDetails.amountDetails}
+          onlinePaymentMode={onlinePaymentMode}
+          onReceiptClick={
+            clientDetails.clientId
+              ? () => {
+                handlePaymentReceipt(clientDetails.clientId);
+                setHistoryOpen(true);
+              }
+              : undefined
+          }
+          onApply={(paymentData) => {
+            setClientDetails((prev) => ({
+              ...prev,
+              amountDetails: paymentData,
+            }));
+          }}
+          onClear={() => {
+            setClientDetails((prev) => ({
+              ...prev,
+              amountDetails: initialClientDetails.amountDetails,
+            }));
+          }}
+        />
+        {popup && (
           <MessagePortal
-            message1={msg}
-            message2={""}
+            message1={popup.message1}
+            message2={popup.message2}
+            title={popup.title}
+            type={popup.type}
+            onConfirm={popup.onConfirm}
+            confirmText={popup.confirmText}
+            cancelText={popup.cancelText}
             onClose={() => {
-              setMsg("");
+              setPopup(null);
             }}
           />
         )}

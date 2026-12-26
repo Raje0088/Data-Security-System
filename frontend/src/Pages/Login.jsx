@@ -1,5 +1,6 @@
 import React, { useContext, useState } from "react";
 import axios from "axios";
+import { setCachedAccessToken } from "../api/apiClient";
 import { useNavigate } from "react-router-dom";
 import {
   MdOutlineLock,
@@ -51,6 +52,7 @@ const Login = () => {
 
       const masterData = result.data.masterData;
       if (result.data.accessToken) {
+        setCachedAccessToken(result.data.accessToken);
         const userData = await axios.get(`${base_url}/auth/decode`, {
           withCredentials: true,
           headers: {

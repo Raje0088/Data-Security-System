@@ -141,6 +141,12 @@
   cursor: not-allowed;
 }
 
+.blur {
+  filter: blur(4px);
+  user-select: none;
+  pointer-events: none;
+}
+
 .emptyState {
   min-height: 220px;
   display: flex;

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useContext } from "react";
 import styles from "./CreateTaskForm.module.css";
 import axios from "axios";
+import apiClient from "../api/apiClient";
 import { base_url } from "../config/config";
 import { useNavigate } from "react-router-dom";
 import { AuthContext } from "../context-api/AuthContext";
@@ -35,8 +36,8 @@ const CreateTaskForm = () => {
   useEffect(() => {
     const fetchUsers = async () => {
       try {
-        const userDetails = await axios.get(`${base_url}/users/search-all-user`);
-        const users = userDetails.data.result || [];
+        const userDetails = await apiClient.get("/users/search-all-user");
+        const users = userDetails.data?.data || userDetails.data?.result || [];
         setMembersList(
           users.map((ids) => ({
             id: ids.generateUniqueId,
@@ -70,10 +71,10 @@ const CreateTaskForm = () => {
 
     const fetchAssignProduct = async () => {
       try {
-        const result = await axios.get(
-          `${base_url}/users/get-userForm/${selectUserId}`
+        const result = await apiClient.get(
+          `/users/get-userForm/${selectUserId}`
         );
-        const data = result.data.result;
+        const data = result.data?.data || result.data?.result;
 
         setAddRequest((prev) =>
           prev.map((task, index) => {

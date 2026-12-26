@@ -17,6 +17,7 @@ import { IoHourglassOutline } from "react-icons/io5";
 import MessagePortal from "../UI/MessagePortal.jsx";
 import CustomSelect from "../components/CustomSelect.jsx";
 import { LuCirclePlus } from "react-icons/lu";
+import { useLazyProductOptions } from "../utils/productOptions";
 
 const SearchClient = () => {
   const dispatch = useDispatch();
@@ -146,7 +147,9 @@ const SearchClient = () => {
   const [isAssignTaskMode, setIsAssignTaskMode] = useState(false);
   const [assignTaskUserId, setAssignTaskUserId] = useState(null);
   const [msg, setMsg] = useState("");
-  const [userProductList, setUserProductList] = useState([]);
+  const [userProductList, ensureProductListLoaded] = useLazyProductOptions(
+    userLoginId?.userId
+  );
   const [duplicateFilterField, setDuplicateFilterField] = useState({
     clientName: true,
     opticalName: true,
@@ -326,40 +329,6 @@ const SearchClient = () => {
       )
     );
   }, [filterRawRedux, selectedDataRedux, isAssignTaskMode]);
-
-  //FETCHING USER PRODUCTLIST ASSIGN BY SA
-  useEffect(() => {
-    if (!userLoginId) return;
-    const fetch = async () => {
-      try {
-        let result;
-        let productsList;
-        if (userLoginId?.userId === "SA") {
-          result = await axios.get(
-            `${base_url}/setting/get-superadmin-product`
-          );
-          productsList = result?.data?.result?.map((prod) => ({
-            label: prod.assign_product_name,
-            value: prod.assign_product_name,
-          }));
-        } else {
-          result = await axios.get(
-            `${base_url}/users/search-by-user/${userLoginId?.userId}`
-          );
-          // console.log("User");
-          productsList = result?.data?.result?.assignProduct?.map((item) => ({
-            label: item.label,
-            value: item.label,
-          }));
-        }
-
-        setUserProductList(productsList);
-      } catch (err) {
-        console.log("internal error", err);
-      }
-    };
-    fetch();
-  }, [userLoginId]);
 
   const handleSearchInput = (name, value) => {
     console.log(name, value);
@@ -1582,6 +1551,8 @@ const SearchClient = () => {
               disabled={
                 disableSetter === "EXCEL" || disableSetter === "REMINDER"
               }
+              onMouseDown={ensureProductListLoaded}
+              onFocus={ensureProductListLoaded}
               onChange={(e) => {
                 handleSearchInput("product", e.target.value);
               }}

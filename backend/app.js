@@ -12,7 +12,8 @@ const { REQUEST_LIMITS } = require("./config/constants.js");
 const connectDB = require("./config/db.js");
 const agenda = require("./jobs/reminderJobs.js");
 const paths = require("./utils/assetPath.js");
-const { connectRedis } = require("./config/redis.js");
+const { connectRedis, isRedisEnabled } = require("./config/redis.js");
+const { filterArea } = require("./utils/filterArea.js");
 const { errorHandler } = require("./middleware/errorHandler.js");
 
 const { autoAploadPincodeJsonData } = require("./ZDUMPING/pincodeController.js")
@@ -102,7 +103,11 @@ app.use((req, res) => {
 app.use(errorHandler);
 
 connectDB();
-connectRedis();
+connectRedis().then(() => {
+  if (isRedisEnabled) {
+    filterArea();
+  }
+});
 
 autoAploadPincodeJsonData();
 createSuperAdmin(); // DEFAULT USER CREATED
@@ -111,9 +116,6 @@ const io = initializeSocket(server); // Initialize socket.io
 const { setIO } = require("./socketio/socketInstance.js");
 setIO(io);
 startRemainder();
-
-const { filterArea } = require("./utils/filterArea.js");
-filterArea();
 
 function getActiveLANIP() {
   const interfaces = os.networkInterfaces();
@@ -149,15 +151,34 @@ const localIP = getActiveLANIP();
 
 const PORT = config.port;
 
-server.listen(PORT, '0.0.0.0', async function () {
+server.listen(PORT, '0.0.0.0', function () {
   console.log(`server running on port ${PORT}`);
   console.log(`Access from LAN: http://${localIP}:${PORT}`);
 
-  await agenda.start();
+  const startAgendaSafe = async () => {
+    try {
+      await agenda.start();
+    } catch (err) {
+      console.warn(
+        "Agenda scheduler failed to start (reminders paused):",
+        err?.message || err
+      );
+    }
+  };
+
+  if (agenda.isConnected) {
+    startAgendaSafe();
+  } else {
+    agenda.once("ready", startAgendaSafe);
+  }
 });
 
 async function graceful() {
-  await agenda.stop();
+  try {
+    await agenda.stop();
+  } catch (err) {
+    console.warn("Agenda stop skipped:", err?.message || err);
+  }
   process.exit(0);
 }
 process.on('SIGTERM', graceful)

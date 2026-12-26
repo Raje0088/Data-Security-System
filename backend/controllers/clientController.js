@@ -2,6 +2,7 @@ const { clientModel } = require("../models/clientModel.js")
 const { clientHistoryModel } = require("../models/historyModel.js");
 const { rawDataModel } = require("../models/rawDataModel.js")
 const { UserModel } = require("../models/user.js")
+const { userProductPermissionModel } = require("../models/userPermissionModel.js")
 const { getNextGobalCounterSequence } = require("../utils/getNextSequence.js")
 const { applyRBAC, applyRBACwithoutProduct } = require("../utils/RBAC.js")
 const { getDateAndTime, } = require("../utils/getLocalTimeAndDate.js")
@@ -61,7 +62,7 @@ const GenerateClientSerialNumber = async (req, res) => {
 const createClient = async (req, res) => {
     try {
 
-        const { clientSerialNo, clientId, shopType,userId, bussinessNames, clientName,
+        const { clientSerialNo, clientId, shopType, userId, bussinessNames, clientName,
             numbers, emails, website,
             addresses, pincode, district,
             state, assignBy, assignTo,
@@ -144,7 +145,7 @@ const createClient = async (req, res) => {
             expectedDate_db: expectedDate,
             verifiedBy_db: verifiedBy,
             assignBy: assignBy,
-            assignTo: assignTo,
+            assignTo: assignTo || user?.generateUniqueId,
             stage_db: stage,
             product_db: product,
             country_db: country,
@@ -154,11 +155,10 @@ const createClient = async (req, res) => {
             database_status_db: database || "Client",
             tracking_db: tracker,
             label_db: label,
-            shopType_db:shopType,
+            shopType_db: shopType,
             completion_db: completion,
             amountDetails_db: amountDetails,
             additional_db: additional,
-            "master_data_db.assignTo": user?.generateUniqueId,
         })
 
         getNextGobalCounterSequence("rawSerialNumber")
@@ -182,7 +182,7 @@ const updateClient = async (req, res) => {
 
         const { clientSerialNo, userId, bussinessNames, clientName,
             numbers, emails, website,
-            addresses, pincode, district,shopType,
+            addresses, pincode, district, shopType,
             state, assignBy, assignTo,
             product, stage, quotationShare, database,
             expectedDate, remarks, label, completion,
@@ -273,7 +273,7 @@ const updateClient = async (req, res) => {
                     action_db: action,
                     database_status_db: database || "Client",
                     label_db: label,
-                    shopType_db:shopType,
+                    shopType_db: shopType,
                     completion_db: completion,
                     tracking_db: {
                         ...tracker,
@@ -349,16 +349,15 @@ const searchByClientId = async (req, res) => {
 //SEARCHING CLIENT TRHOUGH NAME, BUSINESS,MOBILE, ADDRESS,PIN, ETC TO GET ALL MATCH DETAILS 
 const searchAllClientsThroughQuery = async (req, res) => {
     try {
-        const { name, opticalName, mobile, address, pincode, district, state, clientId, email } = req.query;
+        const { name, opticalName, mobile, address, pincode, district, state, clientId, email, userId } = req.query;
         console.log("searches are", name, opticalName, mobile, address, pincode, district, state, clientId, email)
-        let filters = {}
         let andConditions = [];
 
         if (name) { andConditions.push({ client_name_db: { $regex: name.trim(), $options: "i" } }) }
         if (pincode && pincode.length === 6) { andConditions.push({ pincode_db: { $regex: pincode, $options: "i" } }) }
         if (district) { andConditions.push({ district_db: { $regex: district, $options: "i" } }) }
         if (state) { andConditions.push({ state_db: { $regex: state, $options: "i" } }) }
-        if (clientId) { andConditions.push({ client_id: { $regex: clientId, $options: "i" } }) }
+        if (clientId) { andConditions.push({ client_id: { $regex: clientId.trim(), $options: "i" } }) }
         if (opticalName) {
             andConditions.push({
                 $or: [
@@ -402,11 +401,49 @@ const searchAllClientsThroughQuery = async (req, res) => {
         if (andConditions.length > 0) {
             finalFilters.$and = andConditions;
         }
-        const result = await clientModel.find(finalFilters).sort({ client_id: 1 })
-        if (result.length === 0) {
-            return res.status(200).json({ message: "No Search found", totalCount: result.length, result: result });
+        const docs = await clientModel.find(finalFilters).sort({ client_id: 1 }).lean()
+
+        const actorId = String(req.user?.userId || userId || "").trim();
+        let hasGlobalView = !actorId || actorId === "SA";
+        let actor = null;
+        if (actorId && actorId !== "SA") {
+            actor = await UserModel.findOne({ generateUniqueId: actorId }).lean();
+            const perms = actor?.permissions instanceof Map
+                ? Object.fromEntries(actor.permissions.entries())
+                : actor?.permissions || {};
+            hasGlobalView = Boolean(
+                actor?.roleType === "Superadmin" ||
+                actor?.roleType === "Admin" ||
+                actor?.view_P === true ||
+                perms.view === true ||
+                perms.view_P === true
+            );
+            if (!hasGlobalView && actor?._id) {
+                const permDoc = await userProductPermissionModel.findOne({
+                    userId_db: actor._id,
+                    "permissions_db.view": true,
+                }).lean();
+                hasGlobalView = Boolean(permDoc);
+            }
         }
-        res.status(200).json({ message: "Searches found", totalCount: result.length, result: result })
+
+        let result;
+        if (hasGlobalView) {
+            result = docs.map((doc) => ({ ...doc, isView: true }));
+        } else if (actor?.master_data_db?.productPermissions?.length) {
+            result = applyRBACwithoutProduct(
+                docs,
+                actor.master_data_db.productPermissions,
+                { delete_P: actor?.delete_P }
+            );
+        } else {
+            result = docs.map((doc) => ({ ...doc, isView: false }));
+        }
+
+        if (result.length === 0) {
+            return res.status(200).json({ message: "No Search found", totalCount: 0, result: [] });
+        }
+        res.status(200).json({ message: "Searches found", totalCount: result.length, result })
     } catch (err) {
         console.log("internal error", err)
         res.status(500).json({ message: "internal error", err: err.message })
@@ -475,7 +512,17 @@ const filterClientData = async (req, res) => {
         if (followUp === "true") filters["tracking_db.follow_up_db.completed"] = true;
         if (demo === "true") filters["tracking_db.demo_db.completed"] = true
         if (installation === "true") filters["tracking_db.installation_db.completed"] = true
-        if (defaulter === "true") filters["tracking_db.defaulter_db.completed"] = true
+        if (defaulter === "true" || defaulter === true) {
+            filters.$and = [
+                ...(filters.$and || []),
+                {
+                    $or: [
+                        { isDefaulter: true },
+                        { "completion_db.status": "Defaulter" },
+                    ],
+                },
+            ];
+        }
         if (recovery === "true") filters["tracking_db.recovery_db.completed"] = true
         if (lost === "true") filters["tracking_db.lost_db.completed"] = true
         if (dateFrom && dateTo) filters.date_db = { $gte: dateFrom, $lte: dateTo }
@@ -532,25 +579,27 @@ const CheckClientIdforExcelSheet = async (req, res) => {
     }
 }
 
-// DEACTIVATE CLIENT
+// DEACTIVATE CLIENT (delegates to unified workflow service so status, reminders, and audit history stay in sync)
 const deactivateClientData = async (req, res) => {
     try {
         const clientId = req.params.id;
-        const result = await clientModel.findOneAndUpdate(
-            { client_id: clientId, isActive_db: true },
-            { $set: { isActive_db: false } },
-            { new: true },
-        )
-        const resultHistory = await clientHistoryModel.updateMany(
-            { client_id: clientId, isActive_db: true, database_status_db:"Client" },
-            { $set: { isActive_db: false } },
-            { new: true },
-        )
-
-        res.status(200).json({ message: `${clientId} deactivated successfully with history ${resultHistory.modifiedCount}`, result })
+        const actorId = String(req.user?.userId || req.body?.userId || "").trim();
+        const reason = String(req.body?.reason || "").trim();
+        const profile = await clientService.deactivateClient(clientId, {
+            actorId,
+            reason,
+        });
+        res.status(200).json({
+            message: `${clientId} deactivated successfully`,
+            result: profile,
+        });
     } catch (err) {
-        res.status(500).json({ message: "Error during deactivation", err: err.message });
-        console.log("Error during deactivation", err)
+        const statusCode = err?.statusCode || 500;
+        res.status(statusCode).json({
+            message: err?.message || "Error during deactivation",
+            err: err.message,
+        });
+        console.log("Error during deactivation", err);
     }
 }
 
@@ -563,11 +612,11 @@ const activateClientData = async (req, res) => {
             { new: true },
         )
         const resultHistory = await clientHistoryModel.updateMany(
-            { client_id: clientId, isActive_db: false, database_status_db:"Client" },
+            { client_id: clientId, isActive_db: false, database_status_db: "Client" },
             { $set: { isActive_db: true } },
             { new: true },
         )
-        console.log("r===========",result,clientId)
+        console.log("r===========", result, clientId)
         res.status(200).json({ message: `${clientId} activated successfully with history ${resultHistory.modifiedCount}`, result })
     } catch (err) {
         res.status(500).json({ message: "Error during activation", err: err.message })
@@ -582,7 +631,7 @@ const checkAlreadyDataExist = async (req, res) => {
     try {
         const { bussinessNames, masterData, numbers, emails, pincode, district, state } = req.body;
 
-        let filters = { $and: [] }                                                                                                                                                                                                                                                                                                                                                           
+        let filters = { $and: [] }
         if (bussinessNames) {
             const nameField = bussinessNames?.map((t) => (t.value?.trim()))
             const regexArray = nameField?.map(val => new RegExp(val, "i"))
@@ -638,7 +687,7 @@ const checkAlreadyDataExist = async (req, res) => {
         } else {
             mergedRecords = applyRBACwithoutProduct(result, masterData.masterData.productPermissions, masterData.masterData.permission)
         }
-        console.log("filete",bussinessNames, masterData, numbers, emails, pincode, district, state )
+        console.log("filete", bussinessNames, masterData, numbers, emails, pincode, district, state)
         res.status(200).json({ message: `Client already exist`, totalCount: result.length, result: mergedRecords })
     } catch (err) {
         res.status(500).json({ message: "Error during deactivation", err: err.message });
@@ -693,10 +742,10 @@ const verifyClient = async (req, res) => {
 const deleteClientDBData = async (req, res) => {
     try {
         const { selectedClients } = req.body;
-        const total = await clientModel.deleteMany({ client_id: { $in: selectedClients },database_status_db:{$ne:"User"} })
-        const totalHistory = await clientHistoryModel.deleteMany({ client_id: { $in: selectedClients },database_status_db:{$ne:"User"} })
+        const total = await clientModel.deleteMany({ client_id: { $in: selectedClients }, database_status_db: { $ne: "User" } })
+        const totalHistory = await clientHistoryModel.deleteMany({ client_id: { $in: selectedClients }, database_status_db: { $ne: "User" } })
         res.status(200).json({ message: `Deactivated Clients deleted sucessfully ${total.deletedCount} with history ${totalHistory.deletedCount}` })
-    } catch (err) { 
+    } catch (err) {
         console.log("internal error", err)
         res.status(500).json({ message: "internal error", err: err.message })
     }
@@ -763,7 +812,12 @@ const updateClientReminderOutcome = async (req, res) => {
 }
 
 const deactivateClientWorkflow = async (req, res) => {
-    const profile = await clientService.deactivateClient(req.params.clientId)
+    const actorId = String(req.user?.userId || req.body?.userId || "").trim()
+    const reason = String(req.body?.reason || "").trim()
+    const profile = await clientService.deactivateClient(req.params.clientId, {
+        actorId,
+        reason,
+    })
     return sendSuccess(res, {
         message: MESSAGES.CLIENT.DEACTIVATED,
         data: profile,

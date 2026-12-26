@@ -186,6 +186,20 @@
   font-weight: var(--erp-semibold);
 }
 
+.defaulterHeaderBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: var(--erp-pill);
+  background: var(--erp-danger-bg);
+  border: 1px solid var(--erp-danger);
+  color: var(--erp-danger);
+  font-size: var(--erp-caption);
+  font-weight: var(--erp-semibold);
+  white-space: nowrap;
+}
+
 .followupdiv {
   display: flex;
   align-items: center;
@@ -236,6 +250,31 @@
   gap: var(--erp-space-2);
   padding-bottom: var(--erp-space-1);
   border-bottom: 1px solid var(--erp-border);
+}
+
+.basicHeaderRight {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--erp-space-2);
+}
+
+.basicUpdatedMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--erp-pill);
+  background: var(--erp-inset);
+  border: 1px solid var(--erp-border);
+  color: var(--erp-muted);
+  font-size: var(--erp-caption);
+  white-space: nowrap;
+}
+
+.basicUpdatedMeta strong {
+  color: var(--erp-heading);
+  font-weight: var(--erp-semibold);
 }
 
 .heading2Collapsed {
@@ -479,6 +518,36 @@
 .reminderSummaryPill:hover {
   background: var(--erp-warning);
   color: var(--erp-on-primary);
+}
+
+.paymentPendingPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: var(--erp-pill);
+  border: 1px solid var(--erp-danger);
+  background: var(--erp-danger-bg);
+  color: var(--erp-danger);
+  font-size: var(--erp-caption);
+  font-weight: 500;
+  font-family: var(--erp-font);
+  cursor: pointer;
+}
+
+.paymentReadyPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: var(--erp-pill);
+  border: 1px solid var(--erp-success);
+  background: var(--erp-success-bg);
+  color: var(--erp-success);
+  font-size: var(--erp-caption);
+  font-weight: 500;
+  font-family: var(--erp-font);
+  cursor: pointer;
 }
 
 /* ── Planner / Completion Grid (matches Figma 6-column top row) ── */
@@ -863,8 +932,7 @@
   background: var(--erp-tint);
 }
 
-.history tbody button,
-.viewhistory button {
+.history tbody button {
   padding: 4px 12px;
   border-radius: var(--erp-radius-sm);
   border: none;
@@ -876,15 +944,33 @@
   transition: background-color var(--erp-fast);
 }
 
-.history tbody button:hover,
-.viewhistory button:hover {
+.history tbody button:hover {
   background: var(--erp-brand);
   color: var(--erp-on-primary);
 }
 
-.viewhistory {
-  display: flex;
+@keyframes btnSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.btnWithSpinner {
+  display: inline-flex !important;
   align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.btnSpinner {
+  width: 13px;
+  height: 13px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+  animation: btnSpin 0.65s linear infinite;
 }
 
 /* ── Responsive Breakpoints ──────────────────────────────────── */

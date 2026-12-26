@@ -1,34 +1,7 @@
 /* Reuses the exact same Figma ERP token layout as ClientPage.module.css */
 @import "../ClientPage/ClientPage.module.css";
 
-/* UserPage-specific classes (recovery popup, receipt icon, task counters) */
-.recovery-popup {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  right: 0;
-  z-index: 50;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: var(--erp-space-2);
-  background: var(--erp-surface);
-  border: 1px solid var(--erp-border);
-  border-radius: var(--erp-radius-sm);
-  box-shadow: var(--erp-shadow);
-}
-
-.recovery-select {
-  width: 100%;
-  min-height: 32px;
-  padding: 4px var(--erp-space-2);
-  border: 1px solid var(--erp-control-border);
-  border-radius: var(--erp-radius-sm);
-  background: var(--erp-surface);
-  color: var(--erp-text);
-  font-size: var(--erp-body);
-  font-family: var(--erp-font);
-}
+/* UserPage-specific classes (receipt icon, task counters) */
 
 .receiptspan {
   grid-column: 1 / -1;

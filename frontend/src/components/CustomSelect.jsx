@@ -11,6 +11,8 @@ const CustomSelect = ({
   showSelectAll = false,
   showSelectedLabels = false,
   disabled = false,
+  onOpen,
+  isLoading = false,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [openUpward, setOpenUpward] = useState(false);
@@ -44,12 +46,16 @@ const CustomSelect = ({
 
   const toggleDropdown = () => {
     if (disabled) return;
-    if (!isOpen && wrapperRef.current) {
+    const nextOpen = !isOpen;
+    if (nextOpen && wrapperRef.current) {
       const rect = wrapperRef.current.getBoundingClientRect();
       const spaceBelow = window.innerHeight - rect.bottom;
       setOpenUpward(spaceBelow < 220);
     }
-    setIsOpen((prev) => !prev);
+    setIsOpen(nextOpen);
+    if (nextOpen && onOpen) {
+      onOpen();
+    }
   };
 
   const handleOptionClick = (option) => {
@@ -97,16 +103,14 @@ const CustomSelect = ({
       <button
         type="button"
         disabled={disabled}
-        className={`${styles.header} ${isOpen ? styles.headerOpen : ""} ${
-          disabled ? styles.headerDisabled : ""
-        }`}
+        className={`${styles.header} ${isOpen ? styles.headerOpen : ""} ${disabled ? styles.headerDisabled : ""
+          }`}
         onClick={toggleDropdown}
         aria-expanded={isOpen}
       >
         <span
-          className={`${styles.valueText} ${
-            selectedOptions.length === 0 ? styles.placeholder : ""
-          }`}
+          className={`${styles.valueText} ${selectedOptions.length === 0 ? styles.placeholder : ""
+            }`}
         >
           {displayText}
         </span>
@@ -121,9 +125,8 @@ const CustomSelect = ({
         >
           {isMulti && showSelectAll && options.length > 0 && (
             <div
-              className={`${styles.option} ${styles.selectAllOption} ${
-                allSelected ? styles.optionSelected : ""
-              }`}
+              className={`${styles.option} ${styles.selectAllOption} ${allSelected ? styles.optionSelected : ""
+                }`}
               onClick={handleSelectAll}
             >
               <input
@@ -137,16 +140,17 @@ const CustomSelect = ({
           )}
 
           {options.length === 0 ? (
-            <div className={styles.empty}>No options available</div>
+            <div className={styles.empty}>
+              {isLoading ? "Loading options..." : "No options available"}
+            </div>
           ) : (
             options.map((option, index) => {
               const isSelected = selectedValuesSet.has(option.value);
               return (
                 <div
                   key={option.value ?? index}
-                  className={`${styles.option} ${
-                    isSelected ? styles.optionSelected : ""
-                  }`}
+                  className={`${styles.option} ${isSelected ? styles.optionSelected : ""
+                    }`}
                   onClick={() => handleOptionClick(option)}
                 >
                   {isMulti && (

@@ -23,6 +23,10 @@ const DisplaySearchClientsPortal = ({
     indexOfLastItem
   );
 
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [onAllSearchClientData]);
+
   const goToNext = () => {
     setCurrentPage((prev) => Math.min(prev + 1, totalPage));
   };
@@ -79,7 +83,10 @@ const DisplaySearchClientsPortal = ({
               <tbody>
                 {paginateAllSearchData.map((data, idx) => {
                   const canView =
-                    data.isView === true || userLoginId?.userId === "SA";
+                    data.isView === true ||
+                    userLoginId?.userId === "SA" ||
+                    userLoginId?.roleType === "Superadmin" ||
+                    userLoginId?.roleType === "Admin";
                   return (
                     <tr key={data.client_id || idx}>
                       <td>{data.client_serial_no_id}</td>

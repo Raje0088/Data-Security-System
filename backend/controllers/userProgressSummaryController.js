@@ -272,6 +272,18 @@ const userProgressSummary = async (result) => {
       ],
     });
 
+    // Recovery payments (from PaymentModal checkbox or legacy Recovery stage)
+    // must credit Recovery ONLY and never Installation.
+    const isRecoveryExpr = {
+      $or: [
+        { $eq: ["$amountDetails_db.isRecovery", true] },
+        { $eq: ["$completion_db.isRecovery", true] },
+        { $eq: ["$tracking_db.recovery_db.completed", true] },
+        { $in: ["recovery_db", { $ifNull: ["$stage_db.value", []] }] },
+        { $in: ["Recovery", { $ifNull: ["$stage_db.label", []] }] },
+      ],
+    };
+
     const totals = await clientHistoryModel.aggregate([
       {
         $match: {
@@ -336,14 +348,40 @@ const userProgressSummary = async (result) => {
           installation_count: {
             $max: {
               $cond: [
-                stageDoneExpr("Installation/Hosting/Sell", "installation_db"),
+                {
+                  $and: [
+                    { $not: [isRecoveryExpr] },
+                    stageDoneExpr("Installation/Hosting/Sell", "installation_db"),
+                  ],
+                },
                 1,
                 0,
               ],
             }
           },
           recovery_count: {
-            $max: { $cond: [stageDoneExpr("Recovery", "recovery_db"), 1, 0] }
+            $max: {
+              $cond: [
+                {
+                  $or: [
+                    stageDoneExpr("Recovery", "recovery_db"),
+                    {
+                      $and: [
+                        isRecoveryExpr,
+                        {
+                          $or: [
+                            { $eq: ["$completion_db.status", "Done"] },
+                            { $gt: ["$amountDetails_db.newAmount", 0] },
+                          ],
+                        },
+                      ],
+                    },
+                  ],
+                },
+                1,
+                0,
+              ],
+            }
           },
           support_count: {
             $max: { $cond: [stageDoneExpr("Support", "support_db"), 1, 0] }

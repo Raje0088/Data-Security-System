@@ -2,6 +2,7 @@ import React, { useState, useEffect, useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import styles from "./AssignWork.module.css";
 import axios from "axios";
+import { getUserByIdApi } from "../api/userApi";
 import { base_url } from "../config/config";
 import { AuthContext } from "../context-api/AuthContext";
 import { MdOutlineDownloadDone } from "react-icons/md";
@@ -93,10 +94,8 @@ const AssignWork = ({ taskList, setTaskList }) => {
 
   const handleExcelView = async () => {
     try {
-      const result = await axios.get(
-        `${base_url}/users/search-by-user/${userLoginId?.userId}`
-      );
-      setAssignDataList(result.data.result?.master_data_db || {});
+      const userObj = await getUserByIdApi(userLoginId?.userId);
+      setAssignDataList(userObj?.master_data_db || {});
     } catch (err) {
       console.log("internal error", err);
     }

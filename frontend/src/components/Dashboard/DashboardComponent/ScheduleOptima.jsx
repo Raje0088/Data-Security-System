@@ -4,6 +4,7 @@ import styles from "./ScheduleOptima.module.css";
 import TimePickerComponent from "../../../UI/TimePickerComponent";
 import { AuthContext } from "../../../context-api/AuthContext";
 import { base_url } from "../../../config/config";
+import { fetchUserProductOptions } from "../../../utils/productOptions";
 
 const SCHEDULE_LIST = [
   "New Data Add",
@@ -46,10 +47,7 @@ const ScheduleOptima = (props) => {
     if (!userId) return;
     const fetchUserProducts = async () => {
       try {
-        const result = await axios.get(
-          `${base_url}/users/search-by-user/${userId}`
-        );
-        const products = result.data?.result?.assignProduct ?? [];
+        const products = await fetchUserProductOptions(userId);
         setUserProduct(products.map((item) => item.label));
       } catch {
         setUserProduct([]);

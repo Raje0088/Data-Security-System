@@ -138,6 +138,21 @@ const RECORD_CATEGORIES = Object.freeze({
   RAW: "Raw",
 });
 
+const PAYMENT_BILLING_TYPES = Object.freeze({
+  INSTALLATION: "Installation",
+  AMC: "AMC",
+});
+
+const PAYMENT_MODES = Object.freeze([
+  "CASH",
+  "DEBIT CARD",
+  "CREDIT CARD",
+  "NET BANKING",
+  "UPI",
+  "WALLET",
+  "CHEQUE",
+]);
+
 const CLIENT_VISIT_ACTIONS = Object.freeze({
   CREATE: "Create",
   UPDATE: "Update",
@@ -166,4 +181,6 @@ module.exports = {
   CLIENT_STAGES,
   CLIENT_VISIT_ACTIONS,
   RECORD_CATEGORIES,
+  PAYMENT_BILLING_TYPES,
+  PAYMENT_MODES,
 };

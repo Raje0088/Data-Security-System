@@ -5,10 +5,14 @@ import { AuthContext } from "../../context-api/AuthContext";
 import axios from "axios";
 import { base_url } from "../../config/config";
 import Pagination from "../../UI/Pagination";
+import { useLazyProductOptions } from "../../utils/productOptions";
 
 const ProgressReport = () => {
   const { userLoginId } = useContext(AuthContext);
-  const [userProductList, setUserProductList] = useState([]);
+  const [userProductList, ensureProductListLoaded] = useLazyProductOptions(
+    userLoginId?.userId,
+    { asStrings: true }
+  );
   const [reportField, setReportField] = useState({
     assignTo: "",
     product: "",
@@ -22,39 +26,6 @@ const ProgressReport = () => {
   const [isSearch, setIsSearch] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
-
-  useEffect(() => {
-    console.log("report");
-    if (!userLoginId) return;
-    const fetch = async () => {
-      setLoading(true);
-      try {
-        let result;
-        let productsList;
-        if (userLoginId?.userId === "SA") {
-          result = await axios.get(
-            `${base_url}/setting/get-superadmin-product`
-          );
-          productsList = result?.data?.result.map((p) => p.assign_product_name);
-        } else {
-          result = await axios.get(
-            `${base_url}/users/search-by-user/${userLoginId?.userId}`
-          );
-          console.log("product", result.data.result);
-          productsList = result?.data?.result?.assignProduct.map(
-            (p) => p.label
-          );
-        }
-        const products = productsList;
-        setUserProductList(products);
-      } catch (err) {
-        console.log("internal error", err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetch();
-  }, [userLoginId]);
 
   const [stageOptions, setStageOptions] = useState([
     { label: "New Calls", value: "new_calls_db" },
@@ -196,6 +167,8 @@ const ProgressReport = () => {
               name=""
               id=""
               value={reportField.product}
+              onMouseDown={ensureProductListLoaded}
+              onFocus={ensureProductListLoaded}
               onChange={(e) => {
                 handleChange("product", e.target.value);
               }}

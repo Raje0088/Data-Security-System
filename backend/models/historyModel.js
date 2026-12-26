@@ -39,8 +39,6 @@ const clientHistorySchema = new mongoose.Schema({
     date_db: String,
     isActive_db: { type: Boolean, default: true },
     isSubscriber_db: { type: Boolean, default: false },
-    totalAmount: Number, 
-    paidAmount: Number,
     tracking_db: {
         new_data_db: { completed: { type: Boolean, default: false }, },
         leads_db: { completed: { type: Boolean, default: false }, },
@@ -65,7 +63,6 @@ const clientHistorySchema = new mongoose.Schema({
         newStage: String,
     },
     amountDetails_db: {
-        paidDate: { type: String },
         totalAmount: { type: Number, default: 0 },
         paidAmount: { type: Number, default: 0 },
         extraCharges: { type: Number, default: 0 },
@@ -76,6 +73,9 @@ const clientHistorySchema = new mongoose.Schema({
         referenceId: String,
         mode: String,
         paymentId: String,
+        product: String,
+        billingType: String,
+        isRecovery: { type: Boolean, default: false },
     },
 
 
@@ -105,14 +105,6 @@ const clientHistorySchema = new mongoose.Schema({
         default: null,
     },
     taskId_db:String,
-    master_data_db: {
-        userId: String,
-        excelId: { type: String },
-        state: { type: [String], default: [] },
-        district: [{ name: String, total: Number }],
-        pincode: { type: [String], default: [] },
-        clientIds: { type: [String], default: [] },
-    },
     additional_db: {
         invalidNumber: { type: Boolean, default: false },
         callCut: { type: Boolean, default: false },

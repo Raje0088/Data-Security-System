@@ -121,9 +121,19 @@ function parseClientWorkflowDTO(body = {}) {
       ? body.amountDetails
       : {};
 
+  const rawClientId = String(body.clientId || "").trim();
+  const isDraftPlaceholder = /\(Draft\)/i.test(rawClientId);
+  const isNewEntry = Boolean(body.isNewEntry) || isDraftPlaceholder;
+  const cleanClientId = isDraftPlaceholder ? "" : rawClientId;
+  const rawSerialNo = String(body.serialNo ?? body.clientSerialNo ?? "").trim();
+  const cleanSerialNo =
+    isNewEntry || rawSerialNo.endsWith("*") ? "" : rawSerialNo;
+
   return {
-    clientId: String(body.clientId || "").trim(),
-    serialNo: String(body.serialNo ?? body.clientSerialNo ?? "").trim(),
+    clientId: cleanClientId,
+    serialNo: cleanSerialNo,
+    isNewEntry,
+    idempotencyKey: String(body.idempotencyKey || "").trim(),
     userId: String(body.userId || "").trim(),
     clientName: String(body.clientName || "").trim(),
     businessNames,

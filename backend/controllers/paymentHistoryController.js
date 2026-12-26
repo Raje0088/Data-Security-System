@@ -14,7 +14,6 @@ const {
 const { MESSAGES } = require("../config/messages");
 const { AppError } = require("../utils/AppError");
 const { getDateAndTime } = require("../utils/getLocalTimeAndDate");
-const { getNextGobalCounterSequence } = require("../utils/getNextSequence");
 
 /**
  * Generates a collision-free plan payment ID:
@@ -119,7 +118,6 @@ async function promoteClientToSubscriber(clientId, extraSnapshot = {}) {
       { $setOnInsert: upsertFields },
       { upsert: true, new: true }
     );
-    await getNextGobalCounterSequence("rawSerialNumber");
   }
 
   await Promise.all([

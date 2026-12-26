@@ -6,6 +6,7 @@ const { CLIENT_ACCOUNT_STATUS } = require("../config/constants")
 const clientSchema = new mongoose.Schema({
     client_serial_no_id: { type: String, unique: true },
     client_id: { type: String, unique: true },
+    idempotencyKey: { type: String, default: undefined },
     userId_db: String,
     client_visiting_id: String,
     optical_name1_db: { type: String, required: true },
@@ -58,7 +59,7 @@ const clientSchema = new mongoose.Schema({
     },
     visitCount: { type: Number, default: 0 },
     label_db: String,
-    shopType_db:{type:String, default:"Retail"}, 
+    shopType_db: { type: String, default: "Retail" },
     tracking_db: {
         new_data_db: { completed: { type: Boolean, default: false }, },
         leads_db: { completed: { type: Boolean, default: false }, },
@@ -66,9 +67,9 @@ const clientSchema = new mongoose.Schema({
         followUp_db: { completed: { type: Boolean, default: false }, },
         installation_db: { completed: { type: Boolean, default: false }, },
         demo_db: { completed: { type: Boolean, default: false }, },
-        amc_db: { completed: { type: Boolean, default: false }},
-        recovery_db: { completed: { type: Boolean, default: false }},
-        target_db: { completed: { type: Boolean, default: false },},
+        amc_db: { completed: { type: Boolean, default: false } },
+        recovery_db: { completed: { type: Boolean, default: false } },
+        target_db: { completed: { type: Boolean, default: false }, },
         new_calls_db: { completed: { type: Boolean, default: false }, },
         support_db: { completed: { type: Boolean, default: false }, },
     },
@@ -117,13 +118,13 @@ const clientSchema = new mongoose.Schema({
         seniorWillCall: { type: Boolean, default: false },
         shopClose: { type: Boolean, default: false },
     },
-    
+
 }, { timestamps: true })
 
 clientSchema.index({ isActive_db: 1 })
 clientSchema.index({ assignTo: 1, optical_name1_db: 1, mobile_1_db: 1, email_1_db: 1, pincode_db: 1, address_1_db: 1 })
-
 clientSchema.index({ date_db: 1 });
+clientSchema.index({ idempotencyKey: 1 }, { unique: true, sparse: true });
 
 
 const clientModel = mongoose.model("clientmodel", clientSchema);

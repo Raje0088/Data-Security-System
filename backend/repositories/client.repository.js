@@ -308,7 +308,6 @@ async function upsertClientMaster(dto, meta) {
     ...columns,
     verifiedBy_db: resolvedVerifiedBy,
     client_visiting_id: String(meta.visitNo),
-    visitCount: meta.visitNo,
     action_db: meta.action,
   };
 
@@ -327,11 +326,93 @@ async function upsertClientMaster(dto, meta) {
   const doc = await clientModel
     .findOneAndUpdate(
       { client_id: dto.clientId },
-      { $set: setFields },
+      {
+        $set: setFields,
+        $max: { visitCount: meta.visitNo },
+      },
       { upsert: true, new: true, runValidators: true }
     )
     .lean();
   return mapClientRecord(doc, "client");
+}
+
+async function insertClientMaster(dto, meta) {
+  const columns = buildMasterColumns(dto, meta);
+  const resolvedVerifiedBy =
+    meta.resolvedVerifiedBy !== undefined
+      ? meta.resolvedVerifiedBy
+      : dto.verifiedBy;
+
+  const created = await clientModel.create({
+    ...columns,
+    ...(dto.idempotencyKey ? { idempotencyKey: dto.idempotencyKey } : {}),
+    verifiedBy_db: resolvedVerifiedBy,
+    basicInfoUpdatedBy: meta.basicInfoUpdatedBy || "",
+    basicInfoUpdatedAt: meta.basicInfoUpdatedAt || null,
+    isDefaulter: Boolean(meta.isDefaulter),
+    defaulterUpdatedAt: meta.defaulterUpdatedAt || null,
+    defaulterUpdatedBy: meta.defaulterUpdatedBy || "",
+    client_visiting_id: String(meta.visitNo),
+    visitCount: meta.visitNo,
+    action_db: meta.action,
+  });
+
+  return mapClientRecord(created.toObject(), "client");
+}
+
+async function findByIdempotencyKey(idempotencyKey) {
+  if (!idempotencyKey) return null;
+  const doc = await clientModel
+    .findOne({ idempotencyKey: String(idempotencyKey).trim() })
+    .lean();
+  return doc ? mapClientRecord(doc, "client") : null;
+}
+
+async function findMaxHistoryVisitForClient(clientId) {
+  if (!clientId) return 0;
+  const latest = await clientHistoryModel
+    .findOne({ client_id: clientId })
+    .sort({ client_visiting_id: -1 })
+    .select("client_visiting_id")
+    .lean();
+  return Number(latest?.client_visiting_id) || 0;
+}
+
+function extractNumericSuffix(value) {
+  if (value === undefined || value === null) return 0;
+  const match = String(value).match(/(\d+)$/);
+  return match ? parseInt(match[1], 10) : 0;
+}
+
+async function findMaxNumericClientSerial() {
+  const [latestClient, latestRaw, latestSub] = await Promise.all([
+    clientModel
+      .findOne({})
+      .sort({ _id: -1 })
+      .select("client_id client_serial_no_id")
+      .lean(),
+    rawDataModel
+      .findOne({})
+      .sort({ _id: -1 })
+      .select("client_id client_serial_no_id")
+      .lean(),
+    clientSubscriptionModel
+      .findOne({})
+      .sort({ _id: -1 })
+      .select("client_id client_serial_no_id")
+      .lean(),
+  ]);
+
+  const candidates = [latestClient, latestRaw, latestSub].flatMap((doc) => [
+    extractNumericSuffix(doc?.client_serial_no_id),
+    extractNumericSuffix(doc?.client_id),
+  ]);
+  return Math.max(0, ...candidates);
+}
+
+async function deleteClientByIdOnRollback(clientId) {
+  if (!clientId) return;
+  await clientModel.deleteOne({ client_id: clientId });
 }
 
 async function createHistorySnapshot(dto, meta) {
@@ -651,7 +732,12 @@ module.exports = {
   findVisitsByClientId,
   findActiveReminderByClientId,
   findReminderById,
+  findByIdempotencyKey,
+  findMaxHistoryVisitForClient,
+  findMaxNumericClientSerial,
+  deleteClientByIdOnRollback,
   upsertClientMaster,
+  insertClientMaster,
   createHistorySnapshot,
   createAuditHistorySnapshot,
   cancelPendingRemindersByClientId,

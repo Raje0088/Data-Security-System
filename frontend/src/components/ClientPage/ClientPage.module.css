@@ -86,14 +86,21 @@
 }
 
 .serialdiv input:first-of-type {
-  width: 60px;
+  width: 68px;
   text-align: center;
 }
 
 .serialdiv input:last-of-type {
-  width: 112px;
+  min-width: 152px;
+  width: auto;
   text-align: center;
   background: var(--erp-inset);
+}
+
+.serialdiv .draftBadgeInput {
+  border-color: var(--erp-warning) !important;
+  background: var(--erp-warning-bg) !important;
+  color: var(--erp-heading) !important;
 }
 
 .serialdiv input:focus {

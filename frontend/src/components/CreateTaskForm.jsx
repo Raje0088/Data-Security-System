@@ -1,8 +1,6 @@
 import React, { useState, useEffect, useContext } from "react";
 import styles from "./CreateTaskForm.module.css";
-import axios from "axios";
 import apiClient from "../api/apiClient";
-import { base_url } from "../config/config";
 import { useNavigate } from "react-router-dom";
 import { AuthContext } from "../context-api/AuthContext";
 import TimepickerComponent from "../UI/TimePickerComponent";
@@ -141,21 +139,17 @@ const CreateTaskForm = () => {
     if (!isConfirmed) return;
 
     try {
-      const result = await axios.post(
-        `${base_url}/task/task-assign`,
-        {
-          assignBy: userLoginId?.userId,
-          assignTo: selectUserId,
-          taskType,
-          target: addRequest,
-          taskMode: "Regular",
-          productRange: userAssignProduct,
-          date,
-          deadline,
-          directSend: "true",
-        },
-        { headers: { "Content-Type": "application/json" } }
-      );
+      const result = await apiClient.post("/task/task-assign", {
+        assignBy: userLoginId?.userId,
+        assignTo: selectUserId,
+        taskType,
+        target: addRequest,
+        taskMode: "Regular",
+        productRange: userAssignProduct,
+        date,
+        deadline,
+        directSend: "true",
+      });
       alert(result.data.message);
     } catch (err) {
       console.log("internal error", err);
@@ -217,9 +211,8 @@ const CreateTaskForm = () => {
               </span>
             </div>
             <label
-              className={`${styles.modeOption} ${
-                taskMode === "Request" ? styles.modeOptionActive : ""
-              }`}
+              className={`${styles.modeOption} ${taskMode === "Request" ? styles.modeOptionActive : ""
+                }`}
             >
               <input
                 type="radio"

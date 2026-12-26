@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from "react";
 import styles from "./Backup.module.css";
-import { base_url } from "../config/config";
-import axios from "axios";
+import apiClient from "../api/apiClient";
 import socket from "../socketio/socket";
 import {
   IoServerOutline,
@@ -52,8 +51,8 @@ const Backup = () => {
       formdata.append("password", userPassword);
 
       try {
-        const result = await axios.post(
-          `${base_url}/backup/restoreBackup`,
+        const result = await apiClient.post(
+          "/backup/restoreBackup",
           formdata,
           { headers: { "Content-Type": "multipart/form-data" } }
         );
@@ -72,10 +71,9 @@ const Backup = () => {
     }
 
     try {
-      const result = await axios.post(
-        `${base_url}/backup/takeBackup`,
-        { userId, password: userPassword },
-        { headers: { "Content-Type": "application/json" } }
+      const result = await apiClient.post(
+        "/backup/takeBackup",
+        { userId, password: userPassword }
       );
       alert(result.data.message);
     } catch (err) {

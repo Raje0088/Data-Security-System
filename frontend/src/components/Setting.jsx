@@ -22,7 +22,7 @@ import {
   IoChevronForward,
   IoSwapHorizontalOutline,
 } from "react-icons/io5";
-import axios from "axios";
+import apiClient, { getCachedAccessToken } from "../api/apiClient";
 import { base_url } from "../config/config";
 import { AuthContext } from "../context-api/AuthContext";
 import { useContext } from "react";
@@ -83,20 +83,17 @@ const Setting = () => {
 
   useEffect(() => {
     const fetchRoleName = async () => {
-      const res = await fetch(`${base_url}/setting/rolename-data`);
-      const data = await res.json();
-      setListRoleName(data.result);
-      // console.log(data.result);
+      const res = await apiClient.get("/setting/rolename-data");
+      setListRoleName(res.data.result);
     };
     fetchRoleName();
   }, [refresh]);
 
   useEffect(() => {
     const fetchDivisionData = async () => {
-      const res = await fetch(`${base_url}/setting/division-data`);
-      const data = await res.json();
-      setListDivision(data.result);
-      console.log(data.result);
+      const res = await apiClient.get("/setting/division-data");
+      setListDivision(res.data.result);
+      console.log(res.data.result);
     };
     fetchDivisionData();
   }, [refresh]);
@@ -108,8 +105,8 @@ const Setting = () => {
       const map = {};
       for (const division of listDivision) {
         try {
-          const res = await axios.get(
-            `${base_url}/setting/assignproduct-data/${division._id}`
+          const res = await apiClient.get(
+            `/setting/assignproduct-data/${division._id}`
           );
           map[division._id] = res.data.result || [];
           console.log("yo", res.data.result);
@@ -131,7 +128,7 @@ const Setting = () => {
   useEffect(() => {
     const fetch = async () => {
       try {
-        const result = await axios.get(`${base_url}/pincode/area-list`, {
+        const result = await apiClient.get("/pincode/area-list", {
           params: { name: searchAreaField, search: searchAreaName },
         });
         console.log("area", result.data);
@@ -146,8 +143,8 @@ const Setting = () => {
   const getAssignProductData = async (e, divisionId) => {
     e.preventDefault();
     try {
-      const res = await axios.get(
-        `${base_url}/setting/assignproduct-data/${divisionId}`
+      const res = await apiClient.get(
+        `/setting/assignproduct-data/${divisionId}`
       );
       console.log(res.data.result);
       setListAssignProduct(res.data.result);
@@ -164,14 +161,14 @@ const Setting = () => {
     }
     try {
       if (editIndex) {
-        const result = await axios.put(
-          `${base_url}/setting/update-rolename/${editIndex}`,
+        const result = await apiClient.put(
+          `/setting/update-rolename/${editIndex}`,
           { rolename: roleName }
         );
         console.log("rolename updated", result.data);
         setEditIndex(null);
       } else {
-        const result = await axios.post(`${base_url}/setting/rolename`, {
+        const result = await apiClient.post("/setting/rolename", {
           rolename: roleName,
         });
         console.log("rolename added", result.data);
@@ -211,8 +208,8 @@ const Setting = () => {
   }
   const deleteRole = async (index) => {
     try {
-      const result = await axios.delete(
-        `${base_url}/setting/delete-rolename/${index}`
+      const result = await apiClient.delete(
+        `/setting/delete-rolename/${index}`
       );
       console.log("rolename delelted", result);
     } catch (err) {
@@ -229,8 +226,8 @@ const Setting = () => {
     }
     try {
       if (editIndex) {
-        const result = await axios.put(
-          `${base_url}/setting/update-division/${editIndex}`,
+        const result = await apiClient.put(
+          `/setting/update-division/${editIndex}`,
           {
             division: division,
           }
@@ -238,7 +235,7 @@ const Setting = () => {
         console.log("division update", result);
         setEditIndex(null);
       } else {
-        const result = await axios.post(`${base_url}/setting/division`, {
+        const result = await apiClient.post("/setting/division", {
           division: division,
         });
         console.log("division added", result);
@@ -256,8 +253,8 @@ const Setting = () => {
     console.log("d", divisionIndex);
     try {
       if (editAssignproductIndex) {
-        const result = await axios.put(
-          `${base_url}/setting/update-assign-product/${editAssignproductIndex}`,
+        const result = await apiClient.put(
+          `/setting/update-assign-product/${editAssignproductIndex}`,
           {
             assignproduct: assignProduct,
           }
@@ -265,7 +262,7 @@ const Setting = () => {
         console.log("assignProduct updated", result);
         setEditAssignproductIndex(null);
       } else {
-        const result = await axios.post(`${base_url}/setting/assignproduct`, {
+        const result = await apiClient.post("/setting/assignproduct", {
           divisionId: divisionIndex,
           assignProduct: assignProduct,
         });
@@ -282,8 +279,8 @@ const Setting = () => {
   async function deleteDivision(e, divisionIdx) {
     console.log(divisionIdx);
     try {
-      const result = await axios.delete(
-        `${base_url}/setting/delete-division/${divisionIdx}`
+      const result = await apiClient.delete(
+        `/setting/delete-division/${divisionIdx}`
       );
       console.log("division deleted", result);
     } catch (err) {
@@ -296,8 +293,8 @@ const Setting = () => {
     console.log(assignProductIdx);
     console.log("di", divisionIndex);
     try {
-      const result = await axios.delete(
-        `${base_url}/setting/delete-assign-product/${assignProductIdx}`
+      const result = await apiClient.delete(
+        `/setting/delete-assign-product/${assignProductIdx}`
       );
       console.log("assignproduct deleted", result);
     } catch (err) {
@@ -312,8 +309,8 @@ const Setting = () => {
       const checkPincode = async () => {
         if (areaSection.pincode.length >= 4) {
           try {
-            const result = await axios.get(
-              `${base_url}/pincode/search-pincode`,
+            const result = await apiClient.get(
+              "/pincode/search-pincode",
               {
                 params: { pincode: areaSection.pincode },
               }
@@ -346,7 +343,7 @@ const Setting = () => {
     }
     setIsSearch(false);
     try {
-      const result = await axios.post(`${base_url}/pincode/create-pincode`, {
+      const result = await apiClient.post("/pincode/create-pincode", {
         pincode: areaSection.pincode.trim().toUpperCase(),
         district: areaSection.district.trim().toUpperCase(),
         village: areaSection.village.trim().toUpperCase(),
@@ -379,8 +376,8 @@ const Setting = () => {
   useEffect(() => {
     const fetchPincode = async () => {
       try {
-        const result = await axios.get(
-          `${base_url}/pincode/search-pincode-setting`
+        const result = await apiClient.get(
+          "/pincode/search-pincode-setting"
         );
         console.log("setting pincode", result.data);
         let filter = [];
@@ -474,7 +471,7 @@ const Setting = () => {
       return alert("Country, State, District, Pincode Fields cannot be empty");
     setIsSearch(false);
     try {
-      const result = await axios.put(`${base_url}/pincode/update-pincode`, {
+      const result = await apiClient.put("/pincode/update-pincode", {
         searchPincode: selectUpdatingPincode,
         pincode: areaSection.pincode,
         country: areaSection.country.trim().toUpperCase(),
@@ -514,7 +511,9 @@ const Setting = () => {
       setIsLoading(true);
       setIsUploading(true);
 
-      const res = await axios.post(`${base_url}/pincode/dump`, formData);
+      const res = await apiClient.post("/pincode/dump", formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
       const filename = res.data.filename;
       console.log("Pincode Successfully Dump", res.data.message);
 
@@ -530,8 +529,9 @@ const Setting = () => {
   };
 
   const listenToProgress = (filename) => {
+    const token = getCachedAccessToken() || "";
     const eventSource = new EventSource(
-      `${base_url}/pincode/progress/${filename}`
+      `${base_url}/pincode/progress/${filename}?token=${encodeURIComponent(token)}`
     );
 
     eventSource.addEventListener("progress", (event) => {
@@ -562,10 +562,19 @@ const Setting = () => {
     });
   };
 
-  const handleExcelSampleSheet = () => {
+  const handleExcelSampleSheet = async () => {
     try {
-      console.log("heol");
-      const result = window.open(`${base_url}/pincode/sampleFile`);
+      const res = await apiClient.get("/pincode/sampleFile", {
+        responseType: "blob",
+      });
+      const url = window.URL.createObjectURL(res.data);
+      const a = document.createElement("a");
+      a.href = url;
+      a.setAttribute("download", "pincodeSample.xlsx");
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
     } catch (err) {
       console.log("internal error", err);
     }
@@ -584,34 +593,24 @@ const Setting = () => {
     }
     try {
       if (autoEmailIndex) {
-        const result = await axios.put(
-          `${base_url}/backup/update-backup-emails/${autoEmailIndex}`,
+        const result = await apiClient.put(
+          `/backup/update-backup-emails/${autoEmailIndex}`,
           {
             senderEmail: autoShotEmail,
             password: autoEmailPassword,
             email: autoEmail,
             userId: "SA",
-          },
-          {
-            headers: {
-              "Content-Type": "application/json",
-            },
           }
         );
         console.log("AutoEmail Updated Successfully", result);
       } else {
-        const result = await axios.post(
-          `${base_url}/backup/backup-emails`,
+        const result = await apiClient.post(
+          "/backup/backup-emails",
           {
             senderEmail: autoShotEmail,
             password: autoEmailPassword,
             email: autoEmail,
             userId: "SA",
-          },
-          {
-            headers: {
-              "Content-Type": "application/json",
-            },
           }
         );
         console.log("AutoEmail Created Successfully", result);
@@ -631,7 +630,7 @@ const Setting = () => {
 
   const handleAutoEmailDelete = async (id) => {
     try {
-      await axios.delete(`${base_url}/backup/delete-backup-emails/${id}`);
+      await apiClient.delete(`/backup/delete-backup-emails/${id}`);
       fetchBackup();
     } catch (err) {
       console.log("internal error", err);
@@ -639,7 +638,7 @@ const Setting = () => {
   };
   const fetchBackup = async () => {
     try {
-      const result = await axios.get(`${base_url}/backup/get-backup-emails`);
+      const result = await apiClient.get("/backup/get-backup-emails");
       console.log("autobakup", result.data);
       setFetchBackupEmail(result.data);
     } catch (err) {
@@ -659,7 +658,7 @@ const Setting = () => {
     )
       return alert("Fields cannot be empty");
     try {
-      const result = await axios.put(`${base_url}/pincode/update-area-name`, {
+      const result = await apiClient.put("/pincode/update-area-name", {
         name: searchAreaField,
         prevName: selectedAreaOption.prevName,
         changeName: selectedAreaOption.changeName,

@@ -1,6 +1,10 @@
 
 const express = require("express")
 const router = express.Router();
+const { authMiddleware, authMiddlewareWithQueryToken } = require("../middleware/authMiddleware")
+const { requireRoles, requireModuleAccess } = require("../middleware/rbacMiddleware")
+const { ROLES } = require("../config/constants")
+const { RBAC_MODULES } = require("../config/rbac")
 const { rawDataDump, createNewRawDBRecord, getrawDataDump, getrawDataNewFormId, deactivateRawData, activateRawData, filterRawData,rawSampleFile ,rawDBExcelUploadData,getLastGlobalId,gilterDataFromAllDB, deleteRawDBData} = require("../controllers/rawDataController")
 const { findDuplicateRecord,MergeAnddeleteAllRawDBClient, findDuplicateRecordBySearch, mergeAndDelete, deleteRawDBClient,mergeAndDeleteFromAllDB,skipRawDuplicateRecord ,undoSkipDuplicate} = require("../controllers/DuplicateAndMergeDataController")
 const assetPath = require("../utils/assetPath")
@@ -21,13 +25,20 @@ const storage = multer.diskStorage({
 
 const upload = multer({ storage: storage })
 
-// In routes file (e.g., rawDataRoutes.js)
-router.post("/raw-data-dump", upload.single("uploadExcelSheet"), (req, res) => {
-    const filename = req.file.filename;
-    res.status(202).json({ message: "Upload received", filename });
-});
+// Import / Upload File routes (Superadmin or Admin/Executive with uploadFile permission)
+router.post(
+    "/raw-data-dump",
+    authMiddleware,
+    requireModuleAccess(RBAC_MODULES.IMPORT),
+    upload.single("uploadExcelSheet"),
+    (req, res) => {
+        const filename = req.file.filename;
+        res.status(202).json({ message: "Upload received", filename });
+    }
+);
 
-router.get("/stream-insert/:filename", rawDataDump);
+router.get("/stream-insert/:filename", authMiddlewareWithQueryToken, requireModuleAccess(RBAC_MODULES.IMPORT), rawDataDump);
+router.get("/samplefile", authMiddleware, requireModuleAccess(RBAC_MODULES.IMPORT), rawSampleFile)
 router.get("/search-raw-data/:id", getrawDataDump)
 router.post("/create-raw-data/", createNewRawDBRecord)
 router.get("/get-last-client-id", getrawDataNewFormId)
@@ -40,13 +51,12 @@ router.get("/search-duplicate-records-rawdata", findDuplicateRecordBySearch)
 router.post("/mergeanddelete", mergeAndDelete)
 router.delete("/duplicate-delete/:id", deleteRawDBClient)
 router.post("/duplicate-mergedelete", MergeAnddeleteAllRawDBClient)
-router.get("/samplefile", rawSampleFile)
 router.get("/excel-data/:id", rawDBExcelUploadData)
 router.get("/mergefrom-alldb", mergeAndDeleteFromAllDB)
 router.post("/skip-ids", skipRawDuplicateRecord)
 router.get("/undo-skip", undoSkipDuplicate)
 router.get("/global-id", getLastGlobalId)
-router.delete("/delete-allrawId",deleteRawDBData)
+router.delete("/delete-allrawId", authMiddleware, requireRoles(ROLES.SUPERADMIN), deleteRawDBData)
 
 
 module.exports = router;

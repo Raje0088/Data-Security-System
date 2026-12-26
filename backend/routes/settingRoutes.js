@@ -1,24 +1,44 @@
 const express = require("express");
 const router = express.Router();
-const {getSuperAdminAllProduct, divisionField,updateAssignProductField,deleteAssignProductField,deleteDivisionField,getAssignProductField, roleNameField, updateDivisionField, getDivisionField, assignProductField, getRoleNameField, updateRoleNameField, deleteRoleNameField } = require("../controllers/settingController.js")
+const { authMiddleware } = require("../middleware/authMiddleware.js");
+const { requireRoles, requireModuleAccess } = require("../middleware/rbacMiddleware.js");
+const { ROLES } = require("../config/constants.js");
+const { RBAC_MODULES } = require("../config/rbac.js");
+const {
+  getSuperAdminAllProduct,
+  divisionField,
+  updateAssignProductField,
+  deleteAssignProductField,
+  deleteDivisionField,
+  getAssignProductField,
+  roleNameField,
+  updateDivisionField,
+  getDivisionField,
+  assignProductField,
+  getRoleNameField,
+  updateRoleNameField,
+  deleteRoleNameField,
+} = require("../controllers/settingController.js");
 
-router.post("/rolename", roleNameField)
-router.get("/rolename-data", getRoleNameField)
-router.put("/update-rolename/:id", updateRoleNameField)
-router.delete("/delete-rolename/:id", deleteRoleNameField)
+router.use(authMiddleware);
 
-router.post("/division", divisionField)
-router.get("/division-data", getDivisionField)
-router.put("/update-division/:id", updateDivisionField)
-router.delete("/delete-division/:id", deleteDivisionField)
+const requireSettingsWrite = requireModuleAccess(RBAC_MODULES.SETTINGS);
+const requireUserLookupRead = requireModuleAccess(RBAC_MODULES.CREATE_USER);
 
-router.post("/assignproduct", assignProductField)
-router.get("/assignproduct-data/:id", getAssignProductField)
-router.put("/update-assign-product/:id", updateAssignProductField)
-router.delete("/delete-assign-product/:id", deleteAssignProductField)
-router.get("/get-superadmin-product", getSuperAdminAllProduct)
+router.post("/rolename", requireSettingsWrite, roleNameField);
+router.get("/rolename-data", requireUserLookupRead, getRoleNameField);
+router.put("/update-rolename/:id", requireSettingsWrite, updateRoleNameField);
+router.delete("/delete-rolename/:id", requireSettingsWrite, deleteRoleNameField);
 
+router.post("/division", requireSettingsWrite, divisionField);
+router.get("/division-data", requireUserLookupRead, getDivisionField);
+router.put("/update-division/:id", requireSettingsWrite, updateDivisionField);
+router.delete("/delete-division/:id", requireSettingsWrite, deleteDivisionField);
 
-
+router.post("/assignproduct", requireSettingsWrite, assignProductField);
+router.get("/assignproduct-data/:id", requireUserLookupRead, getAssignProductField);
+router.put("/update-assign-product/:id", requireSettingsWrite, updateAssignProductField);
+router.delete("/delete-assign-product/:id", requireSettingsWrite, deleteAssignProductField);
+router.get("/get-superadmin-product", requireRoles(ROLES.SUPERADMIN), getSuperAdminAllProduct);
 
 module.exports = router;

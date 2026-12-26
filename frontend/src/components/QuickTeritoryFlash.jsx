@@ -1,5 +1,5 @@
 import React, { useState, useContext, useEffect, useMemo } from "react";
-import axios from "axios";
+import apiClient from "../api/apiClient";
 import { getUserByIdApi } from "../api/userApi";
 import {
   MdOutlineAssignmentInd,
@@ -10,7 +10,6 @@ import {
 } from "react-icons/md";
 import styles from "./QuickTeritoryFlash.module.css";
 import { AuthContext } from "../context-api/AuthContext";
-import { base_url } from "../config/config";
 
 const TASK_FIELD_MAP = {
   "New Calls": "new_calls_db",
@@ -225,8 +224,8 @@ const QuickTeritoryFlash = () => {
 
     const fetchProgress = async () => {
       try {
-        const userProgressData = await axios.get(
-          `${base_url}/progress/get-admintask/${userLoginId.userId}`
+        const userProgressData = await apiClient.get(
+          `/progress/get-admintask/${userLoginId.userId}`
         );
         const { rows, products: prodList } = buildTableFromDocs(
           userProgressData.data

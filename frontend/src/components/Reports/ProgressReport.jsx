@@ -2,8 +2,7 @@ import React, { useState, useEffect } from "react";
 import styles from "./DataReport.module.css";
 import { useContext } from "react";
 import { AuthContext } from "../../context-api/AuthContext";
-import axios from "axios";
-import { base_url } from "../../config/config";
+import apiClient from "../../api/apiClient";
 import Pagination from "../../UI/Pagination";
 import { useLazyProductOptions } from "../../utils/productOptions";
 
@@ -76,7 +75,7 @@ const ProgressReport = () => {
     // if(!reportField.product) return alert("Product field cannot be empty")
     setLoading(true);
     try {
-      const result = await axios.get(`${base_url}/report/progress`, {
+      const result = await apiClient.get("/report/progress", {
         params: {
           ...reportField,
           userId: userLoginId.userId,
@@ -121,7 +120,7 @@ const ProgressReport = () => {
     // if(!reportField.product) return alert("Product field cannot be empty")
     setLoading(true);
     try {
-      const result = await axios.get(`${base_url}/report/download-pdf`, {
+      const result = await apiClient.get("/report/download-pdf", {
         params: {
           ...reportField,
           userId: userLoginId.userId,

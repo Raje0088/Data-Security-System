@@ -3,6 +3,7 @@ import styles from "./EmployeeReport.module.css";
 import { useContext } from "react";
 import { AuthContext } from "../../context-api/AuthContext";
 import axios from "axios";
+import apiClient from "../../api/apiClient";
 import { base_url } from "../../config/config";
 import Pagination from "../../UI/Pagination";
 import { useLazyProductOptions } from "../../utils/productOptions";
@@ -109,7 +110,7 @@ const EmployeeReport = () => {
     // if(!reportField.product) return alert("Product field cannot be empty")
     setLoading(true);
     try {
-      const result = await axios.get(`${base_url}/report/data`, {
+      const result = await apiClient.get("/report/data", {
         params: { ...reportField,userId:userLoginId.userId, roleType:userLoginId.roleType },
       });
       console.log("generate report", result.data.result);
@@ -128,7 +129,7 @@ const EmployeeReport = () => {
     // if(!reportField.product) return alert("Product field cannot be empty")
     setLoading(true)
     try {
-      const result = await axios.get(`${base_url}/report/download-pdf`, {
+      const result = await apiClient.get("/report/download-pdf", {
         params: { ...reportField,userId:userLoginId.userId, roleType:userLoginId.roleType },
         responseType:"blob",
       });

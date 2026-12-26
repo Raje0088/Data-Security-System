@@ -1,8 +1,5 @@
 import React, { useEffect, useState, useContext, useMemo } from "react";
 import styles from "./UserCreation.module.css";
-import axios from "axios";
-import CustomSelect from "../CustomSelect";
-import UserAssignTask from "../UserAssignTask";
 import {
   IoPersonAddOutline,
   IoSearchOutline,
@@ -20,7 +17,8 @@ import {
   IoRefreshOutline,
   IoArrowForwardOutline,
 } from "react-icons/io5";
-import { base_url } from "../../config/config";
+import CustomSelect from "../CustomSelect";
+import UserAssignTask from "../UserAssignTask";
 import { AuthContext } from "../../context-api/AuthContext";
 import MessagePortal from "../../UI/MessagePortal";
 import AdvancePermissionModal from "../../UI/AdvancePermissionModal";
@@ -118,7 +116,7 @@ const UserCreation = () => {
     if (userLoginId?.userId)
       console.log("id", userLoginId?.userId, selectRolename);
     const fetch = async () => {
-      const result = await axios.post(`${base_url}/utils/send-user-id`, {
+      const result = await apiClient.post("/utils/send-user-id", {
         roleName: selectRolename[0]?.label,
         createdBy: userLoginId?.userId,
       });
@@ -134,9 +132,8 @@ const UserCreation = () => {
   //FETCHING ROLENAME INITIALLY ON PAGE LOAD
   useEffect(() => {
     const fetchRoleOption = async () => {
-      const res = await fetch(`${base_url}/setting/rolename-data`);
-      const data = await res.json();
-      const option = data.result.map((item) => ({
+      const res = await apiClient.get("/setting/rolename-data");
+      const option = (res.data?.result || []).map((item) => ({
         label: item.rolename_name,
         value: item._id,
       }));
@@ -149,9 +146,8 @@ const UserCreation = () => {
   //DIVISIONOPTION FETCHING
   useEffect(() => {
     const fetchDivisionOption = async () => {
-      const res = await fetch(`${base_url}/setting/division-data`);
-      const data = await res.json();
-      const option = data.result.map((item) => ({
+      const res = await apiClient.get("/setting/division-data");
+      const option = (res.data?.result || []).map((item) => ({
         label: item.division_name,
         value: item._id,
       }));
@@ -181,12 +177,12 @@ const UserCreation = () => {
         const allAssignProducts = [];
 
         for (const divisionId of divisionIdxs) {
-          const res = await fetch(
-            `${base_url}/setting/assignproduct-data/${divisionId}`
+          const res = await apiClient.get(
+            `/setting/assignproduct-data/${divisionId}`
           );
-          const data = await res.json();
+          const data = res.data;
 
-          if (res.ok && Array.isArray(data.result)) {
+          if (Array.isArray(data?.result)) {
             const formatted = data.result.map((item) => ({
               label: item.assign_product_name,
               value: item._id,
@@ -591,23 +587,27 @@ const UserCreation = () => {
                 <button
                   type="button"
                   className={styles.advPermLink}
-                  disabled={!searchByUserId}
+                  disabled={!searchByUserId || !isCurrentSuperadmin}
                   title={
-                    searchByUserId
-                      ? "Configure product and region permissions"
-                      : "Save user first to configure region permissions"
+                    !isCurrentSuperadmin
+                      ? "Only Superadmin can edit region permissions"
+                      : searchByUserId
+                        ? "Configure product and region permissions"
+                        : "Save user first to configure region permissions"
                   }
                   style={
-                    !searchByUserId
+                    !searchByUserId || !isCurrentSuperadmin
                       ? { opacity: 0.55, cursor: "not-allowed" }
                       : undefined
                   }
                   onClick={() => setOpenAdvancePerm(true)}
                 >
                   <span>
-                    {searchByUserId
-                      ? "Advanced Permissions"
-                      : "Advanced Permissions (Save user first)"}
+                    {!isCurrentSuperadmin
+                      ? "Advanced Permissions (Superadmin only)"
+                      : searchByUserId
+                        ? "Advanced Permissions"
+                        : "Advanced Permissions (Save user first)"}
                   </span>
                   <IoOpenOutline />
                 </button>

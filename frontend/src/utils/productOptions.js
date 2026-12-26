@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import axios from "axios";
-import { base_url } from "../config/config";
+import apiClient from "../api/apiClient";
 
 /**
  * Fetches assigned product options [{ label, value }] for the active user.
@@ -10,7 +9,7 @@ export async function fetchUserProductOptions(userId) {
   if (!userId) return [];
 
   if (userId === "SA") {
-    const result = await axios.get(`${base_url}/setting/get-superadmin-product`);
+    const result = await apiClient.get("/setting/get-superadmin-product");
     const list = result?.data?.result || result?.data?.data || [];
     return list
       .map((prod) => prod?.assign_product_name)
@@ -18,7 +17,7 @@ export async function fetchUserProductOptions(userId) {
       .map((name) => ({ label: name, value: name }));
   }
 
-  const result = await axios.get(`${base_url}/users/search-by-user/${userId}`);
+  const result = await apiClient.get(`/users/search-by-user/${userId}`);
   const userObj = result?.data?.data || result?.data?.result || null;
   const assignProduct = Array.isArray(userObj?.assignProduct)
     ? userObj.assignProduct

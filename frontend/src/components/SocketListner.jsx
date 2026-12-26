@@ -2,8 +2,7 @@ import React, { useContext, useEffect } from "react";
 import { RequestModalContext } from "../context-api/GlobalModalContext";
 import socket from "../socketio/socket";
 import { AuthContext } from "../context-api/AuthContext";
-import { base_url } from "../config/config";
-import axios from "axios";
+import apiClient from "../api/apiClient";
 
 const SocketListner = () => {
   const {
@@ -53,7 +52,7 @@ const SocketListner = () => {
           taskId: data.taskId,
         },
         async (status, taskId) => {
-          const result = await axios.get(`${base_url}/task/task-request`, {
+          await apiClient.get("/task/task-request", {
             params: { status: status, taskId: taskId },
           });
         }
@@ -68,7 +67,7 @@ const SocketListner = () => {
           taskId: data.taskId,
         },
         async (status, taskId) => {
-          const result = await axios.get(`${base_url}/task/task-request`, {
+          await apiClient.get("/task/task-request", {
             params: { status: status, taskId: taskId },
           });
         }

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import styles from "./AssignWork.module.css";
 import axios from "axios";
+import apiClient from "../api/apiClient";
 import { getUserByIdApi } from "../api/userApi";
 import { base_url } from "../config/config";
 import { AuthContext } from "../context-api/AuthContext";
@@ -46,8 +47,8 @@ const AssignWork = ({ taskList, setTaskList }) => {
   useEffect(() => {
     const fetchTask = async () => {
       try {
-        const result = await axios.get(
-          `${base_url}/task/get-assign-task/${userLoginId?.userId}`,
+        const result = await apiClient.get(
+          `/task/get-assign-task/${userLoginId?.userId}`,
           { params: { ...filteredBy } }
         );
         setTaskList(result.data.result);
@@ -83,7 +84,7 @@ const AssignWork = ({ taskList, setTaskList }) => {
     if (!confirmed) return;
 
     try {
-      await axios.get(`${base_url}/task/task-request`, {
+      await apiClient.get("/task/task-request", {
         params: { status, taskId },
       });
     } catch (err) {

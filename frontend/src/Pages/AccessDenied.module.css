@@ -1,0 +1,72 @@
+.page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--erp-bg, #f1f5f9);
+}
+
+.card {
+  width: 100%;
+  max-width: 420px;
+  background: var(--erp-surface, #ffffff);
+  border: 1px solid var(--erp-border, #e2e8f0);
+  border-radius: 14px;
+  padding: 32px 28px;
+  text-align: center;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: rgba(230, 57, 70, 0.12);
+  color: #e63946;
+  font-size: 1.75rem;
+  margin-bottom: 14px;
+}
+
+.title {
+  margin: 0 0 8px;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--erp-text, #0f172a);
+}
+
+.message {
+  margin: 0 0 14px;
+  font-size: 0.95rem;
+  color: var(--erp-muted, #64748b);
+  line-height: 1.5;
+}
+
+.countdown {
+  margin: 0 0 20px;
+  font-size: 0.875rem;
+  color: var(--erp-text, #334155);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border: none;
+  border-radius: 8px;
+  background: var(--erp-accent, #2a9d8f);
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.btn:hover {
+  opacity: 0.92;
+}

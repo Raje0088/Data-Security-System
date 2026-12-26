@@ -8,6 +8,10 @@ export function setCachedAccessToken(token) {
   cachedAccessToken = token || null;
 }
 
+export function getCachedAccessToken() {
+  return cachedAccessToken;
+}
+
 export function clearCachedAccessToken() {
   cachedAccessToken = null;
 }

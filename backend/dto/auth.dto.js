@@ -1,4 +1,5 @@
 const { AppError } = require("../utils/AppError");
+const { getAllowedModulesForUser } = require("../config/rbac");
 const { MESSAGES } = require("../config/messages");
 
 function parseLoginDTO(body = {}) {
@@ -28,6 +29,10 @@ function toAuthUserDTO(user) {
     roleType: user.roleType,
     roleName: user.roleName,
     permissions,
+    allowedModules: getAllowedModulesForUser({
+      roleType: user.roleType,
+      permissions,
+    }),
   };
 }
 

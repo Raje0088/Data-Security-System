@@ -1,35 +1,16 @@
-import React, { useState, useContext } from "react";
+import React, { useState, useContext, useMemo } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
 import {
-  MdOutlineHome,
-  MdOutlineAutoGraph,
-  MdOutlineInsights,
-  MdOutlineBarChart,
-  MdOutlineSettings,
-  MdOutlineStorefront,
-  MdOutlinePeople,
-  MdOutlinePersonAdd,
-  MdOutlineSearch,
   MdKeyboardDoubleArrowLeft,
   MdKeyboardDoubleArrowRight,
 } from "react-icons/md";
 import { RiLogoutCircleRLine } from "react-icons/ri";
 import { AuthContext } from "../context-api/AuthContext";
 import { base_url } from "../config/config";
+import { NAV_ITEMS } from "../config/navigation";
+import { canAccessModule } from "../utils/rbac";
 import styles from "./SidebarLayout.module.css";
-
-const NAV_ITEMS = [
-  { id: "home", label: "Home", Icon: MdOutlineHome, to: "/dashboard" },
-  { id: "reports", label: "Reports", Icon: MdOutlineAutoGraph, to: "/report" },
-  { id: "analytics", label: "Analytics", Icon: MdOutlineInsights, to: "/analytics" },
-  { id: "progress", label: "User Progress", Icon: MdOutlineBarChart, to: "/progress" },
-  { id: "settings", label: "Settings", Icon: MdOutlineSettings, to: "/setting" },
-  { id: "clients", label: "Clients", Icon: MdOutlineStorefront, to: "/client-page" },
-  { id: "users", label: "Users", Icon: MdOutlinePeople, to: "/userpage" },
-  { id: "register", label: "Create User", Icon: MdOutlinePersonAdd, to: "/register" },
-  { id: "search", label: "Client Directory", Icon: MdOutlineSearch, to: "/search-client" },
-];
 
 /**
  * Left-sidebar layout shell for standalone routes (e.g. /client-page, /userpage, /search-client).
@@ -43,6 +24,14 @@ const SidebarLayout = ({ children }) => {
   const { userLoginId, setUserLoginId } = useContext(AuthContext);
   const location = useLocation();
   const navigate = useNavigate();
+
+  const visibleNavItems = useMemo(
+    () =>
+      NAV_ITEMS.filter(
+        (item) => !item.moduleKey || canAccessModule(userLoginId, item.moduleKey)
+      ),
+    [userLoginId]
+  );
 
   const handleLogout = async () => {
     try {
@@ -80,7 +69,7 @@ const SidebarLayout = ({ children }) => {
           </button>
         </div>
 
-        {NAV_ITEMS.map((navItem) => {
+        {visibleNavItems.map((navItem) => {
           const NavIcon = navItem.Icon;
           const isActive = location.pathname === navItem.to;
           return (

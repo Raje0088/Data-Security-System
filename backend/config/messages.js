@@ -29,6 +29,7 @@ const MESSAGES = Object.freeze({
     USER_ID_MISSING: "User ID is missing",
     USER_NOT_FOUND: "User not found",
     DENIED: (permissionKey) => `Permission denied for ${permissionKey}`,
+    MODULE_DENIED: "You do not have permission to access this module",
     SUPERADMIN_ONLY: "Only superadmin can perform this action",
     ASSIGNED: "Region permission assigned successfully",
     ASSIGNED_WITH_OVERLAP: "Region permission assigned (shared with existing user(s))",

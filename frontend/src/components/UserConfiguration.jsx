@@ -56,7 +56,7 @@ const UserConfiguration = () => {
   useEffect(() => {
     const fetchConfig = async () => {
       try {
-        const result = await axios.get(`${base_url}/task/get-task-userconfig`, {
+        const result = await apiClient.get("/task/get-task-userconfig", {
           params: { ...filteredBy },
         });
         const data = result.data.result;
@@ -96,8 +96,8 @@ const UserConfiguration = () => {
     try {
       const confirmed = window.confirm("Are you sure  to delete Assign Task");
       if (!confirmed) return;
-      const result = await axios.delete(
-        `${base_url}/task/delete-assign-task/${id}`
+      const result = await apiClient.delete(
+        `/task/delete-assign-task/${id}`
       );
       alert(result.data.message);
     } catch (err) {
@@ -109,8 +109,8 @@ const UserConfiguration = () => {
     try {
       const confirmed = window.confirm("Are you  sure to Cancel Assign  Task");
       if (!confirmed) return;
-      const result = await axios.get(
-        `${base_url}/task/get-assign-task-cancel/${id}`
+      const result = await apiClient.get(
+        `/task/get-assign-task-cancel/${id}`
       );
       alert(result.data.message);
     } catch (err) {
@@ -242,8 +242,8 @@ const UserConfiguration = () => {
     );
     if (!isConfirmed) return;
     try {
-      const result = await axios.put(
-        `${base_url}/task/remove-assignarea/${userId}`
+      const result = await apiClient.put(
+        `/task/remove-assignarea/${userId}`
       );
       alert(result.data.message);
     } catch (err) {
@@ -253,7 +253,7 @@ const UserConfiguration = () => {
   const handleRemoveExcel = async (userId, dumpId) => {
     console.log("userId and dumpId", userId, dumpId);
     try {
-      const result = await axios.put(`${base_url}/task/remove-assignexcel`, {
+      const result = await apiClient.put("/task/remove-assignexcel", {
         userId: userId,
         dumpId: dumpId,
       });

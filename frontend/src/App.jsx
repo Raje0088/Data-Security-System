@@ -17,6 +17,7 @@ import RequestModal from "./UI/RequestModal.jsx";
 import GlobalModalProvider from "./context-api/GlobalModalContext.jsx";
 import SocketListner from "./components/SocketListner.jsx";
 import ReminderToast from "./UI/ReminderToast.jsx";
+import { RBAC_MODULES } from "./utils/rbac.js";
 // import 'bootstrap/dist/css/bootstrap.min.css';
 
 function App() {
@@ -30,9 +31,14 @@ function App() {
             <Route
               path="/client-page"
               element={
-                <SidebarLayout>
-                  <ClientPage />
-                </SidebarLayout>
+                <Protected
+                  requiredModule={RBAC_MODULES.CLIENTS}
+                  moduleLabel="Clients"
+                >
+                  <SidebarLayout>
+                    <ClientPage />
+                  </SidebarLayout>
+                </Protected>
               }
             />
             <Route
@@ -54,7 +60,10 @@ function App() {
             <Route
               path="/dashboard"
               element={
-                <Protected>
+                <Protected
+                  requiredModule={RBAC_MODULES.HOME}
+                  moduleLabel="Dashboard"
+                >
                   <Dashboard />
                 </Protected>
               }
@@ -74,7 +83,10 @@ function App() {
             <Route
               path="/register"
               element={
-                <Protected>
+                <Protected
+                  requiredModule={RBAC_MODULES.CREATE_USER}
+                  moduleLabel="Create User"
+                >
                   <Dashboard />
                 </Protected>
               }
@@ -82,7 +94,10 @@ function App() {
             <Route
               path="/setting"
               element={
-                <Protected>
+                <Protected
+                  requiredModule={RBAC_MODULES.SETTINGS}
+                  moduleLabel="Settings"
+                >
                   <Dashboard />
                 </Protected>
               }
@@ -90,7 +105,10 @@ function App() {
             <Route
               path="/analytics"
               element={
-                <Protected>
+                <Protected
+                  requiredModule={RBAC_MODULES.ANALYTICS}
+                  moduleLabel="Analytics"
+                >
                   <Dashboard />
                 </Protected>
               }
@@ -98,9 +116,14 @@ function App() {
             <Route
               path="/userpage"
               element={
-                <SidebarLayout>
-                  <UserPage />
-                </SidebarLayout>
+                <Protected
+                  requiredModule={RBAC_MODULES.USERS}
+                  moduleLabel="Users"
+                >
+                  <SidebarLayout>
+                    <UserPage />
+                  </SidebarLayout>
+                </Protected>
               }
             />
             <Route path="/add" element={<Addplus />} />
@@ -108,7 +131,10 @@ function App() {
             <Route
               path="/progress"
               element={
-                <Protected>
+                <Protected
+                  requiredModule={RBAC_MODULES.USER_PROGRESS}
+                  moduleLabel="User Progress"
+                >
                   <Dashboard />
                 </Protected>
               }
@@ -116,39 +142,59 @@ function App() {
             <Route
               path="/search-client"
               element={
-                <SidebarLayout>
-                  <SearchClient />
-                </SidebarLayout>
+                <Protected
+                  requiredModule={RBAC_MODULES.CLIENT_DIRECTORY}
+                  moduleLabel="Client Directory"
+                >
+                  <SidebarLayout>
+                    <SearchClient />
+                  </SidebarLayout>
+                </Protected>
               }
             />
             <Route
               path="/view-excel"
               element={
-                <SidebarLayout>
-                  <ViewExcel />
-                </SidebarLayout>
+                <Protected
+                  requiredModule={RBAC_MODULES.VIEW_EXCEL}
+                  moduleLabel="View Excel"
+                >
+                  <SidebarLayout>
+                    <ViewExcel />
+                  </SidebarLayout>
+                </Protected>
               }
             />
             <Route
               path="/backup"
               element={
-                <SidebarLayout>
-                  <Backup />
-                </SidebarLayout>
+                <Protected
+                  requiredModule={RBAC_MODULES.BACKUP}
+                  moduleLabel="Backup"
+                >
+                  <SidebarLayout>
+                    <Backup />
+                  </SidebarLayout>
+                </Protected>
               }
             />
             <Route
               path="/receipt"
               element={
-                <SidebarLayout>
-                  <Receipt />
-                </SidebarLayout>
+                <Protected>
+                  <SidebarLayout>
+                    <Receipt />
+                  </SidebarLayout>
+                </Protected>
               }
             />
             <Route
               path="/report"
               element={
-                <Protected>
+                <Protected
+                  requiredModule={RBAC_MODULES.REPORTS}
+                  moduleLabel="Reports"
+                >
                   <Dashboard />
                 </Protected>
               }

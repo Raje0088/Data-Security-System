@@ -1,37 +1,14 @@
 import styles from "./Dashboard.module.css";
-import React, { useRef, useState, useEffect, useContext, useCallback } from "react";
+import React, { useRef, useState, useEffect, useContext, useCallback, useMemo } from "react";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import axios from "axios";
 import {
   MdOutlineFileDownload,
-  MdOutlineUploadFile,
-  MdOutlineSchedule,
-  MdOutlineAssignment,
-  MdOutlineTask,
-  MdOutlineStorage,
   MdOutlineNotificationsNone,
-  MdOutlineBackup,
-  MdOutlineSearch,
-  MdOutlineDeleteOutline,
-  MdOutlineCalendarMonth,
-  MdOutlineCloudUpload,
-  MdOutlineCloudDownload,
-  MdOutlinePrint,
-  MdOutlineSave,
-  MdOutlineUpdate,
-  MdOutlineTableChart,
   MdOutlineClose,
   MdOutlineRefresh,
   MdOutlineOpenInFull,
-  MdOutlinePersonSearch,
   MdOutlineHome,
-  MdOutlineAutoGraph,
-  MdOutlineSettings,
-  MdOutlinePeople,
-  MdOutlineStorefront,
-  MdOutlinePersonAdd,
-  MdOutlineBarChart,
-  MdOutlineInsights,
   MdOutlineLightMode,
   MdOutlineDarkMode,
   MdKeyboardDoubleArrowLeft,
@@ -42,6 +19,18 @@ import MessagePortal from "../../UI/MessagePortal";
 import { AuthContext } from "../../context-api/AuthContext";
 import { RequestModalContext } from "../../context-api/GlobalModalContext";
 import { base_url } from "../../config/config";
+import apiClient, { getCachedAccessToken } from "../../api/apiClient";
+import {
+  NAV_ITEMS,
+  QUICK_ACTIONS,
+  DATA_CONTROLS,
+  TITLE_MAP,
+  ID_TO_ROUTE,
+  ROUTE_TO_ID,
+  ACTION_ID_TO_MODULE,
+} from "../../config/navigation";
+import { canAccessModule, getDefaultDashboardAction } from "../../utils/rbac";
+import AccessDenied from "../../Pages/AccessDenied";
 import Remainder from "../../Pages/Remainder";
 import Backup from "../../Pages/Backup";
 import ViewExcel from "../../Pages/ViewExcel";
@@ -58,56 +47,6 @@ import ScheduleOptima from "./DashboardComponent/ScheduleOptima";
 import NotificationSlider from "./DashboardComponent/NotificationSlider";
 import { useNotificationSlider } from "./DashboardComponent/useNotificationSlider";
 
-const NAV_ITEMS = [
-  { id: "home", label: "Home", Icon: MdOutlineHome, to: "/dashboard" },
-  { id: "reports", label: "Reports", Icon: MdOutlineAutoGraph, to: "/report" },
-  { id: "analytics", label: "Analytics", Icon: MdOutlineInsights, to: "/analytics" },
-  { id: "progress", label: "User Progress", Icon: MdOutlineBarChart, to: "/progress" },
-  { id: "settings", label: "Settings", Icon: MdOutlineSettings, to: "/setting" },
-  { id: "clients", label: "Clients", Icon: MdOutlineStorefront, to: "/client-page" },
-  { id: "users", label: "Users", Icon: MdOutlinePeople, to: "/userpage" },
-  { id: "register", label: "Create User", Icon: MdOutlinePersonAdd, to: "/register" },
-  { id: "search", label: "Client Directory", Icon: MdOutlineSearch, to: "/search-client" },
-];
-
-const QUICK_ACTIONS = [
-  { id: "Import", label: "Import", Icon: MdOutlineUploadFile },
-  { id: "Schedule Optima", label: "Schedule Optima", Icon: MdOutlineSchedule },
-  { id: "Assign Task", label: "Assign Task", Icon: MdOutlineAssignment },
-  { id: "Assign Work", label: "My Work", Icon: MdOutlineTask },
-  { id: "MasterData", label: "Master Data", Icon: MdOutlineStorage },
-  {
-    id: "Remainder",
-    label: "Reminder",
-    Icon: MdOutlineNotificationsNone,
-    hasBadge: true,
-  },
-  { id: "quickTeritory", label: "Quick Overview", Icon: MdOutlineAutoGraph },
-  { id: "Backup", label: "Backup", Icon: MdOutlineBackup },
-];
-
-const DATA_CONTROLS = [
-  { id: "Search", label: "Search", Icon: MdOutlineSearch },
-  {
-    id: "Delete",
-    label: "Delete",
-    Icon: MdOutlineDeleteOutline,
-    danger: true,
-  },
-  {
-    id: "UserConfiguration",
-    label: "User Configuration",
-    Icon: MdOutlinePersonSearch,
-  },
-  { id: "Calendar", label: "Calendar", Icon: MdOutlineCalendarMonth },
-  { id: "Upload", label: "Upload", Icon: MdOutlineCloudUpload },
-  { id: "Download", label: "Download", Icon: MdOutlineCloudDownload },
-  { id: "Print", label: "Print", Icon: MdOutlinePrint },
-  { id: "Save", label: "Save", Icon: MdOutlineSave },
-  { id: "Update", label: "Update", Icon: MdOutlineUpdate },
-  { id: "View Excel", label: "View Excel", Icon: MdOutlineTableChart },
-];
-
 const DATA_FILTER_OPTIONS = [
   "All Data",
   "Follow-up",
@@ -122,36 +61,6 @@ const DATA_FILTER_OPTIONS = [
 ];
 
 const UC_TABS = ["Task", "Assigned", "Not Assigned"];
-
-const TITLE_MAP = {
-  Import: "Import Excel",
-  "Schedule Optima": "Schedule Optima",
-  "Assign Task": "Create Task",
-  "Assign Work": "My Work",
-  MasterData: "Master Data",
-  Remainder: "Reminder",
-  quickTeritory: "Quick Overview",
-  Backup: "Backup",
-  "View Excel": "View Excel",
-  UserConfiguration: "User Configuration",
-};
-
-const ID_TO_ROUTE = {
-  UserConfiguration: "/dashboard/user-configuration",
-  Import: "/dashboard/import",
-  "Schedule Optima": "/dashboard/schedule-optima",
-  "Assign Task": "/dashboard/assign-task",
-  "Assign Work": "/dashboard/my-work",
-  MasterData: "/dashboard/master-data",
-  Remainder: "/dashboard/reminder",
-  quickTeritory: "/dashboard/quick-overview",
-  Backup: "/dashboard/backup",
-  "View Excel": "/dashboard/view-excel",
-};
-
-const ROUTE_TO_ID = Object.fromEntries(
-  Object.entries(ID_TO_ROUTE).map(([id, route]) => [route, id])
-);
 
 const Dashboard = () => {
   const { userLoginId, setUserLoginId } = useContext(AuthContext);
@@ -181,9 +90,17 @@ const Dashboard = () => {
     isAnalyticsPage ||
     isProgressPage ||
     isUserCreationPage;
+  const routeActionId = ROUTE_TO_ID[location.pathname] || null;
+  const routeActionModule = routeActionId
+    ? ACTION_ID_TO_MODULE[routeActionId]
+    : null;
+  const isDeniedDashboardSubRoute = Boolean(
+    routeActionModule && !canAccessModule(userLoginId, routeActionModule)
+  );
+  const defaultActionId = getDefaultDashboardAction(userLoginId);
   const activeId = isCleared
     ? null
-    : ROUTE_TO_ID[location.pathname] ?? "UserConfiguration";
+    : routeActionId ?? defaultActionId;
   const [activeNavId, setActiveNavId] = useState(
     isReportPage
       ? "reports"
@@ -196,6 +113,30 @@ const Dashboard = () => {
       : isUserCreationPage
       ? "register"
       : "home"
+  );
+
+  const visibleNavItems = useMemo(
+    () =>
+      NAV_ITEMS.filter(
+        (item) => !item.moduleKey || canAccessModule(userLoginId, item.moduleKey)
+      ),
+    [userLoginId]
+  );
+
+  const visibleQuickActions = useMemo(
+    () =>
+      QUICK_ACTIONS.filter(
+        (item) => !item.moduleKey || canAccessModule(userLoginId, item.moduleKey)
+      ),
+    [userLoginId]
+  );
+
+  const visibleDataControls = useMemo(
+    () =>
+      DATA_CONTROLS.filter(
+        (item) => !item.moduleKey || canAccessModule(userLoginId, item.moduleKey)
+      ),
+    [userLoginId]
   );
   const [ucTab, setUcTab] = useState("Task");
   const [ucFilters, setUcFilters] = useState({
@@ -253,8 +194,8 @@ const Dashboard = () => {
 
     const fetchTask = async () => {
       try {
-        const r = await axios.get(
-          `${base_url}/task/get-assign-task/${userLoginId.userId}`
+        const r = await apiClient.get(
+          `/task/get-assign-task/${userLoginId.userId}`
         );
         setTaskList(r.data?.result || []);
       } catch (err) {
@@ -329,15 +270,16 @@ const Dashboard = () => {
     setUploadProgress(0);
     setImportButtonRawDB(true);
     try {
-      const up = await axios.post(`${base_url}/raw-data/raw-data-dump`, fd, {
+      const up = await apiClient.post("/raw-data/raw-data-dump", fd, {
         headers: { "Content-Type": "multipart/form-data" },
       });
       const filename = up.data.filename;
       setStatusMessage("Processing…");
+      const token = getCachedAccessToken() || "";
       const es = new EventSource(
         `${base_url}/raw-data/stream-insert/${filename}?userId=${
           userLoginId?.userId
-        }&originalName=${encodeURIComponent(selectRawFile?.name)}`
+        }&originalName=${encodeURIComponent(selectRawFile?.name)}&token=${encodeURIComponent(token)}`
       );
       es.addEventListener("progress", (e) => {
         const d = JSON.parse(e.data);
@@ -379,12 +321,23 @@ const Dashboard = () => {
     }
   };
 
-  const handleSampleFile = () => {
-    const a = document.createElement("a");
-    a.href = `${base_url}/raw-data/samplefile`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+  const handleSampleFile = async () => {
+    try {
+      const res = await apiClient.get("/raw-data/samplefile", {
+        responseType: "blob",
+      });
+      const url = window.URL.createObjectURL(res.data);
+      const a = document.createElement("a");
+      a.href = url;
+      a.setAttribute("download", "rawSampleFile.xlsx");
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      setPortalMsg(err?.response?.data?.message || "Failed to download sample file");
+      setPortalType("error");
+    }
   };
 
   const resetUcFilters = () =>
@@ -410,6 +363,14 @@ const Dashboard = () => {
         .toUpperCase()
     : "SA";
 
+  if (isDeniedDashboardSubRoute) {
+    return (
+      <AccessDenied
+        moduleLabel={TITLE_MAP[routeActionId] || routeActionId || "this section"}
+      />
+    );
+  }
+
   return (
     <div className={styles.shell}>
       {/* Nav sidebar — full height */}
@@ -432,7 +393,7 @@ const Dashboard = () => {
             )}
           </button>
         </div>
-        {NAV_ITEMS.map((navItem) => {
+        {visibleNavItems.map((navItem) => {
           const NavIcon = navItem.Icon;
           return navItem.to ? (
             <Link
@@ -535,7 +496,7 @@ const Dashboard = () => {
             >
               <p className={styles.panelHeading}>Quick Actions</p>
               <div className={styles.panelBody}>
-                {QUICK_ACTIONS.map((qa) => {
+                {visibleQuickActions.map((qa) => {
                   const QaIcon = qa.Icon;
                   return (
                     <button
@@ -870,7 +831,7 @@ const Dashboard = () => {
                     ))}
                   </select>
                 </div>
-                {DATA_CONTROLS.map((dc) => {
+                {visibleDataControls.map((dc) => {
                   const DcIcon = dc.Icon;
                   return (
                     <button

@@ -235,21 +235,21 @@ const ClientPage = () => {
         setClientCount(taskDetails.length);
       } else {
         const storeId = localStorage.getItem("lastClientId");
-          if (storeId && /^C\d+$/i.test(storeId.trim())) {
-            setIsDraftEntry(false);
-            setCurrentClientId(storeId.trim());
-          } else {
-            const result = await axios.get(`${base_url}/raw-data/global-id`);
-            const lastId = result.data.getLastId;
-            const newId = `C${String(lastId).padStart(7, "0")}`;
-            setCurrentClientId(newId);
-            await handleClientNewForm();
-          }
-          setIsTaskMode(false);
+        if (storeId && /^C\d+$/i.test(storeId.trim())) {
+          setIsDraftEntry(false);
+          setCurrentClientId(storeId.trim());
+        } else {
+          const result = await axios.get(`${base_url}/raw-data/global-id`);
+          const lastId = result.data.getLastId;
+          const newId = `C${String(lastId).padStart(7, "0")}`;
+          setCurrentClientId(newId);
+          await handleClientNewForm();
         }
-      };
-      fetch();
-    }, [taskDetails]);
+        setIsTaskMode(false);
+      }
+    };
+    fetch();
+  }, [taskDetails]);
 
   // -------------------------------------------------------------
 
@@ -774,8 +774,6 @@ const ClientPage = () => {
           : "");
 
       const clientDetailsObj = {
-        clientSerialNo: clientDetails.sr_no,
-        clientId: clientDetails.clientId,
         clientSerialNo: isDraftEntry ? "" : clientDetails.sr_no,
         clientId: isDraftEntry ? "" : clientDetails.clientId,
         isNewEntry: isDraftEntry,
@@ -849,1635 +847,1623 @@ const ClientPage = () => {
       );
 
       if (result?.data?.success) {
-        if (result?.data?.data?.promotedToSubscriber) {
-          const savedPayload = result?.data?.data;
-          const savedProfile = savedPayload?.profile;
-          const resolvedClientId = savedProfile?.clientId || currentClientId;
+        const savedPayload = result?.data?.data;
+        const savedProfile = savedPayload?.profile;
+        const resolvedClientId = savedProfile?.clientId || currentClientId;
 
-          if (savedProfile?.clientId) {
-            setIsDraftEntry(false);
-            setIsFreshEntry(false);
-            setIsNewDataEntry(false);
-            setCurrentClientId(savedProfile.clientId);
-            localStorage.setItem("lastClientId", savedProfile.clientId);
-            mapWorkflowClientDetails(savedPayload);
-            draftIdempotencyKeyRef.current = generateIdempotencyKey();
-          }
-
-          if (savedPayload?.promotedToSubscriber) {
-            showPopup(
-              result.data.message || "Client saved & converted to Subscriber User",
-              {
-                type: "success",
-                title: "Converted to User Page",
-                message2:
-                  "Payment recorded. Switch to User Page to manage future AMC / recovery?",
-                confirmText: "Switch to User Page",
-                cancelText: "Stay Here",
-                onConfirm: () => {
-                  setPopup(null);
-                  navigate("/userpage", {
-                    state: { id: currentClientId, from: "clientpage" },
-                    state: { id: resolvedClientId, from: "clientpage" },
-                  });
-                },
-              }
-            );
-          } else {
-            showPopup(result.data.message || "Client successfully saved", {
-              type: "success",
-            });
-          }
+        if (savedProfile?.clientId) {
+          setIsDraftEntry(false);
+          setIsFreshEntry(false);
+          setIsNewDataEntry(false);
+          setCurrentClientId(savedProfile.clientId);
+          localStorage.setItem("lastClientId", savedProfile.clientId);
+          mapWorkflowClientDetails(savedPayload);
+          draftIdempotencyKeyRef.current = generateIdempotencyKey();
         }
 
-        setRefreshHistory((prev) => !prev);
-        setIsNewDataEntry(false);
-        setRefresh((prev) => !prev);
-        if (!isDraftEntry) {
-          setRefresh((prev) => !prev);
-        }
-      } catch (err) {
-        console.log("internal err", err);
-        if (err) {
+        if (savedPayload?.promotedToSubscriber) {
           showPopup(
-            err?.response?.data?.message || "Failed to save client details",
-            { type: "error" }
+            result.data.message || "Client saved & converted to Subscriber User",
+            {
+              type: "success",
+              title: "Converted to User Page",
+              message2:
+                "Payment recorded. Switch to User Page to manage future AMC / recovery?",
+              confirmText: "Switch to User Page",
+              cancelText: "Stay Here",
+              onConfirm: () => {
+                setPopup(null);
+                navigate("/userpage", {
+                  state: { id: resolvedClientId, from: "clientpage" },
+                });
+              },
+            }
           );
+        } else {
+          showPopup(result.data.message || "Client successfully saved", {
+            type: "success",
+          });
         }
-      } finally {
-        setSubmittingAction("");
       }
-    };
 
-    //UPDATE EXISTING CLIENT DETAILS IN CLIENT DB [DONE]
-    const handleUpdateClientDetails = async () => {
-      if (submittingAction) return;
-      setSubmittingAction("update");
-      try {
-        const isValid = await validateClientBeforeSubmit();
-        if (!isValid) return;
-        clientDetails.tracker.new_calls_db = { completed: true };
-
-        if (clientDetails.tracker.demo_db.completed === true) {
-          clientDetails.tracker.leads_db = { completed: true };
-        }
-
-        const effectiveFollowUpDate =
-          newReminderDraft.date || clientDetails.followUpDate;
-        const effectiveFollowUpTime =
-          newReminderDraft.time ||
-          (getSelectedTime && getSelectedTime !== "HH:MM:SS AM/PM"
-            ? getSelectedTime
-            : "");
-
-        const clientDetailsObj = {
-          clientSerialNo: clientDetails.sr_no,
-          clientId: clientDetails.clientId,
-          clientSerialNo: isDraftEntry ? "" : clientDetails.sr_no,
-          clientId: isDraftEntry ? "" : clientDetails.clientId,
-          isNewEntry: isDraftEntry,
-          idempotencyKey: isDraftEntry ? draftIdempotencyKeyRef.current : "",
-          userId: userLoginId?.userId,
-          bussinessNames: clientDetails.bussinessNames,
-          clientName: clientDetails.clientName,
-          numbers: clientDetails.numbers,
-          emails: clientDetails.emails,
-          website: clientDetails.website,
-          addresses: clientDetails.addresses,
-          pincode: clientDetails.pincode,
-          district: clientDetails.district,
-          state: clientDetails.state,
-          country: clientDetails.country,
-          assignBy: state?.assignBy_db || "NA",
-          assignTo: state?.assignTo_db || userLoginId?.userId,
-          product: selectedUserProduct.map((prod) => ({
-            label: prod.label,
-            value: prod.value,
-          })),
-          stage: selectedStageOptions.map((stage) => ({
-            label: stage.label,
-            value: stage.value,
-          })),
-          quotationShare: clientDetails.quotationShare,
-          expectedDate: newReminderDraft.date || clientDetails.expectedDate,
-          remarks: clientDetails.remarks,
-          callType: clientDetails.callType,
-          followUpDate: effectiveFollowUpDate,
-          verifiedBy: isBasicInfoDirty ? "" : clientDetails.verifiedBy,
-          database: "Client",
-          label: clientDetails.label,
-          tracker: clientDetails.tracker,
-          completion: clientDetails.completion,
-          amountDetails: clientDetails.amountDetails,
-          followUpTime: effectiveFollowUpTime,
-          reminder: {
-            id: activeReminderId,
-            isFromReminder: state?.from === "remainder" || Boolean(activeReminderId),
-            existingStatus: clientDetails.completion.status,
-            date: newReminderDraft.date || clientDetails.expectedDate,
-            time: effectiveFollowUpTime,
-            note: newReminderDraft.note || clientDetails.completion.newRemark,
-            stage:
-              (newReminderDraft.stages ?? selectedStageOptions)
-                ?.map((s) => s.label)
-                .join(", "),
-            receivedProduct:
-              (newReminderDraft.product ?? selectedUserProduct)?.[0]?.label ||
-              clientDetails.completion.receivedProduct,
-            createNew: Boolean(newReminderDraft.date),
-          },
-          isFromReminder: state?.from === "remainder" || Boolean(activeReminderId),
-          additional: clientDetails.additional,
-          action: "Update",
-        };
-
-        const result = await axios.put(
-          `${base_url}/clients/workflow/${currentClientId}`,
-          {
-            ...clientDetailsObj,
-            taskId,
-          }
-        );
-
-        if (result?.data?.success) {
-          if (result?.data?.data?.promotedToSubscriber) {
-            showPopup(
-              result.data.message ||
-              "Client updated & converted to Subscriber User",
-              {
-                type: "success",
-                title: "Converted to User Page",
-                message2:
-                  "Payment recorded. Switch to User Page to manage future AMC / recovery?",
-                confirmText: "Switch to User Page",
-                cancelText: "Stay Here",
-                onConfirm: () => {
-                  setPopup(null);
-                  navigate("/userpage", {
-                    state: { id: currentClientId, from: "clientpage" },
-                  });
-                },
-              }
-            );
-          } else {
-            showPopup(
-              result.data.message || "Client details updated successfully",
-              { type: "success" }
-            );
-          }
-        }
-        setRefreshHistory((prev) => !prev);
-        setRefresh((prev) => !prev);
-        setIsNewDataEntry(false);
-      } catch (err) {
-        console.log("internal error", err);
-        showPopup(
-          err?.response?.data?.message || "Failed to update client details",
-          { type: "error" }
-        );
-      } finally {
-        setSubmittingAction("");
-      }
-    };
-
-    // THIS SET TRACKER COMPLETED FIELDS TO TRUE [DONE]
-    const handleStageChange = (selectedOptions) => {
-      const updatedOptions = [...(selectedOptions || [])];
-      setSelectedStageOptions(updatedOptions);
-      const selectedStageValues = updatedOptions.map((item) => item.value);
-
-      setClientDetails((prev) => {
-        const updatedTracker = { ...(prev.tracker || {}) };
-        Object.keys(updatedTracker).forEach((key) => {
-          updatedTracker[key] = {
-            completed: selectedStageValues.includes(key),
-          };
-        });
-
-        return {
-          ...prev,
-          tracker: updatedTracker,
-        };
-      });
-    };
-
-    //FUNCTION FOR FETCH ALL CLIENT DATA USING SEARCH BUTTON [DONE]
-    const handleAllSearchClientData = async () => {
-      try {
-        const typedClientId = String(clientDetails.clientId || "").trim();
-        const rawTypedClientId = String(clientDetails.clientId || "").trim();
-        const typedClientId = /\(Draft\)/i.test(rawTypedClientId)
-          ? ""
-          : rawTypedClientId;
-        const loadedClientId = String(
-          originalData?.clientId || currentClientId || ""
-        ).trim();
-        const isSearchingSpecificId =
-          Boolean(typedClientId) && typedClientId !== loadedClientId;
-
-        const params = isSearchingSpecificId
-          ? {
-            clientId: typedClientId,
-            userId: userLoginId?.userId || "",
-          }
-          : {
-            name: clientDetails.clientName || "",
-            opticalName: clientDetails.bussinessNames?.[0]?.value || "",
-            mobile: clientDetails.numbers?.[0]?.value || "",
-            address: clientDetails.addresses?.[0]?.value || "",
-            email: clientDetails.emails?.[0]?.value || "",
-            pincode: clientDetails.pincode || "",
-            district: clientDetails.district || "",
-            state: clientDetails.state || "",
-            clientId: typedClientId,
-            userId: userLoginId?.userId || "",
-          };
-
-        const result = await axios.get(
-          `${base_url}/clients/search-allclient-match`,
-          { params }
-        );
-        setAllSearchClientData(result.data);
-      } catch (err) {
-        console.log("internal error", err);
-        showPopup(err?.response?.data?.message || "Search failed", {
-          type: "error",
-        });
-      }
-    };
-
-    const handleClientIdClick = (clickId) => {
+      setRefreshHistory((prev) => !prev);
       setIsNewDataEntry(false);
-      setIsNewDataExist(false);
-      setCurrentClientId(clickId);
-    };
-
-    // RESET ALL STATES [DONE]
-    const handleNewVisit = () => {
-      setSelectedUserProduct([]);
-      setSelectedStageOptions([]);
-      handleTimeChange("HH:MM:SS AM/PM");
-      setQuotationYesNo(false);
-      setClientDetails((prev) => ({
-        ...prev,
-        followUpTime: "",
-        expectedDate: "",
-        remarks: "",
-        callType: "",
-        quotationShare: "",
-        label: "",
-        completion: {
-          receivedProduct: "",
-          status: "",
-          newExpectedDate: "",
-          newTime: "",
-          newRemark: "",
-          newStage: "",
-        },
-        tracker: {
-          ...initialClientDetails.tracker,
-        },
-        additional: {
-          ...initialClientDetails.additional,
-        },
-        amountDetails: {
-          totalAmount: "",
-          paidAmount: "",
-          extraCharges: "",
-          finalCost: "",
-          newAmount: "",
-          balanceAmount: "",
-        },
-      }));
-    };
-
-    const goToBack = (from) => {
-      if (state?.from === "searchClient") {
-        navigate("/search-client");
-      }
-      if (state?.from === "userConfiguration") {
-        navigate("/");
-      }
-    };
-
-    //DEACTIVATE CLIENT [DONE]
-    const confirmDeactivateClient = async () => {
-      if (submittingAction || !currentClientId) return;
-      setSubmittingAction("deactivate");
-      try {
-        const result = await axios.put(
-          `${base_url}/clients/workflow/${currentClientId}/deactivate`,
-          { userId: userLoginId?.userId }
-        );
-        setActiveReminder(null);
-        setActiveReminderId(null);
-        showPopup(result.data.message || "Client deactivated", {
-          type: "success",
-        });
+      if (!isDraftEntry) {
         setRefresh((prev) => !prev);
-        setRefreshHistory((prev) => !prev);
-      } catch (err) {
-        console.log("internal error", err);
+      }
+    } catch (err) {
+      console.log("internal err", err);
+      if (err) {
         showPopup(
-          err?.response?.data?.message || "Failed to deactivate client",
+          err?.response?.data?.message || "Failed to save client details",
           { type: "error" }
         );
-      } finally {
-        setSubmittingAction("");
       }
-    };
+    } finally {
+      setSubmittingAction("");
+    }
+  };
 
-    const handleDeactive = () => {
-      if (submittingAction || isLock || !currentClientId || isNewDataEntry) return;
-      const label =
-        clientDetails.bussinessNames?.[0]?.value || clientDetails.clientName;
-      showPopup(
-        `Are you sure you want to deactivate ${currentClientId}${label ? ` (${label})` : ""}?`,
+  //UPDATE EXISTING CLIENT DETAILS IN CLIENT DB [DONE]
+  const handleUpdateClientDetails = async () => {
+    if (submittingAction) return;
+    setSubmittingAction("update");
+    try {
+      const isValid = await validateClientBeforeSubmit();
+      if (!isValid) return;
+      clientDetails.tracker.new_calls_db = { completed: true };
+
+      if (clientDetails.tracker.demo_db.completed === true) {
+        clientDetails.tracker.leads_db = { completed: true };
+      }
+
+      const effectiveFollowUpDate =
+        newReminderDraft.date || clientDetails.followUpDate;
+      const effectiveFollowUpTime =
+        newReminderDraft.time ||
+        (getSelectedTime && getSelectedTime !== "HH:MM:SS AM/PM"
+          ? getSelectedTime
+          : "");
+
+      const clientDetailsObj = {
+        clientSerialNo: clientDetails.sr_no,
+        clientId: clientDetails.clientId,
+        userId: userLoginId?.userId,
+        bussinessNames: clientDetails.bussinessNames,
+        clientName: clientDetails.clientName,
+        numbers: clientDetails.numbers,
+        emails: clientDetails.emails,
+        website: clientDetails.website,
+        addresses: clientDetails.addresses,
+        pincode: clientDetails.pincode,
+        district: clientDetails.district,
+        state: clientDetails.state,
+        country: clientDetails.country,
+        assignBy: state?.assignBy_db || "NA",
+        assignTo: state?.assignTo_db || userLoginId?.userId,
+        product: selectedUserProduct.map((prod) => ({
+          label: prod.label,
+          value: prod.value,
+        })),
+        stage: selectedStageOptions.map((stage) => ({
+          label: stage.label,
+          value: stage.value,
+        })),
+        quotationShare: clientDetails.quotationShare,
+        expectedDate: newReminderDraft.date || clientDetails.expectedDate,
+        remarks: clientDetails.remarks,
+        callType: clientDetails.callType,
+        followUpDate: effectiveFollowUpDate,
+        verifiedBy: isBasicInfoDirty ? "" : clientDetails.verifiedBy,
+        database: "Client",
+        label: clientDetails.label,
+        tracker: clientDetails.tracker,
+        completion: clientDetails.completion,
+        amountDetails: clientDetails.amountDetails,
+        followUpTime: effectiveFollowUpTime,
+        reminder: {
+          id: activeReminderId,
+          isFromReminder: state?.from === "remainder" || Boolean(activeReminderId),
+          existingStatus: clientDetails.completion.status,
+          date: newReminderDraft.date || clientDetails.expectedDate,
+          time: effectiveFollowUpTime,
+          note: newReminderDraft.note || clientDetails.completion.newRemark,
+          stage:
+            (newReminderDraft.stages ?? selectedStageOptions)
+              ?.map((s) => s.label)
+              .join(", "),
+          receivedProduct:
+            (newReminderDraft.product ?? selectedUserProduct)?.[0]?.label ||
+            clientDetails.completion.receivedProduct,
+          createNew: Boolean(newReminderDraft.date),
+        },
+        isFromReminder: state?.from === "remainder" || Boolean(activeReminderId),
+        additional: clientDetails.additional,
+        action: "Update",
+      };
+
+      const result = await axios.put(
+        `${base_url}/clients/workflow/${currentClientId}`,
         {
-          type: "warning",
-          title: "Confirm Deactivation",
-          message2:
-            "Deactivating locks this client record and cancels any pending reminders.",
-          confirmText: "Yes, Deactivate",
-          cancelText: "Cancel",
-          onConfirm: () => {
-            setPopup(null);
-            confirmDeactivateClient();
-          },
+          ...clientDetailsObj,
+          taskId,
         }
       );
-    };
 
-    // ADDITIONAL FIELD LIKE SHOPCLOSE, CALL CUT, INVALID NO. HANDLE HERE [DONE]
-    const handleAdditionalFields = (name, value) => {
-      const isChecked = value;
-      setClientDetails((prev) => ({
-        ...prev,
-        additional: {
-          ...prev.additional,
-          [name]: isChecked,
-        },
-      }));
-    };
-
-    //CREATE NEW FORM FOR CLIENT DB
-    const handleClientNewForm = async () => {
-      try {
-        const result = await axios.get(`${base_url}/raw-data/global-id`);
-        const lastSrno = result.data.getLastId;
-        const getClientId = `C${String(lastSrno).padStart(7, "0")}`;
-        const previewClientId = `C${String(lastSrno).padStart(7, "0")}`;
-        const draftSrNo = `${lastSrno}*`;
-        const draftClientId = `${previewClientId} (Draft)`;
-        const TodaysDate = new Date().toISOString().split("T")[0];
-        draftIdempotencyKeyRef.current = generateIdempotencyKey();
-
-        setClientDetails({
-          ...initialClientDetails,
-          clientId: getClientId,
-          sr_no: lastSrno,
-          clientId: draftClientId,
-          sr_no: draftSrNo,
-          followUpDate: TodaysDate,
-          bussinessNames: [{ label: "Business Name", value: "" }],
-          numbers: [{ label: "Primary Number", value: "" }],
-          emails: [{ label: "Email 1", value: "" }],
-          addresses: [{ label: "Address 1", value: "" }],
-          assign: { assignBy: "", assignTo: "" },
-        });
-
-        setCurrentClientId(getClientId);
-        setCurrentClientId("");
-        setIsDraftEntry(true);
-        setActiveReminderId(null);
-        setActiveReminder(null);
-        setNewReminderDraft({
-          date: "",
-          time: "",
-          note: "",
-          product: null,
-          stages: null,
-        });
-        setIsFreshEntry(true);
-        setIsNewDataEntry(true);
-        setIsNewDataExist(false);
-        setIsLock(false);
-        setVerifiedByEmploye("");
-        setVerifiedPincode("");
-        initialLoadedPinRef.current = { pincode: "", hasLocation: false };
-        setQuotationYesNo(false);
-        setPendingPaymentPlans([]);
-        setSelectedStageOptions([]);
-        setSelectedUserProduct([]);
-        handleTimeChange("HH:MM:SS AM/PM");
-      } catch (err) {
-        console.log("internal errro", err);
-      }
-    };
-
-    // ======================================================
-
-
-
-    const handlePaymentReceipt = async (id) => {
-      if (!id) return;
-      try {
-        const result = await axios.get(`${base_url}/payment/receipt/${id}`);
-        const paymentData = result.data.result || [];
-        navigate(`/receipt?clientId=${encodeURIComponent(id)}`, {
-          state: {
-            paymentData,
-            clientId: id,
-            clientName: clientDetails.clientName,
-            businessName: clientDetails.bussinessNames?.[0]?.value || "",
-            returnTo: "/client-page",
-            from: "payment-receipt",
-            label: "Payment Transactions",
-          },
-        });
-      } catch (err) {
-        console.log("internal err", err);
-      }
-    };
-
-    //POINTER TO MOVE NEXT
-    const handleNextClientDetails = () => {
-      setIsDraftEntry(false);
-      if (isTaskMode === true) {
-        if (currentClientCount + 1 > clientCount) {
-          return;
-        }
-        if (taskIndex < taskClientIdArray.length - 1) {
-          const newIndex = taskIndex + 1;
-          setTaskIndex(newIndex);
-          setCurrentClientCount(newIndex + 1);
-          setCurrentClientId(taskClientIdArray[newIndex]);
-        }
-      } else {
-        const id = localStorage.getItem("lastClientId");
-        if (id) {
-          const currentIdNumber = parseInt(id.replace("C", ""));
-          const nextCount = currentIdNumber + 1;
-          const nextId = `C${String(nextCount).padStart(7, "0")}`;
-          setCurrentClientId(nextId);
-          localStorage.setItem("lastClientId", nextId);
+      if (result?.data?.success) {
+        if (result?.data?.data?.promotedToSubscriber) {
+          showPopup(
+            result.data.message ||
+            "Client updated & converted to Subscriber User",
+            {
+              type: "success",
+              title: "Converted to User Page",
+              message2:
+                "Payment recorded. Switch to User Page to manage future AMC / recovery?",
+              confirmText: "Switch to User Page",
+              cancelText: "Stay Here",
+              onConfirm: () => {
+                setPopup(null);
+                navigate("/userpage", {
+                  state: { id: currentClientId, from: "clientpage" },
+                });
+              },
+            }
+          );
         } else {
-          const currentIdNumber = parseInt(currentClientId.replace("C", ""));
-          const nextCount = currentIdNumber + 1;
-          const nextId = `C${String(nextCount).padStart(7, "0")}`;
-          setCurrentClientId(nextId);
-          localStorage.setItem("lastClientId", nextId);
+          showPopup(
+            result.data.message || "Client details updated successfully",
+            { type: "success" }
+          );
         }
-        console.log("lastClient save in localstorage", currentClientId);
       }
-      setIsUnsavedNewForm(false);
-      handleTimeChange("HH:MM:SS AM/PM");
-      setIsUserDB(false);
-      setIsNewDataEntry(false)
-    };
+      setRefreshHistory((prev) => !prev);
+      setRefresh((prev) => !prev);
+      setIsNewDataEntry(false);
+    } catch (err) {
+      console.log("internal error", err);
+      showPopup(
+        err?.response?.data?.message || "Failed to update client details",
+        { type: "error" }
+      );
+    } finally {
+      setSubmittingAction("");
+    }
+  };
 
-    //POINTER TO MOVE PREVIOUSz
-    const handlePrevClientDetails = () => {
-      setIsDraftEntry(false);
-      if (isTaskMode) {
-        if (taskIndex > 0) {
-          const newIndex = taskIndex - 1;
-          setTaskIndex(newIndex);
-          setCurrentClientId(taskClientIdArray[newIndex]);
-          setCurrentClientCount(newIndex + 1);
+  // THIS SET TRACKER COMPLETED FIELDS TO TRUE [DONE]
+  const handleStageChange = (selectedOptions) => {
+    const updatedOptions = [...(selectedOptions || [])];
+    setSelectedStageOptions(updatedOptions);
+    const selectedStageValues = updatedOptions.map((item) => item.value);
+
+    setClientDetails((prev) => {
+      const updatedTracker = { ...(prev.tracker || {}) };
+      Object.keys(updatedTracker).forEach((key) => {
+        updatedTracker[key] = {
+          completed: selectedStageValues.includes(key),
+        };
+      });
+
+      return {
+        ...prev,
+        tracker: updatedTracker,
+      };
+    });
+  };
+
+  //FUNCTION FOR FETCH ALL CLIENT DATA USING SEARCH BUTTON [DONE]
+  const handleAllSearchClientData = async () => {
+    try {
+      const rawTypedClientId = String(clientDetails.clientId || "").trim();
+      const typedClientId = /\(Draft\)/i.test(rawTypedClientId)
+        ? ""
+        : rawTypedClientId;
+      const loadedClientId = String(
+        originalData?.clientId || currentClientId || ""
+      ).trim();
+      const isSearchingSpecificId =
+        Boolean(typedClientId) && typedClientId !== loadedClientId;
+
+      const params = isSearchingSpecificId
+        ? {
+          clientId: typedClientId,
+          userId: userLoginId?.userId || "",
         }
+        : {
+          name: clientDetails.clientName || "",
+          opticalName: clientDetails.bussinessNames?.[0]?.value || "",
+          mobile: clientDetails.numbers?.[0]?.value || "",
+          address: clientDetails.addresses?.[0]?.value || "",
+          email: clientDetails.emails?.[0]?.value || "",
+          pincode: clientDetails.pincode || "",
+          district: clientDetails.district || "",
+          state: clientDetails.state || "",
+          clientId: typedClientId,
+          userId: userLoginId?.userId || "",
+        };
+
+      const result = await axios.get(
+        `${base_url}/clients/search-allclient-match`,
+        { params }
+      );
+      setAllSearchClientData(result.data);
+    } catch (err) {
+      console.log("internal error", err);
+      showPopup(err?.response?.data?.message || "Search failed", {
+        type: "error",
+      });
+    }
+  };
+
+  const handleClientIdClick = (clickId) => {
+    setIsNewDataEntry(false);
+    setIsNewDataExist(false);
+    setCurrentClientId(clickId);
+  };
+
+  // RESET ALL STATES [DONE]
+  const handleNewVisit = () => {
+    setSelectedUserProduct([]);
+    setSelectedStageOptions([]);
+    handleTimeChange("HH:MM:SS AM/PM");
+    setQuotationYesNo(false);
+    setClientDetails((prev) => ({
+      ...prev,
+      followUpTime: "",
+      expectedDate: "",
+      remarks: "",
+      callType: "",
+      quotationShare: "",
+      label: "",
+      completion: {
+        receivedProduct: "",
+        status: "",
+        newExpectedDate: "",
+        newTime: "",
+        newRemark: "",
+        newStage: "",
+      },
+      tracker: {
+        ...initialClientDetails.tracker,
+      },
+      additional: {
+        ...initialClientDetails.additional,
+      },
+      amountDetails: {
+        totalAmount: "",
+        paidAmount: "",
+        extraCharges: "",
+        finalCost: "",
+        newAmount: "",
+        balanceAmount: "",
+      },
+    }));
+  };
+
+  const goToBack = (from) => {
+    if (state?.from === "searchClient") {
+      navigate("/search-client");
+    }
+    if (state?.from === "userConfiguration") {
+      navigate("/");
+    }
+  };
+
+  //DEACTIVATE CLIENT [DONE]
+  const confirmDeactivateClient = async () => {
+    if (submittingAction || !currentClientId) return;
+    setSubmittingAction("deactivate");
+    try {
+      const result = await axios.put(
+        `${base_url}/clients/workflow/${currentClientId}/deactivate`,
+        { userId: userLoginId?.userId }
+      );
+      setActiveReminder(null);
+      setActiveReminderId(null);
+      showPopup(result.data.message || "Client deactivated", {
+        type: "success",
+      });
+      setRefresh((prev) => !prev);
+      setRefreshHistory((prev) => !prev);
+    } catch (err) {
+      console.log("internal error", err);
+      showPopup(
+        err?.response?.data?.message || "Failed to deactivate client",
+        { type: "error" }
+      );
+    } finally {
+      setSubmittingAction("");
+    }
+  };
+
+  const handleDeactive = () => {
+    if (submittingAction || isLock || !currentClientId || isNewDataEntry) return;
+    const label =
+      clientDetails.bussinessNames?.[0]?.value || clientDetails.clientName;
+    showPopup(
+      `Are you sure you want to deactivate ${currentClientId}${label ? ` (${label})` : ""}?`,
+      {
+        type: "warning",
+        title: "Confirm Deactivation",
+        message2:
+          "Deactivating locks this client record and cancels any pending reminders.",
+        confirmText: "Yes, Deactivate",
+        cancelText: "Cancel",
+        onConfirm: () => {
+          setPopup(null);
+          confirmDeactivateClient();
+        },
+      }
+    );
+  };
+
+  // ADDITIONAL FIELD LIKE SHOPCLOSE, CALL CUT, INVALID NO. HANDLE HERE [DONE]
+  const handleAdditionalFields = (name, value) => {
+    const isChecked = value;
+    setClientDetails((prev) => ({
+      ...prev,
+      additional: {
+        ...prev.additional,
+        [name]: isChecked,
+      },
+    }));
+  };
+
+  //CREATE NEW FORM FOR CLIENT DB
+  const handleClientNewForm = async () => {
+    try {
+      const result = await axios.get(`${base_url}/raw-data/global-id`);
+      const lastSrno = result.data.getLastId;
+      const previewClientId = `C${String(lastSrno).padStart(7, "0")}`;
+      const draftSrNo = `${lastSrno}*`;
+      const draftClientId = `${previewClientId} (Draft)`;
+      const TodaysDate = new Date().toISOString().split("T")[0];
+      draftIdempotencyKeyRef.current = generateIdempotencyKey();
+
+      setClientDetails({
+        ...initialClientDetails,
+        clientId: draftClientId,
+        sr_no: draftSrNo,
+        followUpDate: TodaysDate,
+        bussinessNames: [{ label: "Business Name", value: "" }],
+        numbers: [{ label: "Primary Number", value: "" }],
+        emails: [{ label: "Email 1", value: "" }],
+        addresses: [{ label: "Address 1", value: "" }],
+        assign: { assignBy: "", assignTo: "" },
+      });
+
+      setCurrentClientId("");
+      setIsDraftEntry(true);
+      setActiveReminderId(null);
+      setActiveReminder(null);
+      setNewReminderDraft({
+        date: "",
+        time: "",
+        note: "",
+        product: null,
+        stages: null,
+      });
+      setIsFreshEntry(true);
+      setIsNewDataEntry(true);
+      setIsNewDataExist(false);
+      setIsLock(false);
+      setVerifiedByEmploye("");
+      setVerifiedPincode("");
+      initialLoadedPinRef.current = { pincode: "", hasLocation: false };
+      setQuotationYesNo(false);
+      setPendingPaymentPlans([]);
+      setSelectedStageOptions([]);
+      setSelectedUserProduct([]);
+      handleTimeChange("HH:MM:SS AM/PM");
+    } catch (err) {
+      console.log("internal errro", err);
+    }
+  };
+
+  // ======================================================
+
+
+
+  const handlePaymentReceipt = async (id) => {
+    if (!id) return;
+    try {
+      const result = await axios.get(`${base_url}/payment/receipt/${id}`);
+      const paymentData = result.data.result || [];
+      navigate(`/receipt?clientId=${encodeURIComponent(id)}`, {
+        state: {
+          paymentData,
+          clientId: id,
+          clientName: clientDetails.clientName,
+          businessName: clientDetails.bussinessNames?.[0]?.value || "",
+          returnTo: "/client-page",
+          from: "payment-receipt",
+          label: "Payment Transactions",
+        },
+      });
+    } catch (err) {
+      console.log("internal err", err);
+    }
+  };
+
+  //POINTER TO MOVE NEXT
+  const handleNextClientDetails = () => {
+    setIsDraftEntry(false);
+    if (isTaskMode === true) {
+      if (currentClientCount + 1 > clientCount) {
+        return;
+      }
+      if (taskIndex < taskClientIdArray.length - 1) {
+        const newIndex = taskIndex + 1;
+        setTaskIndex(newIndex);
+        setCurrentClientCount(newIndex + 1);
+        setCurrentClientId(taskClientIdArray[newIndex]);
+      }
+    } else {
+      const id = localStorage.getItem("lastClientId");
+      if (id) {
+        const currentIdNumber = parseInt(id.replace("C", ""));
+        const nextCount = currentIdNumber + 1;
+        const nextId = `C${String(nextCount).padStart(7, "0")}`;
+        setCurrentClientId(nextId);
+        localStorage.setItem("lastClientId", nextId);
       } else {
-        const id = localStorage.getItem("lastClientId");
-        if (id) {
-          const currentIdNumber = parseInt(id.replace("C", ""));
-          if (currentIdNumber <= 1) return;
-          const nextCount = currentIdNumber - 1;
-          const nextId = `C${String(nextCount).padStart(7, "0")}`;
-          setCurrentClientId(nextId);
-          localStorage.setItem("lastClientId", nextId);
-        }
+        const currentIdNumber = parseInt(currentClientId.replace("C", ""));
+        const nextCount = currentIdNumber + 1;
+        const nextId = `C${String(nextCount).padStart(7, "0")}`;
+        setCurrentClientId(nextId);
+        localStorage.setItem("lastClientId", nextId);
       }
+      console.log("lastClient save in localstorage", currentClientId);
+    }
+    setIsUnsavedNewForm(false);
+    handleTimeChange("HH:MM:SS AM/PM");
+    setIsUserDB(false);
+    setIsNewDataEntry(false)
+  };
 
-      setIsUnsavedNewForm(false);
-      handleTimeChange("HH:MM:SS AM/PM");
-      setIsUserDB(false);
-      setIsNewDataEntry(false)
-    };
+  //POINTER TO MOVE PREVIOUSz
+  const handlePrevClientDetails = () => {
+    setIsDraftEntry(false);
+    if (isTaskMode) {
+      if (taskIndex > 0) {
+        const newIndex = taskIndex - 1;
+        setTaskIndex(newIndex);
+        setCurrentClientId(taskClientIdArray[newIndex]);
+        setCurrentClientCount(newIndex + 1);
+      }
+    } else {
+      const id = localStorage.getItem("lastClientId");
+      if (id) {
+        const currentIdNumber = parseInt(id.replace("C", ""));
+        if (currentIdNumber <= 1) return;
+        const nextCount = currentIdNumber - 1;
+        const nextId = `C${String(nextCount).padStart(7, "0")}`;
+        setCurrentClientId(nextId);
+        localStorage.setItem("lastClientId", nextId);
+      }
+    }
 
-    // Clear unused legacy calculation methods; PaymentModal owns amount math
-    return (
-      <>
-        <div className={styles.main}>
-          <div className={styles.content}>
-            <header className={styles.header}>
-              <div className={styles.serialdiv}>
-                <label htmlFor="">SrNo</label>
-                <input type="text" value={clientDetails.sr_no} readOnly={true} />
-                <input
-                  type="text"
-                  value={clientDetails.sr_no}
-                  className={isDraftEntry ? styles.draftBadgeInput : ""}
-                  readOnly={true}
-                />
-                <input
-                  type="text"
-                  value={clientDetails.clientId}
-                  className={isDraftEntry ? styles.draftBadgeInput : ""}
-                  onChange={(e) => {
+    setIsUnsavedNewForm(false);
+    handleTimeChange("HH:MM:SS AM/PM");
+    setIsUserDB(false);
+    setIsNewDataEntry(false)
+  };
+
+  // Clear unused legacy calculation methods; PaymentModal owns amount math
+  return (
+    <>
+      <div className={styles.main}>
+        <div className={styles.content}>
+          <header className={styles.header}>
+            <div className={styles.serialdiv}>
+              <label htmlFor="">SrNo</label>
+              <input type="text" value={clientDetails.sr_no} readOnly={true} />
+              <input
+                type="text"
+                value={clientDetails.sr_no}
+                className={isDraftEntry ? styles.draftBadgeInput : ""}
+                readOnly={true}
+              />
+              <input
+                type="text"
+                value={clientDetails.clientId}
+                className={isDraftEntry ? styles.draftBadgeInput : ""}
+                onChange={(e) => {
+                  handleSearchInput("clientId", e.target.value);
+                  if (isDraftEntry && /\(Draft\)/i.test(clientDetails.clientId)) {
+                    const nextVal = e.target.value.replace(/\s*\(Draft\)/gi, "");
+                    handleSearchInput("clientId", nextVal);
+                  } else {
                     handleSearchInput("clientId", e.target.value);
-                    if (isDraftEntry && /\(Draft\)/i.test(clientDetails.clientId)) {
-                      const nextVal = e.target.value.replace(/\s*\(Draft\)/gi, "");
-                      handleSearchInput("clientId", nextVal);
-                    } else {
-                      handleSearchInput("clientId", e.target.value);
-                    }
-                  }}
-                />
-              </div>
-              <div className={styles.heading}>
-                <h2>
-                  <strong>Client</strong> Details
-                </h2>
-                {(clientDetails.label === "Hot" ||
-                  clientDetails.label === "Interested") && (
-                    <span
-                      title={
-                        clientDetails.label === "Hot"
-                          ? "Hot Client"
-                          : "Interested Client"
-                      }
-                      className={`${styles.hotRingWrap} ${clientDetails.label === "Hot"
-                        ? styles.hotRingHot
-                        : styles.hotRingNormal
-                        }`}
-                    >
-                      <FaUserClock className={styles.hoticon} />
-                    </span>
-                  )}
-              </div>
-              <div className={styles.db}>
-                {(clientDetails.isDefaulter ||
-                  clientDetails.completion?.status === "Defaulter") && (
-                    <span
-                      className={styles.defaulterHeaderBadge}
-                      title="This client is currently marked as Defaulter"
-                    >
-                      Defaulter
-                    </span>
-                  )}
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-around",
-                    gap: "10px",
-                  }}
-                >
-                  <span className={styles.verified}>
-                    {effectiveVerifiedBy ? (
-                      <span
-                        style={{
-                          display: "flex",
-                          gap: "10px",
-                          alignItems: "center",
-                          justifyContent: "center",
-                        }}
-                      >
-                        Verified by {effectiveVerifiedBy}
-                        <BsShieldCheck
-                          style={{
-                            color: "green",
-                            backgroundColor: "white",
-                            fontSize: "18px",
-                            borderRadius: "20px",
-                          }}
-                        />
-                      </span>
-                    ) : (
-                      <span
-                        style={{
-                          display: "flex",
-                          gap: "10px",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          backgroundColor: "white",
-                        }}
-                      >
-                        Not Verified
-                        <BsShieldX
-                          style={{
-                            color: "red",
-                            backgroundColor: "white",
-                            fontSize: "18px",
-                            borderRadius: "20px",
-                          }}
-                        />
-                      </span>
-                    )}
-                  </span>
-                  {(userLoginId?.roleType === "Superadmin" ||
-                    userLoginId?.roleType === "Admin") &&
-                    !effectiveVerifiedBy && (
-                      <SwitchToggle
-                        key={`${currentClientId || "new"}-${switchResetCounter}`}
-                        setVerifiedByEmploye={handleCheckboxChange}
-                      />
-                    )}
-                </div>
-                <div className={styles.followupdiv}>
-                  <label htmlFor="">Next Follow Up</label>
-                  <span>
-                    <FaRegCalendar />
-                    {clientDetails.followUpDate || "--"}
-                  </span>
-                  <span>
-                    <FaRegClock />
-                    {clientDetails.time && clientDetails.time !== "NA"
-                      ? clientDetails.time
-                      : "--:--"}
-                  </span>
-                </div>
-              </div>
-            </header>
-
-            <div className={styles.formlayout}>
-              <div
-                className={`${styles.heading2} ${!isBasicOpen ? styles.heading2Collapsed : ""
-                  }`}
-              >
-                <h4>Basic Information</h4>
-                <div className={styles.basicHeaderRight}>
+                  }
+                }}
+              />
+            </div>
+            <div className={styles.heading}>
+              <h2>
+                <strong>Client</strong> Details
+              </h2>
+              {(clientDetails.label === "Hot" ||
+                clientDetails.label === "Interested") && (
                   <span
-                    className={styles.basicUpdatedMeta}
-                    title="User who last updated Basic Information"
-                  >
-                    Last Updated By:{" "}
-                    <strong>{clientDetails.basicInfoUpdatedBy || "NA"}</strong>
-                  </span>
-                  <button
-                    type="button"
-                    className={styles.collapseBtn}
-                    onClick={() => setIsBasicOpen((prev) => !prev)}
                     title={
-                      isBasicOpen
-                        ? "Collapse Basic Information"
-                        : "Expand Basic Information"
+                      clientDetails.label === "Hot"
+                        ? "Hot Client"
+                        : "Interested Client"
                     }
+                    className={`${styles.hotRingWrap} ${clientDetails.label === "Hot"
+                      ? styles.hotRingHot
+                      : styles.hotRingNormal
+                      }`}
                   >
-                    {isBasicOpen ? <LuMinus /> : <LuPlus />}
-                  </button>
-                </div>
-              </div>
+                    <FaUserClock className={styles.hoticon} />
+                  </span>
+                )}
+            </div>
+            <div className={styles.db}>
+              {(clientDetails.isDefaulter ||
+                clientDetails.completion?.status === "Defaulter") && (
+                  <span
+                    className={styles.defaulterHeaderBadge}
+                    title="This client is currently marked as Defaulter"
+                  >
+                    Defaulter
+                  </span>
+                )}
               <div
-                className={styles.basicBody}
-                style={{ display: isBasicOpen ? "flex" : "none" }}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-around",
+                  gap: "10px",
+                }}
               >
-                <div className={styles["top-basic-row"]}>
-                  <div className={styles["basic-form-name"]}>
-                    <CustomInput
-                      type={"text"}
-                      label={"Client Name *"}
-                      name={"clientName"}
-                      id={"clientName"}
-                      value={clientDetails.clientName}
-                      onChange={(e) => {
-                        handleSearchInput("clientName", e.target.value);
+                <span className={styles.verified}>
+                  {effectiveVerifiedBy ? (
+                    <span
+                      style={{
+                        display: "flex",
+                        gap: "10px",
+                        alignItems: "center",
+                        justifyContent: "center",
                       }}
-                      placeholder={"Enter Client Name"}
-                      required={false}
+                    >
+                      Verified by {effectiveVerifiedBy}
+                      <BsShieldCheck
+                        style={{
+                          color: "green",
+                          backgroundColor: "white",
+                          fontSize: "18px",
+                          borderRadius: "20px",
+                        }}
+                      />
+                    </span>
+                  ) : (
+                    <span
+                      style={{
+                        display: "flex",
+                        gap: "10px",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        backgroundColor: "white",
+                      }}
+                    >
+                      Not Verified
+                      <BsShieldX
+                        style={{
+                          color: "red",
+                          backgroundColor: "white",
+                          fontSize: "18px",
+                          borderRadius: "20px",
+                        }}
+                      />
+                    </span>
+                  )}
+                </span>
+                {(userLoginId?.roleType === "Superadmin" ||
+                  userLoginId?.roleType === "Admin") &&
+                  !effectiveVerifiedBy && (
+                    <SwitchToggle
+                      key={`${currentClientId || "new"}-${switchResetCounter}`}
+                      setVerifiedByEmploye={handleCheckboxChange}
                     />
-                  </div>
-                </div>
-                <div className={styles["addfield-div"]}>
-                  <div className={styles.addfield}>
-                    <AddField
-                      fieldType={"text"}
-                      initialLabel={"Bussiness Name *"}
-                      initialFields={clientDetails.bussinessNames}
-                      onChange={(values) => {
-                        const businessNames = values;
-                        setClientDetails((prev) => ({
-                          ...prev,
-                          bussinessNames: businessNames,
-                        }));
-                      }}
-                    />
-                  </div>
-                  <div className={styles.addfield}>
-                    <AddField
-                      userProduct={userProductList}
-                      clientObj={{
-                        name: clientDetails?.clientName || "",
-                        clientNumber: clientDetails?.numbers || [],
-                      }}
-                      fieldType={"number"}
-                      initialLabel={"Primary Number *"}
-                      initialFields={clientDetails.numbers}
-                      onChange={(values) => {
-                        setClientDetails((prev) => ({
-                          ...prev,
-                          numbers: values,
-                        }));
-                      }}
-                    />
-                  </div>
-                  <div className={styles.addfield}>
-                    <AddField
-                      fieldType={"email"}
-                      initialLabel={"Email 1"}
-                      initialFields={clientDetails.emails}
-                      onChange={(values) => {
-                        setClientDetails((prev) => ({
-                          ...prev,
-                          emails: values,
-                        }));
-                      }}
-                    />
-                  </div>
-                  <div className={styles.addfield}>
-                    <AddField
-                      fieldType={"text"}
-                      initialLabel={"Address 1"}
-                      initialFields={clientDetails.addresses}
-                      onChange={(values) => {
-                        setClientDetails((prev) => ({
-                          ...prev,
-                          addresses: values,
-                        }));
-                      }}
-                    />
-                  </div>
-                </div>
-                <div className={styles["other-fields1"]}>
-                  <div className={styles["other-fields1-inner"]}>
-                    <CustomInput
-                      type={"text"}
-                      label={"Assign By"}
-                      name={"assign_by"}
-                      id={"assign_by"}
-                      value={state?.assignBy || "NA"}
-                      readOnly={true}
-                      onChange={(e) => {
-                        handleSearchInput("assignBy", e.target.value);
-                      }}
-                      required={false}
-                    />
-                    <CustomInput
-                      type={"text"}
-                      label={"Assign To"}
-                      name={"assign_to"}
-                      id={"assign_to"}
-                      value={state?.assignTo || userLoginId?.userId}
-                      readOnly={true}
-                      onChange={(e) => {
-                        handleSearchInput("assignTo", e.target.value);
-                      }}
-                      required={false}
-                    />
-                  </div>
-                  <CustomInput
-                    type={"text"}
-                    label={"Website"}
-                    name={"website"}
-                    id={"website"}
-                    value={clientDetails.website}
-                    onChange={(e) => {
-                      handleSearchInput("website", e.target.value);
-                    }}
-                    placeholder={"Enter Website"}
-                    required={false}
-                  />
-                </div>
-                <div className={styles["other-fields2"]}>
-                  <CustomInput
-                    type={"number"}
-                    label={"Pincode"}
-                    name={"pincode"}
-                    id={"pincode"}
-                    value={clientDetails.pincode}
-                    onChange={(e) => {
-                      handleSearchInput("pincode", e.target.value);
-                    }}
-                    placeholder={"Enter pincode"}
-                    required={false}
-                  />
-                  <CustomInput
-                    type={"text"}
-                    label={"District"}
-                    name={"district"}
-                    id={"district"}
-                    value={clientDetails.district}
-                    onChange={(e) => {
-                      handleSearchInput("district", e.target.value);
-                    }}
-                    placeholder={"Enter district"}
-                    required={false}
-                  />
-                  <CustomInput
-                    type={"text"}
-                    label={"State"}
-                    name={"state"}
-                    id={"state"}
-                    value={clientDetails.state}
-                    onChange={(e) => {
-                      handleSearchInput("state", e.target.value);
-                    }}
-                    placeholder={"Enter state"}
-                    required={false}
-                  />
-                  <CustomInput
-                    type={"text"}
-                    label={"Country"}
-                    name={"country"}
-                    id={"country"}
-                    value={clientDetails.country}
-                    onChange={(e) => {
-                      handleSearchInput("country", e.target.value);
-                    }}
-                    placeholder={"Enter Country"}
-                    required={false}
-                  />{" "}
-                </div>
+                  )}
+              </div>
+              <div className={styles.followupdiv}>
+                <label htmlFor="">Next Follow Up</label>
+                <span>
+                  <FaRegCalendar />
+                  {clientDetails.followUpDate || "--"}
+                </span>
+                <span>
+                  <FaRegClock />
+                  {clientDetails.time && clientDetails.time !== "NA"
+                    ? clientDetails.time
+                    : "--:--"}
+                </span>
               </div>
             </div>
+          </header>
 
-            <div className={styles.formlayout}>
-              {/* //=========================VISIT & FEEDBACK================================ */}
-
-              <div className={styles.feedback}>
-                <div className={styles["feedback-title-group"]}>
-                  <h4>Visit &amp; Feedback</h4>
-                  {(state?.from === "remainder" ||
-                    activeReminder ||
-                    newReminderDraft.date ||
-                    (newReminderDraft.time &&
-                      newReminderDraft.time !== "HH:MM:SS AM/PM")) && (() => {
-                        const isDraft = Boolean(
-                          newReminderDraft.date ||
-                          (newReminderDraft.time &&
-                            newReminderDraft.time !== "HH:MM:SS AM/PM")
-                        );
-                        const pillProduct = isDraft
-                          ? (newReminderDraft.product ?? selectedUserProduct)?.[0]
-                            ?.label
-                          : activeReminder?.product ||
-                          clientDetails.completion.receivedProduct ||
-                          selectedUserProduct?.[0]?.label;
-                        const pillStage = isDraft
-                          ? (newReminderDraft.stages ?? selectedStageOptions)
-                            ?.map((s) => s.label)
-                            .join(", ")
-                          : activeReminder?.stage ||
-                          clientDetails.completion.newStage ||
-                          selectedStageOptions?.map((s) => s.label).join(", ");
-                        const pillDate = isDraft
-                          ? newReminderDraft.date
-                          : activeReminder?.scheduledDate ||
-                          clientDetails.completion.newExpectedDate;
-                        const pillTime = isDraft
-                          ? newReminderDraft.time &&
-                            newReminderDraft.time !== "HH:MM:SS AM/PM"
-                            ? newReminderDraft.time
-                            : ""
-                          : activeReminder?.scheduledTime || "";
-
-                        const formattedDate = pillDate
-                          ? /^\d{4}-\d{2}-\d{2}$/.test(pillDate)
-                            ? pillDate.split("-").reverse().join("/")
-                            : pillDate
-                          : "";
-                        const pillParts = [
-                          pillProduct,
-                          pillStage,
-                          formattedDate,
-                          pillTime,
-                        ].filter(Boolean);
-
-                        return (
-                          <button
-                            type="button"
-                            className={styles.reminderSummaryPill}
-                            onClick={() => {
-                              ensureProductListLoaded();
-                              setIsReminderModalOpen(true);
-                            }}
-                            title="Edit Follow-up Reminder"
-                          >
-                            <MdOutlineNotificationsActive />
-                            <span>
-                              <strong>
-                                {isDraft
-                                  ? "New Reminder:"
-                                  : activeReminder?.status &&
-                                    activeReminder.status !== "Pending"
-                                    ? `Reminder (${activeReminder.status}):`
-                                    : "Pending Reminder:"}
-                              </strong>{" "}
-                              {pillParts.join(" • ") || "Not set"}
-                            </span>
-                          </button>
-                        );
-                      })()}
-                  {(Number(clientDetails.amountDetails?.newAmount) > 0 ||
-                    pendingPaymentPlans.length > 0) && (
-                      <button
-                        type="button"
-                        className={
-                          Number(clientDetails.amountDetails?.newAmount) > 0
-                            ? styles.paymentReadyPill
-                            : styles.paymentPendingPill
-                        }
-                        onClick={() => {
-                          ensureProductListLoaded();
-                          setIsPaymentModalOpen(true);
-                        }}
-                        title="Open Payment Details"
-                      >
-                        <MdPayments />
-                        {Number(clientDetails.amountDetails?.newAmount) > 0 ? (
-                          <span>
-                            <strong>Payment:</strong>{" "}
-                            {clientDetails.amountDetails.product ||
-                              selectedUserProduct?.[0]?.label}{" "}
-                            • ₹{clientDetails.amountDetails.newAmount} (
-                            {clientDetails.amountDetails.mode})
-                          </span>
-                        ) : (
-                          <span>
-                            <strong>Pending Dues:</strong>{" "}
-                            {pendingPaymentPlans
-                              .map((p) => `${p.product} ₹${p.balanceAmount} left`)
-                              .join(" • ")}
-                          </span>
-                        )}
-                      </button>
-                    )}
+          <div className={styles.formlayout}>
+            <div
+              className={`${styles.heading2} ${!isBasicOpen ? styles.heading2Collapsed : ""
+                }`}
+            >
+              <h4>Basic Information</h4>
+              <div className={styles.basicHeaderRight}>
+                <span
+                  className={styles.basicUpdatedMeta}
+                  title="User who last updated Basic Information"
+                >
+                  Last Updated By:{" "}
+                  <strong>{clientDetails.basicInfoUpdatedBy || "NA"}</strong>
+                </span>
+                <button
+                  type="button"
+                  className={styles.collapseBtn}
+                  onClick={() => setIsBasicOpen((prev) => !prev)}
+                  title={
+                    isBasicOpen
+                      ? "Collapse Basic Information"
+                      : "Expand Basic Information"
+                  }
+                >
+                  {isBasicOpen ? <LuMinus /> : <LuPlus />}
+                </button>
+              </div>
+            </div>
+            <div
+              className={styles.basicBody}
+              style={{ display: isBasicOpen ? "flex" : "none" }}
+            >
+              <div className={styles["top-basic-row"]}>
+                <div className={styles["basic-form-name"]}>
+                  <CustomInput
+                    type={"text"}
+                    label={"Client Name *"}
+                    name={"clientName"}
+                    id={"clientName"}
+                    value={clientDetails.clientName}
+                    onChange={(e) => {
+                      handleSearchInput("clientName", e.target.value);
+                    }}
+                    placeholder={"Enter Client Name"}
+                    required={false}
+                  />
                 </div>
-                <div className={styles["feedback-actions"]}>
-                  <div className={styles["feedback-btndiv"]}>
+              </div>
+              <div className={styles["addfield-div"]}>
+                <div className={styles.addfield}>
+                  <AddField
+                    fieldType={"text"}
+                    initialLabel={"Bussiness Name *"}
+                    initialFields={clientDetails.bussinessNames}
+                    onChange={(values) => {
+                      const businessNames = values;
+                      setClientDetails((prev) => ({
+                        ...prev,
+                        bussinessNames: businessNames,
+                      }));
+                    }}
+                  />
+                </div>
+                <div className={styles.addfield}>
+                  <AddField
+                    userProduct={userProductList}
+                    clientObj={{
+                      name: clientDetails?.clientName || "",
+                      clientNumber: clientDetails?.numbers || [],
+                    }}
+                    fieldType={"number"}
+                    initialLabel={"Primary Number *"}
+                    initialFields={clientDetails.numbers}
+                    onChange={(values) => {
+                      setClientDetails((prev) => ({
+                        ...prev,
+                        numbers: values,
+                      }));
+                    }}
+                  />
+                </div>
+                <div className={styles.addfield}>
+                  <AddField
+                    fieldType={"email"}
+                    initialLabel={"Email 1"}
+                    initialFields={clientDetails.emails}
+                    onChange={(values) => {
+                      setClientDetails((prev) => ({
+                        ...prev,
+                        emails: values,
+                      }));
+                    }}
+                  />
+                </div>
+                <div className={styles.addfield}>
+                  <AddField
+                    fieldType={"text"}
+                    initialLabel={"Address 1"}
+                    initialFields={clientDetails.addresses}
+                    onChange={(values) => {
+                      setClientDetails((prev) => ({
+                        ...prev,
+                        addresses: values,
+                      }));
+                    }}
+                  />
+                </div>
+              </div>
+              <div className={styles["other-fields1"]}>
+                <div className={styles["other-fields1-inner"]}>
+                  <CustomInput
+                    type={"text"}
+                    label={"Assign By"}
+                    name={"assign_by"}
+                    id={"assign_by"}
+                    value={state?.assignBy || "NA"}
+                    readOnly={true}
+                    onChange={(e) => {
+                      handleSearchInput("assignBy", e.target.value);
+                    }}
+                    required={false}
+                  />
+                  <CustomInput
+                    type={"text"}
+                    label={"Assign To"}
+                    name={"assign_to"}
+                    id={"assign_to"}
+                    value={state?.assignTo || userLoginId?.userId}
+                    readOnly={true}
+                    onChange={(e) => {
+                      handleSearchInput("assignTo", e.target.value);
+                    }}
+                    required={false}
+                  />
+                </div>
+                <CustomInput
+                  type={"text"}
+                  label={"Website"}
+                  name={"website"}
+                  id={"website"}
+                  value={clientDetails.website}
+                  onChange={(e) => {
+                    handleSearchInput("website", e.target.value);
+                  }}
+                  placeholder={"Enter Website"}
+                  required={false}
+                />
+              </div>
+              <div className={styles["other-fields2"]}>
+                <CustomInput
+                  type={"number"}
+                  label={"Pincode"}
+                  name={"pincode"}
+                  id={"pincode"}
+                  value={clientDetails.pincode}
+                  onChange={(e) => {
+                    handleSearchInput("pincode", e.target.value);
+                  }}
+                  placeholder={"Enter pincode"}
+                  required={false}
+                />
+                <CustomInput
+                  type={"text"}
+                  label={"District"}
+                  name={"district"}
+                  id={"district"}
+                  value={clientDetails.district}
+                  onChange={(e) => {
+                    handleSearchInput("district", e.target.value);
+                  }}
+                  placeholder={"Enter district"}
+                  required={false}
+                />
+                <CustomInput
+                  type={"text"}
+                  label={"State"}
+                  name={"state"}
+                  id={"state"}
+                  value={clientDetails.state}
+                  onChange={(e) => {
+                    handleSearchInput("state", e.target.value);
+                  }}
+                  placeholder={"Enter state"}
+                  required={false}
+                />
+                <CustomInput
+                  type={"text"}
+                  label={"Country"}
+                  name={"country"}
+                  id={"country"}
+                  value={clientDetails.country}
+                  onChange={(e) => {
+                    handleSearchInput("country", e.target.value);
+                  }}
+                  placeholder={"Enter Country"}
+                  required={false}
+                />{" "}
+              </div>
+            </div>
+          </div>
+
+          <div className={styles.formlayout}>
+            {/* //=========================VISIT & FEEDBACK================================ */}
+
+            <div className={styles.feedback}>
+              <div className={styles["feedback-title-group"]}>
+                <h4>Visit &amp; Feedback</h4>
+                {(state?.from === "remainder" ||
+                  activeReminder ||
+                  newReminderDraft.date ||
+                  (newReminderDraft.time &&
+                    newReminderDraft.time !== "HH:MM:SS AM/PM")) && (() => {
+                      const isDraft = Boolean(
+                        newReminderDraft.date ||
+                        (newReminderDraft.time &&
+                          newReminderDraft.time !== "HH:MM:SS AM/PM")
+                      );
+                      const pillProduct = isDraft
+                        ? (newReminderDraft.product ?? selectedUserProduct)?.[0]
+                          ?.label
+                        : activeReminder?.product ||
+                        clientDetails.completion.receivedProduct ||
+                        selectedUserProduct?.[0]?.label;
+                      const pillStage = isDraft
+                        ? (newReminderDraft.stages ?? selectedStageOptions)
+                          ?.map((s) => s.label)
+                          .join(", ")
+                        : activeReminder?.stage ||
+                        clientDetails.completion.newStage ||
+                        selectedStageOptions?.map((s) => s.label).join(", ");
+                      const pillDate = isDraft
+                        ? newReminderDraft.date
+                        : activeReminder?.scheduledDate ||
+                        clientDetails.completion.newExpectedDate;
+                      const pillTime = isDraft
+                        ? newReminderDraft.time &&
+                          newReminderDraft.time !== "HH:MM:SS AM/PM"
+                          ? newReminderDraft.time
+                          : ""
+                        : activeReminder?.scheduledTime || "";
+
+                      const formattedDate = pillDate
+                        ? /^\d{4}-\d{2}-\d{2}$/.test(pillDate)
+                          ? pillDate.split("-").reverse().join("/")
+                          : pillDate
+                        : "";
+                      const pillParts = [
+                        pillProduct,
+                        pillStage,
+                        formattedDate,
+                        pillTime,
+                      ].filter(Boolean);
+
+                      return (
+                        <button
+                          type="button"
+                          className={styles.reminderSummaryPill}
+                          onClick={() => {
+                            ensureProductListLoaded();
+                            setIsReminderModalOpen(true);
+                          }}
+                          title="Edit Follow-up Reminder"
+                        >
+                          <MdOutlineNotificationsActive />
+                          <span>
+                            <strong>
+                              {isDraft
+                                ? "New Reminder:"
+                                : activeReminder?.status &&
+                                  activeReminder.status !== "Pending"
+                                  ? `Reminder (${activeReminder.status}):`
+                                  : "Pending Reminder:"}
+                            </strong>{" "}
+                            {pillParts.join(" • ") || "Not set"}
+                          </span>
+                        </button>
+                      );
+                    })()}
+                {(Number(clientDetails.amountDetails?.newAmount) > 0 ||
+                  pendingPaymentPlans.length > 0) && (
                     <button
                       type="button"
-                      className={styles.reminderBtn}
-                      onClick={() => {
-                        ensureProductListLoaded();
-                        setIsReminderModalOpen(true);
-                      }}
-                    >
-                      <MdOutlineNotificationsActive />
-                      <span>
-                        {activeReminder || newReminderDraft.date
-                          ? "+ Set New Reminder"
-                          : "+ Set Reminder"}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.addPaymentBtn}
+                      className={
+                        Number(clientDetails.amountDetails?.newAmount) > 0
+                          ? styles.paymentReadyPill
+                          : styles.paymentPendingPill
+                      }
                       onClick={() => {
                         ensureProductListLoaded();
                         setIsPaymentModalOpen(true);
                       }}
+                      title="Open Payment Details"
                     >
-                      + Add Payment
+                      <MdPayments />
+                      {Number(clientDetails.amountDetails?.newAmount) > 0 ? (
+                        <span>
+                          <strong>Payment:</strong>{" "}
+                          {clientDetails.amountDetails.product ||
+                            selectedUserProduct?.[0]?.label}{" "}
+                          • ₹{clientDetails.amountDetails.newAmount} (
+                          {clientDetails.amountDetails.mode})
+                        </span>
+                      ) : (
+                        <span>
+                          <strong>Pending Dues:</strong>{" "}
+                          {pendingPaymentPlans
+                            .map((p) => `${p.product} ₹${p.balanceAmount} left`)
+                            .join(" • ")}
+                        </span>
+                      )}
                     </button>
-                    <button onClick={handleNewVisit}>+ New Visit</button>
-                  </div>
+                  )}
+              </div>
+              <div className={styles["feedback-actions"]}>
+                <div className={styles["feedback-btndiv"]}>
+                  <button
+                    type="button"
+                    className={styles.reminderBtn}
+                    onClick={() => {
+                      ensureProductListLoaded();
+                      setIsReminderModalOpen(true);
+                    }}
+                  >
+                    <MdOutlineNotificationsActive />
+                    <span>
+                      {activeReminder || newReminderDraft.date
+                        ? "+ Set New Reminder"
+                        : "+ Set Reminder"}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.addPaymentBtn}
+                    onClick={() => {
+                      ensureProductListLoaded();
+                      setIsPaymentModalOpen(true);
+                    }}
+                  >
+                    + Add Payment
+                  </button>
+                  <button onClick={handleNewVisit}>+ New Visit</button>
                 </div>
               </div>
+            </div>
 
-              {/* //================================= UNIFIED VISIT & FOLLOW-UP
+            {/* //================================= UNIFIED VISIT & FOLLOW-UP
             ============================================================= */}
 
-              <div className={styles["feedback-layout"]}>
-                <div>
-                  <label htmlFor="">Product</label>
-                  <CustomSelect
-                    options={userProductList}
-                    value={selectedUserProduct}
-                    isMulti={false}
-                    onOpen={ensureProductListLoaded}
-                    isLoading={isLoadingProducts}
-                    onChange={(selectedOptions) => {
-                      handleSelectedUserProduct(selectedOptions);
-                    }}
-                  />
-                </div>
+            <div className={styles["feedback-layout"]}>
+              <div>
+                <label htmlFor="">Product</label>
+                <CustomSelect
+                  options={userProductList}
+                  value={selectedUserProduct}
+                  isMulti={false}
+                  onOpen={ensureProductListLoaded}
+                  isLoading={isLoadingProducts}
+                  onChange={(selectedOptions) => {
+                    handleSelectedUserProduct(selectedOptions);
+                  }}
+                />
+              </div>
 
-                <div className={styles.quo}>
-                  <label>Quotation Share %</label>
-                  <div className={styles.quoRow}>
-                    <span>
-                      <label htmlFor="yes" className={styles.radioLabel}>
-                        <input
-                          type="radio"
-                          name="quotation"
-                          id="yes"
-                          value="yes"
-                          checked={quotationYesNo === true}
-                          onChange={() => {
-                            setQuotationYesNo(true);
-                          }}
-                        />
-                        Y
-                      </label>
-                      <label htmlFor="no" className={styles.radioLabel}>
-                        <input
-                          type="radio"
-                          name="quotation"
-                          id="no"
-                          value="no"
-                          checked={quotationYesNo === false}
-                          onChange={() => {
-                            setQuotationYesNo(false);
-                            handleSearchInput("quotationShare", "");
-                          }}
-                        />
-                        N
-                      </label>
-                    </span>
-
-                    {quotationYesNo && (
+              <div className={styles.quo}>
+                <label>Quotation Share %</label>
+                <div className={styles.quoRow}>
+                  <span>
+                    <label htmlFor="yes" className={styles.radioLabel}>
                       <input
-                        type="text"
-                        placeholder="%"
-                        value={clientDetails.quotationShare}
-                        onChange={(e) => {
-                          handleSearchInput("quotationShare", e.target.value);
+                        type="radio"
+                        name="quotation"
+                        id="yes"
+                        value="yes"
+                        checked={quotationYesNo === true}
+                        onChange={() => {
+                          setQuotationYesNo(true);
                         }}
                       />
-                    )}
-                  </div>
-                </div>
-                <div>
-                  <label htmlFor="">Stage</label>
+                      Y
+                    </label>
+                    <label htmlFor="no" className={styles.radioLabel}>
+                      <input
+                        type="radio"
+                        name="quotation"
+                        id="no"
+                        value="no"
+                        checked={quotationYesNo === false}
+                        onChange={() => {
+                          setQuotationYesNo(false);
+                          handleSearchInput("quotationShare", "");
+                        }}
+                      />
+                      N
+                    </label>
+                  </span>
 
-                  <CustomSelect
-                    options={stageOptions}
-                    value={selectedStageOptions}
-                    onChange={(selected) => {
-                      //console.log("selected staget", selected);
-                      handleStageChange(selected);
-                    }}
-                    isMulti={true}
-                    showSelectedLabels={true}
-                  />
+                  {quotationYesNo && (
+                    <input
+                      type="text"
+                      placeholder="%"
+                      value={clientDetails.quotationShare}
+                      onChange={(e) => {
+                        handleSearchInput("quotationShare", e.target.value);
+                      }}
+                    />
+                  )}
                 </div>
-                <div>
-                  <label htmlFor="">Call Type</label>
-                  <select
-                    name=""
-                    id=""
-                    className={styles.customselect}
-                    value={clientDetails.callType}
-                    onChange={(e) => {
-                      const selectCallType = e.target.value;
-                      if (selectCallType === "Out-bound") {
-                        setClientDetails((prev) => ({
-                          ...prev,
-                          tracker: {
-                            ...prev.tracker,
-                            out_bound_db: {
-                              completed: true,
-                              completedDate: new Date().toLocaleDateString(
-                                "en-GB"
-                              ),
-                            },
-                          },
-                        }));
-                      } else if (selectCallType === "In-bound") {
-                        setClientDetails((prev) => ({
-                          ...prev,
-                          tracker: {
-                            ...prev.tracker,
-                            in_bound_db: {
-                              completed: true,
-                              completedDate: new Date().toLocaleDateString(
-                                "en-GB"
-                              ),
-                            },
-                          },
-                        }));
-                      }
-                      handleSearchInput("callType", e.target.value);
-                    }}
-                  >
-                    <option value="Out-bound">Out-bound</option>
-                    <option value="In-bound">In-bound</option>
-                  </select>
-                </div>
-                <div>
-                  <label htmlFor="">Status</label>
-                  <select
-                    name=""
-                    id=""
-                    className={styles.customselect}
-                    value={clientDetails.completion.status}
-                    onChange={(e) => {
-                      const nextStatus = e.target.value;
+              </div>
+              <div>
+                <label htmlFor="">Stage</label>
+
+                <CustomSelect
+                  options={stageOptions}
+                  value={selectedStageOptions}
+                  onChange={(selected) => {
+                    //console.log("selected staget", selected);
+                    handleStageChange(selected);
+                  }}
+                  isMulti={true}
+                  showSelectedLabels={true}
+                />
+              </div>
+              <div>
+                <label htmlFor="">Call Type</label>
+                <select
+                  name=""
+                  id=""
+                  className={styles.customselect}
+                  value={clientDetails.callType}
+                  onChange={(e) => {
+                    const selectCallType = e.target.value;
+                    if (selectCallType === "Out-bound") {
                       setClientDetails((prev) => ({
                         ...prev,
-                        completion: {
-                          ...prev.completion,
-                          status: nextStatus,
+                        tracker: {
+                          ...prev.tracker,
+                          out_bound_db: {
+                            completed: true,
+                            completedDate: new Date().toLocaleDateString(
+                              "en-GB"
+                            ),
+                          },
                         },
                       }));
-                      if (
-                        nextStatus === "Postponed" ||
-                        nextStatus === "Rescheduled"
-                      ) {
-                        setIsReminderModalOpen(true);
-                      }
-                    }}
-                  >
-                    <option value="">--Select--</option>
-                    <option value="Done">Done</option>
-                    <option value="Postponed">Postponed</option>
-                    <option value="Cancel">Cancel</option>
-                    <option value="Defaulter">Defaulter</option>
-                    <option value="Dispatched">Dispatched</option>
-                  </select>
-                </div>
-                <div>
-                  <label htmlFor="">Label</label>
-                  <select
-                    name=""
-                    id=""
-                    className={styles.customselect}
-                    value={clientDetails.label}
-                    onChange={(e) => {
-                      handleSearchInput("label", e.target.value);
-                    }}
-                  >
-                    <option value="">--Select--</option>
-                    <option value="Hot">Hot</option>
-                    <option value="Interested">Interested</option>
-                    <option value="Less Interested">Less Interested</option>
-                    <option value="Lost">Lost</option>
-                  </select>
-                </div>
-                <div>
-                  <label htmlFor="">Shop Type</label>
-                  <select
-                    name=""
-                    id=""
-                    className={styles.customselect}
-                    value={clientDetails.shopType}
-                    onChange={(e) => {
-                      handleSearchInput("shopType", e.target.value);
-                    }}
-                  >
-                    <option value="Retail">Retail</option>
-                    <option value="Whole Saler">Whole Saler</option>
-                    <option value="Fitter">Fitter</option>
-                  </select>
-                </div>
-                <div className={styles.remarkdiv}>
-                  <label htmlFor="">Remark</label>
-                  <textarea
-                    className={styles["remarks-field"]}
-                    value={clientDetails.remarks}
-                    onChange={(e) => {
-                      handleSearchInput("remarks", e.target.value);
-                    }}
-                  ></textarea>
-                </div>
-              </div>
-              <div className={styles.quickfeed}>
-                <label htmlFor="shopClose">
-                  <input
-                    type="checkbox"
-                    id="shopClose"
-                    checked={!!clientDetails.additional.shopClose}
-                    onChange={(e) => {
-                      handleAdditionalFields("shopClose", e.target.checked);
-                    }}
-                  />{" "}
-                  Shop Close
-                </label>
-                <label htmlFor="invalid">
-                  <input
-                    type="checkbox"
-                    id="invalid"
-                    checked={!!clientDetails.additional.invalidNumber}
-                    onChange={(e) => {
-                      handleAdditionalFields("invalidNumber", e.target.checked);
-                    }}
-                  />{" "}
-                  Invalid Number
-                </label>
-                <label htmlFor="cut">
-                  <input
-                    type="checkbox"
-                    id="cut"
-                    checked={!!clientDetails.additional.callCut}
-                    onChange={(e) => {
-                      handleAdditionalFields("callCut", e.target.checked);
-                    }}
-                  />{" "}
-                  Call Cut
-                </label>
-                <label htmlFor="busy">
-                  <input
-                    type="checkbox"
-                    id="busy"
-                    checked={!!clientDetails.additional.callBusy}
-                    onChange={(e) => {
-                      handleAdditionalFields("callBusy", e.target.checked);
-                    }}
-                  />{" "}
-                  Call Busy
-                </label>
-                <label htmlFor="using">
-                  <input
-                    type="checkbox"
-                    id="using"
-                    checked={!!clientDetails.additional.softwareAlreadyUsing}
-                    onChange={(e) => {
-                      handleAdditionalFields(
-                        "softwareAlreadyUsing",
-                        e.target.checked
-                      );
-                    }}
-                  />{" "}
-                  Already have software
-                </label>
-                <label htmlFor="not-require">
-                  <input
-                    type="checkbox"
-                    id="not-require"
-                    checked={!!clientDetails.additional.notRequire}
-                    onChange={(e) => {
-                      handleAdditionalFields("notRequire", e.target.checked);
-                    }}
-                  />{" "}
-                  Not require
-                </label>
-                <label htmlFor="call-later">
-                  <input
-                    type="checkbox"
-                    id="call-later"
-                    checked={!!clientDetails.additional.callLater}
-                    onChange={(e) => {
-                      handleAdditionalFields("callLater", e.target.checked);
-                    }}
-                  />{" "}
-                  Call later/Busy
-                </label>
-                <label htmlFor="senior-call">
-                  <input
-                    type="checkbox"
-                    id="senior-call"
-                    checked={!!clientDetails.additional.seniorWillCall}
-                    onChange={(e) => {
-                      handleAdditionalFields("seniorWillCall", e.target.checked);
-                    }}
-                  />{" "}
-                  Senior will call/Senior not available
-                </label>
-              </div>
-              <div className={styles.btn}>
-                <div
-                  className={styles["arrow-icon"]}
-                  style={{
-                    position: "relative",
-                    backgroundColor:
-                      currentClientCount - 1 === 0 ? "lightgray" : "",
+                    } else if (selectCallType === "In-bound") {
+                      setClientDetails((prev) => ({
+                        ...prev,
+                        tracker: {
+                          ...prev.tracker,
+                          in_bound_db: {
+                            completed: true,
+                            completedDate: new Date().toLocaleDateString(
+                              "en-GB"
+                            ),
+                          },
+                        },
+                      }));
+                    }
+                    handleSearchInput("callType", e.target.value);
                   }}
-                  onClick={handlePrevClientDetails}
                 >
-                  {isTaskMode && (
-                    <span
-                      style={{
-                        position: "absolute",
-                        top: "0",
-                        left: "0",
-                        width: "15px",
-                        height: "15px",
-                        background: "red",
-                        borderRadius: "100%",
-                        fontSize: "12px",
-                        color: "white",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                      }}
-                    >
-                      {currentClientCount - 1}
-                    </span>
+                  <option value="Out-bound">Out-bound</option>
+                  <option value="In-bound">In-bound</option>
+                </select>
+              </div>
+              <div>
+                <label htmlFor="">Status</label>
+                <select
+                  name=""
+                  id=""
+                  className={styles.customselect}
+                  value={clientDetails.completion.status}
+                  onChange={(e) => {
+                    const nextStatus = e.target.value;
+                    setClientDetails((prev) => ({
+                      ...prev,
+                      completion: {
+                        ...prev.completion,
+                        status: nextStatus,
+                      },
+                    }));
+                    if (
+                      nextStatus === "Postponed" ||
+                      nextStatus === "Rescheduled"
+                    ) {
+                      setIsReminderModalOpen(true);
+                    }
+                  }}
+                >
+                  <option value="">--Select--</option>
+                  <option value="Done">Done</option>
+                  <option value="Postponed">Postponed</option>
+                  <option value="Cancel">Cancel</option>
+                  <option value="Defaulter">Defaulter</option>
+                  <option value="Dispatched">Dispatched</option>
+                </select>
+              </div>
+              <div>
+                <label htmlFor="">Label</label>
+                <select
+                  name=""
+                  id=""
+                  className={styles.customselect}
+                  value={clientDetails.label}
+                  onChange={(e) => {
+                    handleSearchInput("label", e.target.value);
+                  }}
+                >
+                  <option value="">--Select--</option>
+                  <option value="Hot">Hot</option>
+                  <option value="Interested">Interested</option>
+                  <option value="Less Interested">Less Interested</option>
+                  <option value="Lost">Lost</option>
+                </select>
+              </div>
+              <div>
+                <label htmlFor="">Shop Type</label>
+                <select
+                  name=""
+                  id=""
+                  className={styles.customselect}
+                  value={clientDetails.shopType}
+                  onChange={(e) => {
+                    handleSearchInput("shopType", e.target.value);
+                  }}
+                >
+                  <option value="Retail">Retail</option>
+                  <option value="Whole Saler">Whole Saler</option>
+                  <option value="Fitter">Fitter</option>
+                </select>
+              </div>
+              <div className={styles.remarkdiv}>
+                <label htmlFor="">Remark</label>
+                <textarea
+                  className={styles["remarks-field"]}
+                  value={clientDetails.remarks}
+                  onChange={(e) => {
+                    handleSearchInput("remarks", e.target.value);
+                  }}
+                ></textarea>
+              </div>
+            </div>
+            <div className={styles.quickfeed}>
+              <label htmlFor="shopClose">
+                <input
+                  type="checkbox"
+                  id="shopClose"
+                  checked={!!clientDetails.additional.shopClose}
+                  onChange={(e) => {
+                    handleAdditionalFields("shopClose", e.target.checked);
+                  }}
+                />{" "}
+                Shop Close
+              </label>
+              <label htmlFor="invalid">
+                <input
+                  type="checkbox"
+                  id="invalid"
+                  checked={!!clientDetails.additional.invalidNumber}
+                  onChange={(e) => {
+                    handleAdditionalFields("invalidNumber", e.target.checked);
+                  }}
+                />{" "}
+                Invalid Number
+              </label>
+              <label htmlFor="cut">
+                <input
+                  type="checkbox"
+                  id="cut"
+                  checked={!!clientDetails.additional.callCut}
+                  onChange={(e) => {
+                    handleAdditionalFields("callCut", e.target.checked);
+                  }}
+                />{" "}
+                Call Cut
+              </label>
+              <label htmlFor="busy">
+                <input
+                  type="checkbox"
+                  id="busy"
+                  checked={!!clientDetails.additional.callBusy}
+                  onChange={(e) => {
+                    handleAdditionalFields("callBusy", e.target.checked);
+                  }}
+                />{" "}
+                Call Busy
+              </label>
+              <label htmlFor="using">
+                <input
+                  type="checkbox"
+                  id="using"
+                  checked={!!clientDetails.additional.softwareAlreadyUsing}
+                  onChange={(e) => {
+                    handleAdditionalFields(
+                      "softwareAlreadyUsing",
+                      e.target.checked
+                    );
+                  }}
+                />{" "}
+                Already have software
+              </label>
+              <label htmlFor="not-require">
+                <input
+                  type="checkbox"
+                  id="not-require"
+                  checked={!!clientDetails.additional.notRequire}
+                  onChange={(e) => {
+                    handleAdditionalFields("notRequire", e.target.checked);
+                  }}
+                />{" "}
+                Not require
+              </label>
+              <label htmlFor="call-later">
+                <input
+                  type="checkbox"
+                  id="call-later"
+                  checked={!!clientDetails.additional.callLater}
+                  onChange={(e) => {
+                    handleAdditionalFields("callLater", e.target.checked);
+                  }}
+                />{" "}
+                Call later/Busy
+              </label>
+              <label htmlFor="senior-call">
+                <input
+                  type="checkbox"
+                  id="senior-call"
+                  checked={!!clientDetails.additional.seniorWillCall}
+                  onChange={(e) => {
+                    handleAdditionalFields("seniorWillCall", e.target.checked);
+                  }}
+                />{" "}
+                Senior will call/Senior not available
+              </label>
+            </div>
+            <div className={styles.btn}>
+              <div
+                className={styles["arrow-icon"]}
+                style={{
+                  position: "relative",
+                  backgroundColor:
+                    currentClientCount - 1 === 0 ? "lightgray" : "",
+                }}
+                onClick={handlePrevClientDetails}
+              >
+                {isTaskMode && (
+                  <span
+                    style={{
+                      position: "absolute",
+                      top: "0",
+                      left: "0",
+                      width: "15px",
+                      height: "15px",
+                      background: "red",
+                      borderRadius: "100%",
+                      fontSize: "12px",
+                      color: "white",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
+                    {currentClientCount - 1}
+                  </span>
+                )}
+                <FaAngleLeft />
+                <span>Previous</span>
+              </div>
+              <button
+                type="button"
+                className={styles.refreshBtn}
+                onClick={() => {
+                  handleSwichTo();
+                }}
+              >
+                <HiOutlineRefresh />
+                <span>Refresh</span>
+              </button>
+              <button
+                // disabled={!checkPermissionManagement?.create_P}
+                onClick={() => {
+                  handleClientNewForm();
+                  setIsNewDataEntry(true);
+                }}
+              >
+                + New
+              </button>
+              {isFreshEntry && (
+                <button
+                  className={styles.btnWithSpinner}
+                  disabled={isUserDB === true || Boolean(submittingAction)}
+                  style={
+                    isUserDB === true || Boolean(submittingAction)
+                      ? { background: "gray", opacity: 0.65, cursor: "not-allowed" }
+                      : {}
+                  }
+                  onClick={handleSaveClientDetails}
+                >
+                  {submittingAction === "save" && (
+                    <span className={styles.btnSpinner} aria-hidden="true" />
                   )}
-                  <FaAngleLeft />
-                  <span>Previous</span>
-                </div>
-                <button
-                  type="button"
-                  className={styles.refreshBtn}
-                  onClick={() => {
-                    handleSwichTo();
-                  }}
-                >
-                  <HiOutlineRefresh />
-                  <span>Refresh</span>
+                  <span>{submittingAction === "save" ? "Saving..." : "Save"}</span>
                 </button>
+              )}
+              {!isFreshEntry && (
                 <button
-                  // disabled={!checkPermissionManagement?.create_P}
-                  onClick={() => {
-                    handleClientNewForm();
-                    setIsNewDataEntry(true);
-                  }}
+                  className={styles.btnWithSpinner}
+                  onClick={handleUpdateClientDetails}
+                  style={
+                    isUserDB === true || !isModified || isLock === true || Boolean(submittingAction)
+                      ? { background: "gray", opacity: 0.5, cursor: "not-allowed" }
+                      : {}
+                  }
+                  disabled={!isModified || isUserDB === true || isLock === true || Boolean(submittingAction)}
                 >
-                  + New
+                  {submittingAction === "update" && (
+                    <span className={styles.btnSpinner} aria-hidden="true" />
+                  )}
+                  <span>{submittingAction === "update" ? "Updating..." : "Update"}</span>
                 </button>
-                {isFreshEntry && (
-                  <button
-                    className={styles.btnWithSpinner}
-                    disabled={isUserDB === true || Boolean(submittingAction)}
-                    style={
-                      isUserDB === true || Boolean(submittingAction)
-                        ? { background: "gray", opacity: 0.65, cursor: "not-allowed" }
-                        : {}
-                    }
-                    onClick={handleSaveClientDetails}
-                  >
-                    {submittingAction === "save" && (
-                      <span className={styles.btnSpinner} aria-hidden="true" />
-                    )}
-                    <span>{submittingAction === "save" ? "Saving..." : "Save"}</span>
-                  </button>
-                )}
-                {!isFreshEntry && (
-                  <button
-                    className={styles.btnWithSpinner}
-                    onClick={handleUpdateClientDetails}
-                    style={
-                      isUserDB === true || !isModified || isLock === true || Boolean(submittingAction)
-                        ? { background: "gray", opacity: 0.5, cursor: "not-allowed" }
-                        : {}
-                    }
-                    disabled={!isModified || isUserDB === true || isLock === true || Boolean(submittingAction)}
-                  >
-                    {submittingAction === "update" && (
-                      <span className={styles.btnSpinner} aria-hidden="true" />
-                    )}
-                    <span>{submittingAction === "update" ? "Updating..." : "Update"}</span>
-                  </button>
-                )}
+              )}
 
+              <button
+                className={styles.searchBtn}
+                onClick={async () => {
+                  await handleAllSearchClientData();
+                  setCheckDisplaySearchClients(true);
+                }}
+              >
+                Search
+              </button>
+              {userLoginId?.permission?.delete_P && (
                 <button
-                  className={styles.searchBtn}
-                  onClick={async () => {
-                    await handleAllSearchClientData();
-                    setCheckDisplaySearchClients(true);
-                  }}
-                >
-                  Search
-                </button>
-                {userLoginId?.permission?.delete_P && (
-                  <button
-                    className={`${styles.deactivateBtn} ${styles.btnWithSpinner}`}
-                    style={
-                      isLock === true ||
-                        isNewDataEntry ||
-                        !currentClientId ||
-                        Boolean(submittingAction)
-                        ? { background: "gray", opacity: 0.5, cursor: "not-allowed" }
-                        : {}
-                    }
-                    disabled={
-                      isLock === true ||
+                  className={`${styles.deactivateBtn} ${styles.btnWithSpinner}`}
+                  style={
+                    isLock === true ||
                       isNewDataEntry ||
                       !currentClientId ||
                       Boolean(submittingAction)
-                    }
-                    onClick={() => {
-                      handleDeactive();
+                      ? { background: "gray", opacity: 0.5, cursor: "not-allowed" }
+                      : {}
+                  }
+                  disabled={
+                    isLock === true ||
+                    isNewDataEntry ||
+                    !currentClientId ||
+                    Boolean(submittingAction)
+                  }
+                  onClick={() => {
+                    handleDeactive();
+                  }}
+                >
+                  {submittingAction === "deactivate" && (
+                    <span className={styles.btnSpinner} aria-hidden="true" />
+                  )}
+                  <span>
+                    {submittingAction === "deactivate"
+                      ? "Deactivating..."
+                      : "Deactivate"}
+                  </span>
+                </button>
+              )}
+              <button
+                style={{ display: activedBackButton === true ? "" : "none" }}
+                onClick={() => {
+                  goToBack();
+                }}
+              >
+                Back
+              </button>
+              {checkDisplaySearchClients && (
+                <DisplaySearchClientsPortal
+                  onClientIdClick={handleClientIdClick}
+                  onAllSearchClientData={allSearchClientData}
+                  onClose={() => {
+                    setCheckDisplaySearchClients(false);
+                  }}
+                />
+              )}
+              <div
+                className={styles["arrow-icon"]}
+                onClick={handleNextClientDetails}
+                style={{
+                  position: "relative",
+                  backgroundColor:
+                    currentClientCount === clientCount ? "lightgray" : "",
+                }}
+              >
+                <span>Next</span>
+                <FaAngleRight />
+                {isTaskMode && (
+                  <span
+                    style={{
+                      position: "absolute",
+                      top: "0",
+                      right: "0",
+                      width: "15px",
+                      height: "15px",
+                      background: "red",
+                      borderRadius: "100%",
+                      fontSize: "12px",
+                      color: "white",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
                     }}
                   >
-                    {submittingAction === "deactivate" && (
-                      <span className={styles.btnSpinner} aria-hidden="true" />
-                    )}
-                    <span>
-                      {submittingAction === "deactivate"
-                        ? "Deactivating..."
-                        : "Deactivate"}
-                    </span>
-                  </button>
+                    {" "}
+                    {clientCount - currentClientCount}
+                  </span>
                 )}
-                <button
-                  style={{ display: activedBackButton === true ? "" : "none" }}
-                  onClick={() => {
-                    goToBack();
-                  }}
-                >
-                  Back
-                </button>
-                {checkDisplaySearchClients && (
-                  <DisplaySearchClientsPortal
-                    onClientIdClick={handleClientIdClick}
-                    onAllSearchClientData={allSearchClientData}
-                    onClose={() => {
-                      setCheckDisplaySearchClients(false);
-                    }}
-                  />
-                )}
-                <div
-                  className={styles["arrow-icon"]}
-                  onClick={handleNextClientDetails}
-                  style={{
-                    position: "relative",
-                    backgroundColor:
-                      currentClientCount === clientCount ? "lightgray" : "",
-                  }}
-                >
-                  <span>Next</span>
-                  <FaAngleRight />
-                  {isTaskMode && (
-                    <span
-                      style={{
-                        position: "absolute",
-                        top: "0",
-                        right: "0",
-                        width: "15px",
-                        height: "15px",
-                        background: "red",
-                        borderRadius: "100%",
-                        fontSize: "12px",
-                        color: "white",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                      }}
-                    >
-                      {" "}
-                      {clientCount - currentClientCount}
-                    </span>
-                  )}
-                </div>
               </div>
             </div>
           </div>
-          <div className={styles.history}>
-            <div className={styles.historyHeader}>
-              <h4>Client History</h4>
-            </div>
-            <History
-              onRefresh={refreshHistory}
-              onCurrentClientId={currentClientId}
-              sorts={"des"}
-            />
+        </div>
+        <div className={styles.history}>
+          <div className={styles.historyHeader}>
+            <h4>Client History</h4>
           </div>
-          <ReminderModal
-            isOpen={isReminderModalOpen}
-            onClose={() => setIsReminderModalOpen(false)}
-            productOptions={userProductList}
-            selectedReminderProduct={
-              newReminderDraft.product !== null
-                ? newReminderDraft.product
-                : selectedUserProduct
+          <History
+            onRefresh={refreshHistory}
+            onCurrentClientId={currentClientId}
+            sorts={"des"}
+          />
+        </div>
+        <ReminderModal
+          isOpen={isReminderModalOpen}
+          onClose={() => setIsReminderModalOpen(false)}
+          productOptions={userProductList}
+          selectedReminderProduct={
+            newReminderDraft.product !== null
+              ? newReminderDraft.product
+              : selectedUserProduct
+          }
+          onReminderProductChange={(prod) => {
+            setNewReminderDraft((prev) => ({ ...prev, product: prod }));
+            setClientDetails((prev) => ({
+              ...prev,
+              completion: {
+                ...prev.completion,
+                receivedProduct: prod?.[0]?.label || "",
+              },
+            }));
+          }}
+          stageOptions={stageOptions}
+          selectedReminderStages={
+            newReminderDraft.stages !== null
+              ? newReminderDraft.stages
+              : selectedStageOptions
+          }
+          onReminderStagesChange={(stages) => {
+            setNewReminderDraft((prev) => ({ ...prev, stages }));
+            setClientDetails((prev) => ({
+              ...prev,
+              completion: {
+                ...prev.completion,
+                newStage: stages.map((s) => s.label).join(", "),
+              },
+            }));
+          }}
+          followUpDate={newReminderDraft.date}
+          onFollowUpDateChange={(val) => {
+            setNewReminderDraft((prev) => ({ ...prev, date: val }));
+            handleSearchInput("expectedDate", val);
+            if (val) {
+              handleSearchInput("followUpDate", val);
             }
-            onReminderProductChange={(prod) => {
-              setNewReminderDraft((prev) => ({ ...prev, product: prod }));
-              setClientDetails((prev) => ({
-                ...prev,
-                completion: {
-                  ...prev.completion,
-                  receivedProduct: prod?.[0]?.label || "",
-                },
-              }));
-            }}
-            stageOptions={stageOptions}
-            selectedReminderStages={
+          }}
+          followUpTime={newReminderDraft.time}
+          onFollowUpTimeChange={(val) => {
+            setNewReminderDraft((prev) => ({ ...prev, time: val }));
+            handleTimeChange(val);
+            if (val && val !== "HH:MM:SS AM/PM") {
+              handleSearchInput("time", val);
+            }
+          }}
+          note={newReminderDraft.note}
+          onNoteChange={(val) => {
+            setNewReminderDraft((prev) => ({ ...prev, note: val }));
+            setClientDetails((prev) => ({
+              ...prev,
+              completion: { ...prev.completion, newRemark: val },
+            }));
+          }}
+          onConfirmReminder={() => {
+            const chosenStages =
               newReminderDraft.stages !== null
                 ? newReminderDraft.stages
-                : selectedStageOptions
-            }
-            onReminderStagesChange={(stages) => {
-              setNewReminderDraft((prev) => ({ ...prev, stages }));
-              setClientDetails((prev) => ({
-                ...prev,
-                completion: {
-                  ...prev.completion,
-                  newStage: stages.map((s) => s.label).join(", "),
-                },
-              }));
-            }}
-            followUpDate={newReminderDraft.date}
-            onFollowUpDateChange={(val) => {
-              setNewReminderDraft((prev) => ({ ...prev, date: val }));
-              handleSearchInput("expectedDate", val);
-              if (val) {
-                handleSearchInput("followUpDate", val);
-              }
-            }}
-            followUpTime={newReminderDraft.time}
-            onFollowUpTimeChange={(val) => {
-              setNewReminderDraft((prev) => ({ ...prev, time: val }));
-              handleTimeChange(val);
-              if (val && val !== "HH:MM:SS AM/PM") {
-                handleSearchInput("time", val);
-              }
-            }}
-            note={newReminderDraft.note}
-            onNoteChange={(val) => {
-              setNewReminderDraft((prev) => ({ ...prev, note: val }));
-              setClientDetails((prev) => ({
-                ...prev,
-                completion: { ...prev.completion, newRemark: val },
-              }));
-            }}
-            onConfirmReminder={() => {
-              const chosenStages =
-                newReminderDraft.stages !== null
-                  ? newReminderDraft.stages
-                  : selectedStageOptions;
-              const stageText = chosenStages.map((s) => s.label).join(", ");
-              const chosenProduct =
-                newReminderDraft.product !== null
-                  ? newReminderDraft.product
-                  : selectedUserProduct;
-              setClientDetails((prev) => ({
-                ...prev,
+                : selectedStageOptions;
+            const stageText = chosenStages.map((s) => s.label).join(", ");
+            const chosenProduct =
+              newReminderDraft.product !== null
+                ? newReminderDraft.product
+                : selectedUserProduct;
+            setClientDetails((prev) => ({
+              ...prev,
+              ...(newReminderDraft.date
+                ? {
+                  expectedDate: newReminderDraft.date,
+                  followUpDate: newReminderDraft.date,
+                }
+                : {}),
+              ...(newReminderDraft.time &&
+                newReminderDraft.time !== "HH:MM:SS AM/PM"
+                ? { time: newReminderDraft.time }
+                : {}),
+              completion: {
+                ...prev.completion,
+                receivedProduct:
+                  chosenProduct?.[0]?.label || prev.completion.receivedProduct,
+                newStage: stageText || prev.completion.newStage,
                 ...(newReminderDraft.date
-                  ? {
-                    expectedDate: newReminderDraft.date,
-                    followUpDate: newReminderDraft.date,
-                  }
+                  ? { newExpectedDate: newReminderDraft.date }
                   : {}),
-                ...(newReminderDraft.time &&
-                  newReminderDraft.time !== "HH:MM:SS AM/PM"
-                  ? { time: newReminderDraft.time }
+                ...(newReminderDraft.time
+                  ? { newTime: newReminderDraft.time }
                   : {}),
-                completion: {
-                  ...prev.completion,
-                  receivedProduct:
-                    chosenProduct?.[0]?.label || prev.completion.receivedProduct,
-                  newStage: stageText || prev.completion.newStage,
-                  ...(newReminderDraft.date
-                    ? { newExpectedDate: newReminderDraft.date }
-                    : {}),
-                  ...(newReminderDraft.time
-                    ? { newTime: newReminderDraft.time }
-                    : {}),
-                  newRemark: newReminderDraft.note,
-                },
-              }));
-            }}
-            onClearReminder={() => {
-              setNewReminderDraft({
-                date: "",
-                time: "",
-                note: "",
-                product: null,
-                stages: null,
-              });
-              handleSearchInput("expectedDate", "");
-              handleTimeChange("");
+                newRemark: newReminderDraft.note,
+              },
+            }));
+          }}
+          onClearReminder={() => {
+            setNewReminderDraft({
+              date: "",
+              time: "",
+              note: "",
+              product: null,
+              stages: null,
+            });
+            handleSearchInput("expectedDate", "");
+            handleTimeChange("");
+          }}
+        />
+        <PaymentModal
+          isOpen={isPaymentModalOpen}
+          onClose={() => setIsPaymentModalOpen(false)}
+          allowAmc={false}
+          productOptions={userProductList}
+          defaultProduct={selectedUserProduct?.[0]?.label || ""}
+          defaultBillingType="Installation"
+          pendingPlans={pendingPaymentPlans}
+          initialDraft={clientDetails.amountDetails}
+          onlinePaymentMode={onlinePaymentMode}
+          onReceiptClick={
+            clientDetails.clientId
+              ? () => handlePaymentReceipt(clientDetails.clientId)
+              : undefined
+          }
+          onApply={(paymentData) => {
+            setClientDetails((prev) => ({
+              ...prev,
+              amountDetails: paymentData,
+            }));
+          }}
+          onClear={() => {
+            setClientDetails((prev) => ({
+              ...prev,
+              amountDetails: initialClientDetails.amountDetails,
+            }));
+          }}
+        />
+        {popup && (
+          <MessagePortal
+            message1={popup.message1}
+            message2={popup.message2}
+            title={popup.title}
+            type={popup.type}
+            onConfirm={popup.onConfirm}
+            confirmText={popup.confirmText}
+            cancelText={popup.cancelText}
+            onClose={() => {
+              setPopup(null);
             }}
           />
-          <PaymentModal
-            isOpen={isPaymentModalOpen}
-            onClose={() => setIsPaymentModalOpen(false)}
-            allowAmc={false}
-            productOptions={userProductList}
-            defaultProduct={selectedUserProduct?.[0]?.label || ""}
-            defaultBillingType="Installation"
-            pendingPlans={pendingPaymentPlans}
-            initialDraft={clientDetails.amountDetails}
-            onlinePaymentMode={onlinePaymentMode}
-            onReceiptClick={
-              clientDetails.clientId
-                ? () => handlePaymentReceipt(clientDetails.clientId)
-                : undefined
-            }
-            onApply={(paymentData) => {
-              setClientDetails((prev) => ({
-                ...prev,
-                amountDetails: paymentData,
-              }));
-            }}
-            onClear={() => {
-              setClientDetails((prev) => ({
-                ...prev,
-                amountDetails: initialClientDetails.amountDetails,
-              }));
-            }}
-          />
-          {popup && (
-            <MessagePortal
-              message1={popup.message1}
-              message2={popup.message2}
-              title={popup.title}
-              type={popup.type}
-              onConfirm={popup.onConfirm}
-              confirmText={popup.confirmText}
-              cancelText={popup.cancelText}
-              onClose={() => {
-                setPopup(null);
-              }}
-            />
-          )}
-        </div>
-      </>
-    );
-  };
+        )}
+      </div>
+    </>
+  );
+};
 
-  export default ClientPage;
+export default ClientPage;
